@@ -14,6 +14,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Re
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
 from apps.api.store import Store
@@ -27,7 +28,8 @@ log = logging.getLogger("uvicorn.error")
 PROFILE = os.getenv("GRIDFLEX_PROFILE", "local")
 SUPA_URL = os.getenv("GRIDFLEX_SUPABASE_URL", "").rstrip("/")
 INLINE = PROFILE == "local"
-HEAVY = os.getenv("GRIDFLEX_HEAVY", "1" if INLINE else "0") == "1"
+RENDER_PREVIEW = PROFILE == "render-preview"
+HEAVY = not RENDER_PREVIEW and os.getenv("GRIDFLEX_HEAVY", "1" if INLINE else "0") == "1"
 CAP = 3 * 1024**2
 START = time.monotonic()
 API = "/api/v1"
@@ -41,7 +43,9 @@ worker_seen = None
 
 @asynccontextmanager
 async def lifespan(app):
-    if SUPA_URL:
+    if RENDER_PREVIEW:
+        app.state.store = Store(os.getenv("GRIDFLEX_DB", "/tmp/gridflex/preview.db"))
+    elif SUPA_URL:
         from apps.api.supabase import SupabaseStore
 
         app.state.store = SupabaseStore()
@@ -54,6 +58,8 @@ async def lifespan(app):
 
 app = FastAPI(title="GridFlex Protocol API", version="1.0", lifespan=lifespan)
 origins = os.getenv("GRIDFLEX_ORIGINS", "http://127.0.0.1:3000,http://localhost:3000").split(",")
+if RENDER_PREVIEW and (public_url := os.getenv("RENDER_EXTERNAL_URL")):
+    origins.append(public_url.rstrip("/"))
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -98,6 +104,16 @@ async def bounds(request: Request, call_next):
                 counts[key] = counts.get(key, 0) + 1
                 if counts[key] > 16:
                     return JSONResponse({"detail": "Rate limit"}, status_code=429)
+                if RENDER_PREVIEW and request.url.path in (
+                    API + "/simulations",
+                    API + "/adversarial-tests",
+                ):
+                    total_key = (tick, "preview-jobs")
+                    counts[total_key] = counts.get(total_key, 0) + 1
+                    if counts[total_key] > 12:
+                        return JSONResponse(
+                            {"detail": "Preview quota reached. Try again in a minute."}, status_code=429
+                        )
     try:
         response = await call_next(request)
     except (httpx.RequestError, httpx.HTTPStatusError):
@@ -146,6 +162,19 @@ def worker(authorization: str = Header(default="")):
         raise HTTPException(401, "Worker authentication required")
 
 
+async def job_owner(request: Request, response: Response):
+    if not RENDER_PREVIEW:
+        return await owner(request)
+    session = request.cookies.get("gridflex-preview")
+    if not session or len(session) != 48 or any(ch not in "0123456789abcdef" for ch in session):
+        session = secrets.token_hex(24)
+        response.set_cookie(
+            "gridflex-preview", session, max_age=3600, httponly=True, secure=True, samesite="strict"
+        )
+    response.headers["Cache-Control"] = "no-store"
+    return "preview:" + session
+
+
 def artifact(file, default):
     from pathlib import Path
 
@@ -163,8 +192,8 @@ def ready(request: Request):
     return {
         "status": "ready",
         "profile": PROFILE,
-        "persistent_storage": request.app.state.store is not None,
-        "worker_inline": INLINE,
+        "persistent_storage": request.app.state.store is not None and not RENDER_PREVIEW,
+        "worker_inline": INLINE or RENDER_PREVIEW,
         "worker_heartbeat_age_s": round(time.monotonic() - worker_seen, 2) if worker_seen else None,
     }
 
@@ -178,7 +207,7 @@ def resources():
         "cpu_s": sum(proc.cpu_times()[:2]),
         "uptime_s": round(time.monotonic() - START, 2),
         "optimizer": HEAVY,
-        "worker_inline": INLINE,
+        "worker_inline": INLINE or RENDER_PREVIEW,
     }
 
 
@@ -251,11 +280,13 @@ def enqueue(request, tasks, principal, kind, payload, key):
     if key and (len(key) > 96 or not key.isascii()):
         raise HTTPException(422, "Invalid idempotency key")
     db = store(request)
+    if RENDER_PREVIEW:
+        db.prune_jobs(time.time() - 3600)
     try:
         job = db.enqueue(principal, kind, payload, key)
     except ValueError as error:
         raise HTTPException(409, str(error)) from error
-    if INLINE:
+    if INLINE or RENDER_PREVIEW:
         tasks.add_task(do_job, db, job)
     return {"id": job, "status": "queued"}
 
@@ -265,7 +296,7 @@ def new_job(
     request: Request,
     tasks: BackgroundTasks,
     data: ScenarioSettings,
-    principal: str = Depends(owner),
+    principal: str = Depends(job_owner),
     idempotency_key: str | None = Header(default=None),
 ):
     return enqueue(request, tasks, principal, "simulation", data.model_dump(), idempotency_key)
@@ -273,20 +304,20 @@ def new_job(
 
 @app.get(API + "/simulations/{job}")
 def job_status(
-    request: Request, job: uuid.UUID, tasks: BackgroundTasks, principal: str = Depends(owner)
+    request: Request, job: uuid.UUID, tasks: BackgroundTasks, principal: str = Depends(job_owner)
 ):
     db = store(request)
     data = db.get(principal, job.hex)
     if not data:
         raise HTTPException(404, "Job unavailable")
-    if INLINE and data["status"] == "queued":
+    if (INLINE or RENDER_PREVIEW) and data["status"] == "queued":
         tasks.add_task(do_job, db, job.hex)
     return data
 
 
 @app.get(API + "/simulations/{job}/results")
 def job_result(
-    request: Request, job: uuid.UUID, tasks: BackgroundTasks, principal: str = Depends(owner)
+    request: Request, job: uuid.UUID, tasks: BackgroundTasks, principal: str = Depends(job_owner)
 ):
     data = job_status(request, job, tasks, principal)
     if data["status"] != "complete":
@@ -314,13 +345,13 @@ def benchmark_job(
 
 
 @app.post(API + "/adversarial-tests", status_code=202)
-def attack_job(request: Request, tasks: BackgroundTasks, principal: str = Depends(owner)):
+def attack_job(request: Request, tasks: BackgroundTasks, principal: str = Depends(job_owner)):
     return enqueue(request, tasks, principal, "adversarial", {}, None)
 
 
 @app.get(API + "/adversarial-tests/{job}")
 def attack_result(
-    request: Request, job: uuid.UUID, tasks: BackgroundTasks, principal: str = Depends(owner)
+    request: Request, job: uuid.UUID, tasks: BackgroundTasks, principal: str = Depends(job_owner)
 ):
     return job_status(request, job, tasks, principal)
 
@@ -406,3 +437,7 @@ def worker_complete(request: Request, data: WorkerResult):
 @app.get("/health/ping", include_in_schema=False)
 def ping():
     return Response("ready", media_type="text/plain")
+
+
+if site := os.getenv("GRIDFLEX_STATIC_DIR"):
+    app.mount("/", StaticFiles(directory=site, html=True), name="site")

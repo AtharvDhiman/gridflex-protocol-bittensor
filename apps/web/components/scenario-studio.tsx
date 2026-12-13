@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Play, Save, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { apiBase, post, request, types, type Job, type Run, type Settings } from "../lib/api";
+import { apiBase, lightPreview, post, request, types, type Job, type Run, type Settings } from "../lib/api";
 import { Card } from "./visuals";
 
 export function scenarioJob<T>(id:string,signal?:AbortSignal){
@@ -48,7 +48,8 @@ export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSe
   }
   const input=(key:keyof Settings,label:string,min:number,max:number,step:number)=><label key={key}>{label}
     <input type="number" min={min} max={max} step={step} required value={form[key]} onChange={e=>setForm({...form,[key]:Number(e.target.value)})}/></label>;
-  return <Card title={blackout?"Outage configuration":"Scenario configuration"} detail="Synthetic load and pricing profiles">
+  const requiresOptimizer=lightPreview&&form.kind==="outage";
+  return <Card title={blackout?"Outage configuration":"Scenario configuration"} detail={lightPreview?"Public simulation · lightweight strategies":"Synthetic load and pricing profiles"}>
     <form onSubmit={e=>{e.preventDefault();void execute((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="save");}}>
       <div className="form-grid">
         <label>Scenario name<input maxLength={72} minLength={2} value={form.name} required onChange={e=>setForm({...form,name:e.target.value})}/></label>
@@ -59,10 +60,10 @@ export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSe
         {inputs.map(([key,label,min,max,step])=>input(key,label,min,max,step))}
         {form.kind==="outage"&&<>{input("outage_start","Outage start hour",0,23,1)}{input("outage_hours","Outage duration (h)",0,8,1)}</>}
       </div>
-      <div className="form-actions"><button className="pill gold" disabled={busy} type="submit"><Play size={15}/> Run simulation</button>
-        <button className="action" disabled={busy} type="submit" value="save"><Save size={15}/> Save scenario</button>
+      <div className="form-actions"><button className="pill gold" disabled={busy||requiresOptimizer} type="submit"><Play size={15}/> Run simulation</button>
+        {!lightPreview&&<button className="action" disabled={busy} type="submit" value="save"><Save size={15}/> Save scenario</button>}
         {result&&<Link className="small-link" href="/console">View result <ArrowRight size={14}/></Link>}</div>
-      <p className="feedback" role="status">{status}</p>
+      <p className="feedback" role="status">{requiresOptimizer?"Outage verification requires the local optimizer.":status}</p>
     </form>
   </Card>;
 }

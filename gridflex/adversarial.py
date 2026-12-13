@@ -7,9 +7,9 @@ from gridflex.protocol import Dispatch
 from gridflex.scenarios import ScenarioSettings, make_challenge
 
 
-def suite():
+def suite(*, heavy=True):
     c = make_challenge(ScenarioSettings())
-    normal = optimize(c)
+    normal = optimize(c) if heavy else baseline(c)
     ref = check(c, baseline(c))
     original = evaluate(c, normal, ref, 1, [15])["reward"]
     results = []

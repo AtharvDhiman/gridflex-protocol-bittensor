@@ -25,3 +25,7 @@ Review [blockers](BLOCKERS.md), the [judging matrix](hackathon/JUDGING_CRITERIA_
 The temporary public preview now serves the responsive frontend. The phone layout includes bottom navigation, a keyboard-accessible workspace drawer, single-column narrow forms, touch-sized controls, responsive chart legends and twin playback. The landing accommodates short and landscape viewports and device safe areas.
 
 Production build and all eight Playwright tests passed. Touch layouts were tested at 320×568, 390×844 and 844×390. A separate iPhone 13 emulation ran a new simulation from the public link, displayed the verified result and reported no horizontal document overflow or page errors. The preview uses the isolated simulation API and remains dependent on the local tunnel.
+
+## Render Free deployment
+
+The Render Blueprint targets a single Free Docker service serving the static frontend and lightweight API. The `render-preview` profile uses ephemeral, browser-isolated simulation jobs and serves the recorded benchmark and model registry. Public testnet registration and persistent workspace hosting are separate milestones.

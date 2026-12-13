@@ -88,6 +88,13 @@ class Store:
                 }
         return None
 
+    def prune_jobs(self, before):
+        with self.db() as db:
+            db.execute(
+                "DELETE FROM jobs WHERE created<? AND (lease IS NULL OR lease<?)", (before, before)
+            )
+            db.execute("DELETE FROM audit WHERE at<?", (before,))
+
     def claim(self, lease=240, job=None):
         now = time.time()
         with self.db() as db:

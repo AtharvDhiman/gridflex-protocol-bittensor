@@ -1,4 +1,5 @@
 export const apiBase=process.env.NEXT_PUBLIC_GRIDFLEX_API??"http://127.0.0.1:8000";
+export const lightPreview=process.env.NEXT_PUBLIC_GRIDFLEX_LIGHT_PREVIEW==="1";
 
 export interface Settings {name:string;kind:string;seed:number;battery_kwh:number;ev_kwh:number;solar_scale:number;
   peak_price:number;uncertainty:number;outage_start:number;outage_hours:number;building:string;}

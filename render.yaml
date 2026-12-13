@@ -1,22 +1,13 @@
 services:
   - type: web
-    name: gridflex-preview-api
+    name: gridflex-protocol
     runtime: docker
     plan: free
-    dockerfilePath: infrastructure/api.Dockerfile
+    autoDeployTrigger: off
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /health/live
     envVars:
       - key: GRIDFLEX_PROFILE
-        value: demo
+        value: render-preview
       - key: GRIDFLEX_HEAVY
         value: "0"
-      - key: GRIDFLEX_ORIGINS
-        sync: false
-      - key: GRIDFLEX_SUPABASE_URL
-        sync: false
-      - key: GRIDFLEX_SUPABASE_ANON_KEY
-        sync: false
-      - key: GRIDFLEX_SUPABASE_SERVICE_KEY
-        sync: false
-      - key: GRIDFLEX_WORKER_TOKEN
-        sync: false
