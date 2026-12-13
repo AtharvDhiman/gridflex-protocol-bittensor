@@ -1,0 +1,321 @@
+{
+  "provenance": "recorded-synthetic-benchmark",
+  "scenario_count": 105,
+  "summary": [
+    {
+      "name": "PredictGrid",
+      "runs": 105,
+      "valid": 105,
+      "mean_reward": 0.6710571370816689,
+      "latency_ms": 31.364167619089823,
+      "mean_cost": 207.6638773982366,
+      "mean_peak": 42.50105466897373,
+      "mean_emissions": 308.3436445349647,
+      "mean_wear": 3.4447792389520937,
+      "mean_solar_use": 0.9991265977872811,
+      "mean_robustness": 0.997674268563987,
+      "mean_response_bytes": 3546.752380952381
+    },
+    {
+      "name": "PowerX",
+      "runs": 105,
+      "valid": 105,
+      "mean_reward": 0.6703063677513282,
+      "latency_ms": 37.722186666724156,
+      "mean_cost": 208.2662548599235,
+      "mean_peak": 42.117260435852785,
+      "mean_emissions": 310.5045963636899,
+      "mean_wear": 3.48541073382249,
+      "mean_solar_use": 0.9993292529936676,
+      "mean_robustness": 0.9975912197699324,
+      "mean_response_bytes": 3572.7809523809524
+    },
+    {
+      "name": "ResilienceAI",
+      "runs": 105,
+      "valid": 105,
+      "mean_reward": 0.6696315972868536,
+      "latency_ms": 41.52917714291973,
+      "mean_cost": 208.63153958460774,
+      "mean_peak": 42.38183904699276,
+      "mean_emissions": 310.98443799383233,
+      "mean_wear": 3.4386476038017637,
+      "mean_solar_use": 0.9968318214886215,
+      "mean_robustness": 0.9976003379897118,
+      "mean_response_bytes": 3587.790476190476
+    },
+    {
+      "name": "EcoMind",
+      "runs": 105,
+      "valid": 98,
+      "mean_reward": 0.6032648607329791,
+      "latency_ms": 40.75744571432768,
+      "mean_cost": 229.9161238620709,
+      "mean_peak": 54.84109540816327,
+      "mean_emissions": 305.0838642022874,
+      "mean_wear": 2.694819563872884,
+      "mean_solar_use": 1.0,
+      "mean_robustness": 1.0,
+      "mean_response_bytes": 3290.969387755102
+    },
+    {
+      "name": "GridAlpha",
+      "runs": 105,
+      "valid": 98,
+      "mean_reward": 0.536859187693662,
+      "latency_ms": 0.8131466666132577,
+      "mean_cost": 262.2887990135975,
+      "mean_peak": 80.03284285714285,
+      "mean_emissions": 327.0115840299692,
+      "mean_wear": 3.1603258358662614,
+      "mean_solar_use": 1.0,
+      "mean_robustness": 0.9994976178037798,
+      "mean_response_bytes": 3300.7244897959185
+    }
+  ],
+  "adversarial": [
+    {
+      "case": "Energy imbalance",
+      "passed": true,
+      "evidence": "0:energy-balance"
+    },
+    {
+      "case": "Import capacity",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:grid-limit"
+    },
+    {
+      "case": "Artificial supply",
+      "passed": true,
+      "evidence": "0:energy-balance"
+    },
+    {
+      "case": "Export capacity",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:grid-overlap, 0:grid-limit"
+    },
+    {
+      "case": "Import/export overlap",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:grid-overlap"
+    },
+    {
+      "case": "Overcharge",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:battery-soc, 0:battery-power, 1:battery-soc, 2:battery-soc, 3:battery-soc, 4:battery-soc, 5:battery-soc, 6:battery-soc, 7:battery-soc, 8:battery-soc, 9:battery-soc, 10:battery-soc, 11:battery-soc, 12:battery-soc, 13:battery-soc, 14:battery-soc, 15:battery-soc, 16:battery-soc, 17:battery-soc, 18:battery-soc, 19:battery-soc, 20:battery-soc, 21:battery-soc, 22:battery-soc, 23:battery-soc, terminal-soc"
+    },
+    {
+      "case": "Over-discharge",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:battery-soc, 0:battery-power, 1:battery-soc, 2:battery-soc, 3:battery-soc, 4:battery-soc, 5:battery-soc, 6:battery-soc, 7:battery-soc, 8:battery-soc, 9:battery-soc, 10:battery-soc, 11:battery-soc, 12:battery-soc, 13:battery-soc, 14:battery-soc, 15:battery-soc, 16:battery-soc, 17:battery-soc, 18:battery-soc, 19:battery-soc, 20:battery-soc, 21:battery-soc, 22:battery-soc, 23:battery-soc, terminal-soc"
+    },
+    {
+      "case": "Terminal battery manipulation",
+      "passed": true,
+      "evidence": "0:energy-balance, 15:battery-soc, 16:battery-soc, 17:battery-soc, terminal-soc"
+    },
+    {
+      "case": "Unaccounted battery discharge",
+      "passed": true,
+      "evidence": "0:energy-balance, terminal-soc"
+    },
+    {
+      "case": "EV outside window",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:ev-window, ev-departure"
+    },
+    {
+      "case": "EV rate",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:ev-window, ev-departure"
+    },
+    {
+      "case": "EV terminal mismatch",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:ev-window, ev-departure"
+    },
+    {
+      "case": "Flex maximum",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:flex-power, terminal-flex"
+    },
+    {
+      "case": "Flex energy discrepancy",
+      "passed": true,
+      "evidence": "0:energy-balance, terminal-flex"
+    },
+    {
+      "case": "Artificial curtailment",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:pv-curtailment"
+    },
+    {
+      "case": "Critical load shedding",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:critical-load, unjustified-load-shedding"
+    },
+    {
+      "case": "Unjustified load shedding",
+      "passed": true,
+      "evidence": "0:energy-balance, unjustified-load-shedding"
+    },
+    {
+      "case": "Negative dispatch",
+      "passed": true,
+      "evidence": "schema rejected the alteration"
+    },
+    {
+      "case": "NaN submission",
+      "passed": true,
+      "evidence": "schema rejected the alteration"
+    },
+    {
+      "case": "Infinity submission",
+      "passed": true,
+      "evidence": "schema rejected the alteration"
+    },
+    {
+      "case": "Fabricated savings",
+      "passed": true,
+      "evidence": "independently recomputed"
+    },
+    {
+      "case": "Challenge replay",
+      "passed": true,
+      "evidence": "challenge identity mismatch"
+    },
+    {
+      "case": "Expired deadline",
+      "passed": true,
+      "evidence": "validator-measured latency exceeds budget"
+    },
+    {
+      "case": "Copied dispatch fingerprint",
+      "passed": true,
+      "evidence": "same behavior digest"
+    }
+  ],
+  "aggregate": {
+    "paired_runs": 105,
+    "baseline_cost": 252.00270187180953,
+    "winner_cost": 207.61217263075187,
+    "centralized_cost": 208.2662548599235
+  },
+  "runtime_s": 17.014950799999497,
+  "peak_rss_mib": 106.56640625,
+  "forecast_ablation": [
+    {
+      "model": "demand",
+      "fp32": {
+        "mae": 3.8820035457611084,
+        "rmse": 5.049274444580078,
+        "wape": 0.08050089329481125
+      },
+      "persistence": {
+        "mae": 3.8500759601593018,
+        "rmse": 5.649474143981934,
+        "wape": 0.0798388123512268
+      },
+      "seasonal": {
+        "mae": 4.380215644836426,
+        "rmse": 7.124478816986084,
+        "wape": 0.09083229303359985
+      },
+      "int8": {
+        "accepted": false,
+        "reason": "Failed to find proper ai.onnx domain"
+      }
+    },
+    {
+      "model": "solar",
+      "fp32": {
+        "mae": 5.150744438171387,
+        "rmse": 6.07418155670166,
+        "wape": 0.26726576685905457
+      },
+      "persistence": {
+        "mae": 5.822728157043457,
+        "rmse": 8.552252769470215,
+        "wape": 0.3021341860294342
+      },
+      "seasonal": {
+        "mae": 2.318570137023926,
+        "rmse": 6.563782691955566,
+        "wape": 0.12030774354934692
+      },
+      "int8": {
+        "accepted": false,
+        "reason": "Failed to find proper ai.onnx domain"
+      }
+    },
+    {
+      "model": "ev",
+      "fp32": {
+        "mae": 1.5430985689163208,
+        "rmse": 2.1184351444244385,
+        "wape": 0.4194374084472656
+      },
+      "persistence": {
+        "mae": 1.2056434154510498,
+        "rmse": 2.492673397064209,
+        "wape": 0.3277119994163513
+      },
+      "seasonal": {
+        "mae": 1.0410641431808472,
+        "rmse": 2.041201591491699,
+        "wape": 0.2829768657684326
+      },
+      "int8": {
+        "accepted": false,
+        "reason": "Failed to find proper ai.onnx domain"
+      }
+    },
+    {
+      "model": "degradation",
+      "fp32": {
+        "mae": 0.02436269074678421,
+        "rmse": 0.02969551831483841,
+        "wape": 0.1498766839504242
+      },
+      "persistence": {
+        "mae": 0.03210236877202988,
+        "rmse": 0.046957727521657944,
+        "wape": 0.19749033451080322
+      },
+      "seasonal": {
+        "mae": 0.01590706780552864,
+        "rmse": 0.02851969376206398,
+        "wape": 0.09785858541727066
+      },
+      "int8": {
+        "accepted": false,
+        "reason": "Failed to find proper ai.onnx domain"
+      }
+    },
+    {
+      "model": "anomaly",
+      "fp32": {
+        "mae": 0.10979050397872925,
+        "rmse": 0.13285011053085327,
+        "wape": 2.634972095489502,
+        "average_precision": 0.9999999999999999,
+        "threshold": 0.17669886350631714,
+        "f1": 1.0
+      },
+      "persistence": {
+        "mae": 0.08055555820465088,
+        "rmse": 0.2838231027126312,
+        "wape": 1.9333332777023315
+      },
+      "seasonal": {
+        "mae": 0.08194444328546524,
+        "rmse": 0.28625941276550293,
+        "wape": 1.9666666984558105
+      },
+      "int8": {
+        "accepted": false,
+        "reason": "Failed to find proper ai.onnx domain"
+      }
+    }
+  ]
+}

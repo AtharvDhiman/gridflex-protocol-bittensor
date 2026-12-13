@@ -1,0 +1,10 @@
+.git
+.venv
+.runtime
+**/node_modules
+**/.next
+**/public/ort
+**/test-results
+**/__pycache__
+.env
+.env.*

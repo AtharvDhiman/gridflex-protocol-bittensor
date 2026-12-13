@@ -1,0 +1,43 @@
+{
+  "profile": "demo",
+  "provenance": "local-loopback",
+  "before": {
+    "rss_mib": 12.21,
+    "threads": 2,
+    "cpu_s": 5.71875,
+    "uptime_s": 1039.16,
+    "optimizer": false,
+    "worker_inline": false
+  },
+  "after": {
+    "rss_mib": 16.02,
+    "threads": 9,
+    "cpu_s": 6.515625,
+    "uptime_s": 1040.02,
+    "optimizer": false,
+    "worker_inline": false
+  },
+  "runs": [
+    {
+      "concurrency": 1,
+      "requests": 96,
+      "mean_ms": 3.874073958381056,
+      "p95_ms": 7.195199999841861,
+      "max_ms": 15.858499999012565
+    },
+    {
+      "concurrency": 4,
+      "requests": 96,
+      "mean_ms": 10.248472916657647,
+      "p95_ms": 18.425499998556916,
+      "max_ms": 22.35620000101335
+    },
+    {
+      "concurrency": 8,
+      "requests": 96,
+      "mean_ms": 17.822877083347066,
+      "p95_ms": 24.06859999973676,
+      "max_ms": 29.32139999938954
+    }
+  ]
+}

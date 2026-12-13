@@ -1,0 +1,71 @@
+{
+  "provenance": "CityLearn profiles with GridFlex energy model",
+  "dataset": "citylearn_challenge_2022_phase_all",
+  "upstream_ref": "8b438c36faf55784d0d90c70d07d741e5d7238fe",
+  "building": "Building_1",
+  "files_sha256": {
+    "Building_1.csv": "7c80028c65f636dfdaea168447fddc1cd71da4cc16329e2e0fba1f723d2c916e",
+    "pricing.csv": "bb94629d83146658c38015ebf8dade815c2557cd8a6c1abb7e1edc5012a483c6",
+    "carbon_intensity.csv": "3f54295997075a3643a7e5ddee8d8b56fc1c63531ab4387cac77ae1888e1dd93"
+  },
+  "rows": [
+    {
+      "offset": 1,
+      "valid": true,
+      "baseline_cost": 7.77908433928,
+      "optimized_cost": 5.139323989839235,
+      "baseline_peak": 5.0085,
+      "optimized_peak": 5.0085
+    },
+    {
+      "offset": 25,
+      "valid": true,
+      "baseline_cost": 11.324951900928,
+      "optimized_cost": 8.601176742969637,
+      "baseline_peak": 5.2363999331999995,
+      "optimized_peak": 5.2363999331999995
+    },
+    {
+      "offset": 49,
+      "valid": true,
+      "baseline_cost": 8.416752198480001,
+      "optimized_cost": 5.740438641011364,
+      "baseline_peak": 4.6877832,
+      "optimized_peak": 4.285979510846271
+    },
+    {
+      "offset": 73,
+      "valid": true,
+      "baseline_cost": 10.133822283680002,
+      "optimized_cost": 7.410047125721636,
+      "baseline_peak": 4.272350166,
+      "optimized_peak": 4.482479470846272
+    },
+    {
+      "offset": 97,
+      "valid": true,
+      "baseline_cost": 8.942640596783999,
+      "optimized_cost": 6.2188654388256355,
+      "baseline_peak": 3.6221,
+      "optimized_peak": 5.581512870846272
+    },
+    {
+      "offset": 121,
+      "valid": true,
+      "baseline_cost": 8.74950871924,
+      "optimized_cost": 6.875753796334897,
+      "baseline_peak": 3.0474334,
+      "optimized_peak": 5.268729470846272
+    },
+    {
+      "offset": 145,
+      "valid": true,
+      "baseline_cost": 9.175542824319999,
+      "optimized_cost": 7.301787901414898,
+      "baseline_peak": 3.9582,
+      "optimized_peak": 5.388304370846272
+    }
+  ],
+  "mean_baseline_cost": 9.217471837530287,
+  "mean_optimized_cost": 6.755341948016757
+}

@@ -1,0 +1,16 @@
+{
+  "mode": "localnet",
+  "netuid": 2,
+  "validator_uid": 0,
+  "block": 108,
+  "finalized_block": 106,
+  "extrinsic_id": "104-0010",
+  "receipt_block_hash": "0x10131220e4ba62ceb7494eecee81c183875acfc8d340dd8e406b12a4be10dbbc",
+  "receipt_matches": true,
+  "observed_normalized_weights": {
+    "1": 0.5441163039778152,
+    "2": 0.45588369602218476
+  },
+  "proposal_max_absolute_delta": 1.2277824650297475e-06,
+  "verified": true
+}

@@ -1,0 +1,15 @@
+{
+  "registration": {
+    "message": "Subnet 2 registered.",
+    "extrinsic_id": "10-0006",
+    "block_hash": "0xb9f9ae5f54d9bb6d0b7793db5d7936db77b1828fcc8f56e91a248835b75d7696",
+    "payload": {
+      "netuid": 2,
+      "registration_mode": "immediate",
+      "registered_at_block": 10,
+      "registration_price_rao": 1000000000000
+    },
+    "success": true
+  },
+  "netuid": 2
+}

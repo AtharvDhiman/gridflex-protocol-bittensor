@@ -1,0 +1,17 @@
+# Blockers and external requirements
+
+## Public publication and deployment
+
+The current repository is local. Confirm the owner and repository destination before publishing source. Public preview requires authorized Free or Hobby accounts and a confirmed qualifying use. Render, Vercel and Supabase credentials were unavailable in this session. The tested local deployment and checked-in configuration are available immediately.
+
+## Official testnet
+
+The official test network responded to SDK reads. A public GridFlex subnet requires a funded owner-controlled test wallet, explicitly approved testnet registration and fees, a permitted validator, and an externally reachable signed miner origin. Request test TAO in the official Bittensor Discord and provide public hotkey/NetUID details after registration. Keep wallet seed phrases and signing keys private. No public NetUID or public weight transaction has been recorded.
+
+## Competition eligibility
+
+Ask the Federation/HackQuest organizers whether the missed proposal checkpoint permits a final Track 1 submission. The official January 12, 2027 deadline is 23:59 UTC+8, or 21:29 IST. The official listing requires a live public testnet subnet and its NetUID. [Official schedule and requirements](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
+
+## Validation environment
+
+The Docker CLI and daemon were absent. Native local and lightweight API setups were exercised. Docker image building and hosted data-plane validation remain pending. The landing shader ran in Chromium software-backed WebGL2 after the adaptive quality change. Canvas fallback, responsive layouts and the Three.js twin were also inspected. Hardware-backed performance outside this environment remains unmeasured.

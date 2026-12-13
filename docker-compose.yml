@@ -1,0 +1,21 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/local-api.Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      GRIDFLEX_LOCAL_TOKEN: "${GRIDFLEX_LOCAL_TOKEN:?set a local workspace access token for Docker}"
+    volumes:
+      - gridflex_data:/data
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/web.Dockerfile
+      args:
+        NEXT_PUBLIC_GRIDFLEX_API: http://127.0.0.1:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+volumes:
+  gridflex_data:

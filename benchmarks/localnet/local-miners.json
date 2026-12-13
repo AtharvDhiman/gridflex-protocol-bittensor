@@ -1,0 +1,14 @@
+{
+  "A": {
+    "success": true,
+    "error": "Success",
+    "block": "0xa89e01155e18491d84a575f180990dbce2991375aef2f671ab0b65242d31dd33",
+    "extrinsic_id": "49-0006"
+  },
+  "B": {
+    "success": true,
+    "error": "Success",
+    "block": "0xb10d1d34865539d32a3c535d7fecf18372556b5a4104d6f26dd1a9c5d3112bf9",
+    "extrinsic_id": "51-0006"
+  }
+}

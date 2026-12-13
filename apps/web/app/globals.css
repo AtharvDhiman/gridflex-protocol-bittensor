@@ -1,0 +1,28 @@
+@import "tailwindcss";
+@import "../styles/story.css";
+@import "../styles/console.css";
+
+:root{--stage:#0e0904;--bg:#110d09;--panel:#18130e;--panel2:#201810;--gold:#e7bd64;--burn:#a56e36;--light:#f7e6c4;--white:#f5f4f7;--muted:#aa9c89;--line:#3a2b1b;--good:#a1cba4;--bad:#f28f82;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--stage);color:var(--white);font-family:var(--font-geist-sans),Arial,sans-serif}
+body{overflow-x:hidden}
+button,a,input,select,textarea{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+button{cursor:pointer}
+button:disabled{cursor:progress;opacity:.65}
+a{text-decoration:none;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+h1,h2,h3,p{margin:0}
+.brand{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;font-weight:600;font-size:20px;letter-spacing:-.055em}
+.brand svg{color:var(--gold);flex:none}
+.brand small{font-weight:400;color:var(--muted);font-size:inherit}
+.eyebrow{display:flex;align-items:center;gap:10px;color:var(--gold);font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase}
+.eyebrow>span:first-child{display:inline-block;width:13px;height:13px;border:1px solid var(--gold);border-radius:50%;box-shadow:inset 0 0 0 3px var(--stage),inset 0 0 0 4px #b77535;flex:none}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:12px;border:1px solid transparent;border-radius:999px;padding:11px 16px;white-space:nowrap;font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;transition:background .18s,border-color .18s,color .18s}
+.pill.subdued{background:#30271dd6;color:var(--white);border-color:#52402b66}
+.pill.subdued:hover{background:#493620}
+.pill.primary{background:#fcf7eb;color:#110c06;padding:8px 10px 8px 17px}
+.pill.primary:hover,.pill.gold:hover{background:#f9df99}
+.pill.primary svg{background:#eec779;border-radius:100%;padding:3px}
+.pill.gold{background:#e7bd64;color:#211405}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

@@ -1,0 +1,21 @@
+# Development status
+
+Updated 2026-12-13. GridFlex is a working local prototype with a warm gold Energy Fibres landing, application console, scenario studio, five miner strategies, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, a tested PostgreSQL migration, ONNX model registry and interactive digital twin.
+
+## Verified evidence
+
+- Frontend production build and TypeScript checks succeeded. Python verification ran 13 tests. Playwright ran five browser flows covering the scroll story, saved scenarios, scoring, exports, adversarial cases, WASM inference, twin playback and mobile navigation. A separate production sweep returned HTTP 200 for all 21 console pages and rendered the landing in software-backed WebGL2.
+- The synthetic benchmark covers 105 scenarios and five strategies with 24/24 controlled dispatch probes. Mean paired cost was $252.00 for business-as-usual, $208.27 for central HiGHS and $207.61 for the selected strategy. The marginal gap to central optimization does not isolate a decentralization benefit.
+- Seven independent CityLearn profile slices passed the GridFlex energy verifier. The result uses a GridFlex-adapted electric bus and does not reproduce full CityLearn physics.
+- Five FP32 models passed ONNX export validation and CPU parity. Browser WASM ran in Playwright. Experimental PPO passed feasibility in 30 held-out runs and averaged $290.23, above both cost baselines.
+- PostgreSQL 18 applied the migration and verified tenant row isolation, exclusive leases and rejection of unauthorized worker RPC. The API-only preview served 288 loopback requests and finished at 16.02 MiB RSS. At eight concurrent requests, observed p95 latency was 24.07 ms on this host.
+- Bittensor SDK and CLI 11.3.11 ran in WSL. Official testnet preflight returned 1 test TAO at block 8,649,679. The isolated Subtensor v501 chain produced blocks, created and activated local NetUID 2 and registered two miner hotkeys. Signed HTTP calls including nonce replay rejection passed. The local validator and two miner services completed a signed round. Weight extrinsic 104-0010 finalized and a separate chain read at block 108 verified the stored weights for UIDs 1 and 2. All local roles were run on one machine. See `benchmarks/localnet/`.
+- The [48-second captioned walkthrough](artifacts/gridflex-walkthrough.webm) and the [three-minute script](hackathon/DEMO_VIDEO_SCRIPT.md) are available.
+
+## External requirements
+
+Confirm the GitHub publication destination and public preview if desired. Obtain owner-controlled free test TAO, authorize registration, and verify public miner reachability and weights. Ask organizers whether the missed proposal checkpoint affects eligibility. The project remains short of Track 1 submission readiness until public testnet evidence exists.
+
+## Next action
+
+Review [blockers](BLOCKERS.md), the [judging matrix](hackathon/JUDGING_CRITERIA_MATRIX.md) and [final checklist](hackathon/FINAL_SUBMISSION_CHECKLIST.md).

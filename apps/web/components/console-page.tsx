@@ -1,0 +1,103 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Download, FileJson, Plus } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { asset, exportFile, initial, request, timeline, type Bench, type Entry, type Model, type Run, type State } from "../lib/api";
+import { sections,type Section } from "../lib/navigation";
+import { Overview, DispatchDetail, TwinPanel } from "./operations";
+import { ScenarioStudio, Workspace } from "./scenario-studio";
+import { Arena, Attack, Benchmark, Incentives, Network, Validator } from "./subnet-views";
+import { Developer, Economics, Forecast, Health, ModelRegistry, ROI, SettingsView } from "./tools-views";
+
+const blurbs:Partial<Record<Section,string>>={
+  overview:"Compare energy dispatch and validator results for the active scenario.",
+  scenarios:"Set demand conditions and compare candidate dispatch schedules.",
+  twin:"Play back the grid, storage and EV flows from a verified simulation.",
+  arena:"Compare competing strategies under the same physical constraints.",
+  validators:"Review independent checks, commitments and submission evidence.",
+  battery:"Track storage dispatch, state of charge and estimated wear.",
+  ev:"Inspect charging allocation and departure requirements.",
+  blackout:"Model outages and inspect the impact on critical power.",
+  carbon:"Inspect grid emissions and renewable energy utilization.",
+  forecast:"Compare held-out forecasts with observed synthetic data.",
+  models:"Inspect the trained artifacts, metrics and runtime compatibility.",
+  network:"Inspect recorded or connected Bittensor chain state.",
+  benchmarks:"Inspect the recorded comparison or queue a reproducible run.",
+  incentives:"Trace each contribution to the final miner reward.",
+  attack:"Evaluate controlled dispatch mutations against the verification gates.",
+  economics:"Compare modeled central and distributed operating costs.",
+  workspace:"Save scenarios, load configurations and export simulation reports.",
+  health:"Check API resources, storage and worker availability.",
+  roi:"Estimate illustrative energy savings from your own assumptions.",
+  developers:"Explore the API, protocol schema and subnet setup.",
+  settings:"Manage display preferences and workspace access.",
+};
+
+function exportsFor(run:Run,entry?:Entry){
+  const rows=timeline(run,entry);
+  const keys=Object.keys(rows[0]);
+  return keys.join(",")+"\n"+rows.map(row=>Object.values(row).map(x=>x??"").join(",")).join("\n");
+}
+
+export function ConsolePage({section}:{section:Section}){
+  const qc=useQueryClient();
+  const demo=useQuery({queryKey:["demo"],queryFn:({signal})=>asset<Run>("/demo.json",signal)});
+  const current=useQuery<Run>({queryKey:["current-run"],queryFn:()=>Promise.reject(),enabled:false});
+  const recorded=useQuery({queryKey:["benchmarks"],queryFn:({signal})=>asset<Bench>("/benchmarks.json",signal),
+    enabled:["benchmarks","attack","incentives"].includes(section)});
+  const models=useQuery({queryKey:["models"],queryFn:({signal})=>asset<Model[]>("/models/registry.json",signal),
+    enabled:["forecast","models"].includes(section)});
+  const chain=useQuery({queryKey:["network"],queryFn:({signal})=>request<State>("/api/v1/network/status",{},signal),
+    enabled:["overview","network","validators"].includes(section)});
+  const [selection,setSelection]=useState("");
+  const run=current.data??demo.data;
+  const best=run?.miners.find(x=>x.name===(selection||run.winner))??run?.miners.find(x=>x.name===run.winner);
+  const title=sections.find(([id])=>id===section)![1];
+  const chooseRun=(result:Run)=>{qc.setQueryData(["current-run"],result);setSelection("");};
+  const liveRun=Boolean(current.data);
+  const content=(()=>{
+    switch(section){
+      case "scenarios": return <ScenarioStudio initialSettings={run?.scenario??initial} onRun={chooseRun}/>;
+      case "blackout": return <><ScenarioStudio initialSettings={{...(run?.scenario??initial),kind:"outage"}} onRun={chooseRun} blackout/>{run?.scenario.kind==="outage"&&<DispatchDetail section="blackout" run={run} entry={best}/>}</>;
+      case "workspace": return <Workspace run={run} onRun={chooseRun}/>;
+      case "network": return <Network chain={chain.data} reload={()=>void chain.refetch()}/>;
+      case "attack": return <Attack baseline={recorded.data?.adversarial}/>;
+      case "benchmarks": return <Benchmark recorded={recorded.data}/>;
+      case "economics": return <Economics/>;
+      case "roi": return <ROI/>;
+      case "developers": return <Developer/>;
+      case "health": return <Health/>;
+      case "settings": return <SettingsView/>;
+      case "forecast": return <Forecast models={models.data??[]}/>;
+      case "models": return <ModelRegistry models={models.data??[]}/>;
+    }
+    if(!run)return <div className="empty" role="status">{demo.isError?"Recorded simulation unavailable.":"Loading recorded simulation…"}</div>;
+    switch(section){
+      case "overview": return <Overview run={run} entry={best} chain={chain.data}/>;
+      case "twin": return <TwinPanel run={run} entry={best}/>;
+      case "arena": return <Arena run={run} entry={best} select={setSelection}/>;
+      case "validators": return <Validator run={run} entry={best} network={chain.data}/>;
+      case "incentives": return <Incentives entry={best}/>;
+      default:return <DispatchDetail section={section} run={run} entry={best}/>;
+    }
+  })();
+  return <>
+    <div className="page-intro"><div><div className="eyebrow"><span/> GridFlex Protocol</div>
+      <h1>{title}</h1><p>{blurbs[section]}</p></div>
+      <div className="actions">
+        {section==="overview"&&<><Link className="pill gold" href="/console/scenarios"><Plus size={16}/> New simulation</Link>
+          <Link className="pill subdued" href="/console/twin">Digital twin <ArrowRight size={14}/></Link></>}
+        {run&&["twin","battery","ev","carbon","arena","validators"].includes(section)&&<>
+          <button className="action" onClick={()=>exportFile("gridflex-dispatch.csv",exportsFor(run,best),"text/csv")}><Download size={14}/> CSV</button>
+          <button className="action" onClick={()=>exportFile("gridflex-run.json",JSON.stringify(run,null,2),"application/json")}><FileJson size={14}/> JSON</button>
+        </>}
+      </div>
+    </div>
+    {run&&["overview","twin","arena","validators","battery","ev","carbon","incentives"].includes(section)&&
+      <div className="context"><span className="status-dot"/><strong>{liveRun?"Simulation run":"Recorded simulation"}</strong><i/> {run.scenario.name}
+        <small>{run.challenge.load_kw.length} intervals · {run.challenge.interval_h} h per interval</small></div>}
+    {content}
+  </>;
+}

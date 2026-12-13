@@ -1,0 +1,56 @@
+{
+  "mode": "localnet",
+  "network": "local",
+  "endpoint": "ws://127.0.0.1:9944",
+  "netuid": 2,
+  "block": 111,
+  "snapshot_at": 1797141487.5056844,
+  "status": "observed",
+  "name": "GridFlex",
+  "participants": [
+    {
+      "uid": 0,
+      "hotkey": "5G3b47fgbNG5E9w5Q6BAbBHrqQ9R6i7HQQ2RTVbL8s2SbTZ5",
+      "permit": true,
+      "active": true,
+      "ip": null,
+      "port": null,
+      "endpoint": null
+    },
+    {
+      "uid": 1,
+      "hotkey": "5FgVbLmNLtQyYRqQvtHDWvTSurk19ssB5UMuTXWrpvmP6i6w",
+      "permit": false,
+      "active": true,
+      "ip": null,
+      "port": null,
+      "endpoint": null
+    },
+    {
+      "uid": 2,
+      "hotkey": "5DXptSs6dHFMfEh8RcDbe12wGK1RyF2u9FnYi9DjL1gy6wU2",
+      "permit": false,
+      "active": true,
+      "ip": null,
+      "port": null,
+      "endpoint": null
+    }
+  ],
+  "spec_version": 501,
+  "commit_reveal": false,
+  "weights": [
+    {
+      "uid": 0,
+      "weights": [
+        [
+          1,
+          0.5441163039778152
+        ],
+        [
+          2,
+          0.45588369602218476
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "image": "ghcr.io/raofoundation/subtensor:v501",
+  "digest": "sha256:b10036ab9bd60c90cfef04ac493a5b72e10259a4d2bcce515bb9c84533661c4d",
+  "binary_sha256": "b824ec761c687e4d20944a41e38242dd9ec9bd15632dd5c7fda0c15e9ee4b1a8"
+}

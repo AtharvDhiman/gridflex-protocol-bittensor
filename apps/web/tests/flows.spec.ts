@@ -1,0 +1,72 @@
+import { expect,test } from "@playwright/test";
+
+test("scroll story and console navigation",async({page})=>{
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/");
+  await expect(page.getByRole("heading",{name:"Next-generation energy networks"})).toBeVisible();
+  await page.getByRole("button",{name:"Platform",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"One platform. A more flexible grid."})).toBeVisible();
+  await page.getByRole("button",{name:"Solution",exact:false}).click();
+  await expect(page.getByRole("heading",{name:"Every watt optimized. Every decision verified."})).toBeVisible();
+  await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+  await expect(page.getByRole("heading",{name:"Energy Command Center"})).toBeVisible();
+  await page.locator(".preview-head").getByRole("link",{name:"Open console"}).click();
+  await expect(page.getByRole("heading",{name:"Command center"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Energy dispatch"})).toBeVisible();
+});
+
+test("save and verify custom scenario, compare and export",async({page})=>{
+  await page.goto("/console/scenarios");
+  await page.getByLabel("Scenario name").fill("QA Corporate Campus");
+  await page.getByRole("button",{name:"Save scenario"}).click();
+  await expect(page.getByRole("status")).toContainText("saved");
+  await page.getByRole("button",{name:"Run simulation"}).click();
+  await expect(page.getByRole("status")).toContainText("Verified.",{timeout:25000});
+  await page.getByRole("link",{name:"View result"}).click();
+  await expect(page.locator(".context")).toContainText("QA Corporate Campus");
+  await page.getByRole("link",{name:"AI miner arena"}).click();
+  await expect(page.getByRole("button",{name:"PowerX",exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"PowerX",exact:true}).click();
+  await expect(page.getByText(/PowerX · Verified reward/)).toBeVisible();
+  const download=page.waitForEvent("download");
+  await page.getByRole("button",{name:"CSV",exact:true}).click();
+  expect((await download).suggestedFilename()).toEqual("gridflex-dispatch.csv");
+});
+
+test("attack suite, benchmark and blockchain provenance",async({page})=>{
+  await page.goto("/console/attack");
+  await page.getByRole("button",{name:"Run checks"}).click();
+  await expect(page.getByRole("status")).toContainText("24 of 24",{timeout:20000});
+  await page.goto("/console/benchmarks");
+  await expect(page.getByRole("heading",{name:"Paired comparison"})).toBeVisible();
+  await page.getByLabel("Algorithm").selectOption("PowerX");
+  await expect(page.getByRole("cell",{name:"PowerX"})).toBeVisible();
+  await page.goto("/console/network");
+  await expect(page.getByText("NetUID")).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Registered participants"})).toBeVisible();
+});
+
+test("edge WASM inference and twin controls",async({page})=>{
+  await page.goto("/console/forecast");
+  await expect(page.getByRole("button",{name:"Run browser inference"})).toBeVisible();
+  await page.getByRole("button",{name:"Run browser inference"}).click();
+  await expect(page.getByRole("status")).toContainText("WebAssembly batch",{timeout:30000});
+  await page.goto("/console/twin");
+  await page.getByRole("button",{name:"Show 2D"}).click();
+  await page.locator(".twin-flat").getByRole("button",{name:/Solar farm/}).click();
+  await expect(page.getByRole("heading",{name:"Solar farm"})).toBeVisible();
+  await page.getByLabel("Playback time").press("End");
+  for(let i=0;i<4;i++)await page.getByLabel("Playback time").press("ArrowLeft");
+  await expect(page.locator("output")).toHaveText("19:00");
+  await page.getByLabel("Compare baseline dispatch").check();
+});
+
+test("mobile navigation and ROI respond",async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/console");
+  await page.getByRole("button",{name:"Open navigation"}).click();
+  await page.getByRole("link",{name:"ROI calculator"}).click();
+  await expect(page.getByRole("heading",{name:"ROI calculator"})).toBeVisible();
+  await page.getByLabel("Monthly consumption (kWh)").fill("1000");
+  await expect(page.getByText("$18.00",{exact:true})).toBeVisible();
+});

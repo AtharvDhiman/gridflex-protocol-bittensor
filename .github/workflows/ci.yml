@@ -1,0 +1,43 @@
+name: GridFlex CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: uv sync --locked
+      - run: uv run --locked ruff check gridflex apps/api neurons workers scripts tests
+      - run: uv run --locked pytest -q
+      - run: uvx --from pip-audit pip-audit -r apps/api/requirements-lite.txt
+      - run: npm ci --no-fund
+        working-directory: apps/web
+      - run: npm audit --audit-level=high
+        working-directory: apps/web
+      - run: npm run lint && npm run typecheck && npm run build
+        working-directory: apps/web
+      - run: npm exec -- playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: |
+          uv run --locked uvicorn apps.api.main:app --port 8000 > /tmp/gridflex-api.log 2>&1 &
+          cd apps/web
+          npm run start > /tmp/gridflex-web.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fs http://127.0.0.1:8000/health/live && curl -fs -o /dev/null http://127.0.0.1:3000; then break; fi
+            sleep 1
+          done
+          npm test
+      - uses: trufflesecurity/trufflehog@main
+        if: github.event_name == 'pull_request'
+        with:
+          extra_args: --only-verified

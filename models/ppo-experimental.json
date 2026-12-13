@@ -1,0 +1,256 @@
+{
+  "status": "experimental",
+  "steps": 6144,
+  "seconds": 5.521085299998958,
+  "sha256": "a2c09c6ea95cffdd5b82d33e1efd874547ea49790edae5362ae94f8ee532ef49",
+  "bytes": 7716,
+  "max_action_delta": 1.7881393432617188e-07,
+  "valid_runs": 30,
+  "cases": [
+    {
+      "kind": "campus",
+      "seed": 5000,
+      "valid": true,
+      "policy_cost": 263.4349328814678,
+      "baseline_cost": 239.96581615000002,
+      "optimizer_cost": 193.89605985583137
+    },
+    {
+      "kind": "peak",
+      "seed": 5001,
+      "valid": true,
+      "policy_cost": 332.8753774134562,
+      "baseline_cost": 300.16210621,
+      "optimizer_cost": 242.90180365008567
+    },
+    {
+      "kind": "carbon-spike",
+      "seed": 5002,
+      "valid": true,
+      "policy_cost": 271.3960233603603,
+      "baseline_cost": 241.85362535000002,
+      "optimizer_cost": 200.62098538914088
+    },
+    {
+      "kind": "heatwave",
+      "seed": 5003,
+      "valid": true,
+      "policy_cost": 311.44786187968646,
+      "baseline_cost": 303.07872635,
+      "optimizer_cost": 243.8391179987432
+    },
+    {
+      "kind": "ev-surge",
+      "seed": 5004,
+      "valid": true,
+      "policy_cost": 280.27574864907797,
+      "baseline_cost": 247.58209424999998,
+      "optimizer_cost": 204.58895886349987
+    },
+    {
+      "kind": "campus",
+      "seed": 5005,
+      "valid": true,
+      "policy_cost": 267.68129503308813,
+      "baseline_cost": 241.0064327,
+      "optimizer_cost": 194.37526262163124
+    },
+    {
+      "kind": "peak",
+      "seed": 5006,
+      "valid": true,
+      "policy_cost": 329.98237292921124,
+      "baseline_cost": 300.64927680000005,
+      "optimizer_cost": 239.2102207798176
+    },
+    {
+      "kind": "carbon-spike",
+      "seed": 5007,
+      "valid": true,
+      "policy_cost": 270.63527379159956,
+      "baseline_cost": 243.95194785000004,
+      "optimizer_cost": 198.37862005496453
+    },
+    {
+      "kind": "heatwave",
+      "seed": 5008,
+      "valid": true,
+      "policy_cost": 307.8362236321354,
+      "baseline_cost": 296.3647338,
+      "optimizer_cost": 238.2482947784905
+    },
+    {
+      "kind": "ev-surge",
+      "seed": 5009,
+      "valid": true,
+      "policy_cost": 277.80192422415814,
+      "baseline_cost": 245.67501295,
+      "optimizer_cost": 203.0042647349711
+    },
+    {
+      "kind": "campus",
+      "seed": 5010,
+      "valid": true,
+      "policy_cost": 262.83526315079695,
+      "baseline_cost": 240.4020997,
+      "optimizer_cost": 195.02659900643658
+    },
+    {
+      "kind": "peak",
+      "seed": 5011,
+      "valid": true,
+      "policy_cost": 324.38390658821777,
+      "baseline_cost": 295.67565473999997,
+      "optimizer_cost": 236.06281059034845
+    },
+    {
+      "kind": "carbon-spike",
+      "seed": 5012,
+      "valid": true,
+      "policy_cost": 265.15143774942476,
+      "baseline_cost": 238.03024125000002,
+      "optimizer_cost": 195.81704284885603
+    },
+    {
+      "kind": "heatwave",
+      "seed": 5013,
+      "valid": true,
+      "policy_cost": 308.43423073170203,
+      "baseline_cost": 301.37906835,
+      "optimizer_cost": 239.56203838522427
+    },
+    {
+      "kind": "ev-surge",
+      "seed": 5014,
+      "valid": true,
+      "policy_cost": 278.1804047276133,
+      "baseline_cost": 240.04847545,
+      "optimizer_cost": 202.54254933115502
+    },
+    {
+      "kind": "campus",
+      "seed": 5015,
+      "valid": true,
+      "policy_cost": 272.74651853253187,
+      "baseline_cost": 243.72954695,
+      "optimizer_cost": 198.71433089663122
+    },
+    {
+      "kind": "peak",
+      "seed": 5016,
+      "valid": true,
+      "policy_cost": 331.46478906720245,
+      "baseline_cost": 308.129480315,
+      "optimizer_cost": 242.81919301272475
+    },
+    {
+      "kind": "carbon-spike",
+      "seed": 5017,
+      "valid": true,
+      "policy_cost": 267.0288261245582,
+      "baseline_cost": 240.5814348,
+      "optimizer_cost": 197.83425610161362
+    },
+    {
+      "kind": "heatwave",
+      "seed": 5018,
+      "valid": true,
+      "policy_cost": 307.62342037826517,
+      "baseline_cost": 301.21697215,
+      "optimizer_cost": 239.28818605254054
+    },
+    {
+      "kind": "ev-surge",
+      "seed": 5019,
+      "valid": true,
+      "policy_cost": 272.27213210890056,
+      "baseline_cost": 242.17043015,
+      "optimizer_cost": 198.43303744622838
+    },
+    {
+      "kind": "campus",
+      "seed": 5020,
+      "valid": true,
+      "policy_cost": 266.38720599212644,
+      "baseline_cost": 238.57686089999996,
+      "optimizer_cost": 196.348481399274
+    },
+    {
+      "kind": "peak",
+      "seed": 5021,
+      "valid": true,
+      "policy_cost": 331.51980744418046,
+      "baseline_cost": 299.54078079000004,
+      "optimizer_cost": 241.6683496377711
+    },
+    {
+      "kind": "carbon-spike",
+      "seed": 5022,
+      "valid": true,
+      "policy_cost": 265.03920433545676,
+      "baseline_cost": 238.78556475,
+      "optimizer_cost": 194.45129629663157
+    },
+    {
+      "kind": "heatwave",
+      "seed": 5023,
+      "valid": true,
+      "policy_cost": 309.537542693677,
+      "baseline_cost": 302.05473355,
+      "optimizer_cost": 242.14877969723508
+    },
+    {
+      "kind": "ev-surge",
+      "seed": 5024,
+      "valid": true,
+      "policy_cost": 281.2810708323496,
+      "baseline_cost": 248.98303475,
+      "optimizer_cost": 205.85392211666482
+    },
+    {
+      "kind": "campus",
+      "seed": 5025,
+      "valid": true,
+      "policy_cost": 266.3142871289938,
+      "baseline_cost": 238.24080315000003,
+      "optimizer_cost": 194.74410444663124
+    },
+    {
+      "kind": "peak",
+      "seed": 5026,
+      "valid": true,
+      "policy_cost": 332.29904046163745,
+      "baseline_cost": 307.54802463,
+      "optimizer_cost": 243.83640691290876
+    },
+    {
+      "kind": "carbon-spike",
+      "seed": 5027,
+      "valid": true,
+      "policy_cost": 263.81040653631015,
+      "baseline_cost": 236.68605925000003,
+      "optimizer_cost": 195.54659289755762
+    },
+    {
+      "kind": "heatwave",
+      "seed": 5028,
+      "valid": true,
+      "policy_cost": 306.7620483729645,
+      "baseline_cost": 297.96329434999996,
+      "optimizer_cost": 237.75069537625046
+    },
+    {
+      "kind": "ev-surge",
+      "seed": 5029,
+      "valid": true,
+      "policy_cost": 280.4718307296725,
+      "baseline_cost": 243.20605445,
+      "optimizer_cost": 203.83033173829793
+    }
+  ],
+  "means": {
+    "policy_cost": 290.23034691602743,
+    "baseline_cost": 265.44127956116665,
+    "optimizer_cost": 215.37808643060524
+  }
+}
