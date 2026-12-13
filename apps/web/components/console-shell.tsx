@@ -1,24 +1,68 @@
 "use client";
 
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, PanelLeftClose, PanelLeftOpen, Radio, Zap } from "lucide-react";
+import { ArrowUpRight, Boxes, Gauge, Grid2X2, Menu, PanelLeftClose, Radio, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Brand } from "./brand";
 import { request, type State } from "../lib/api";
 import { groups, route, sections } from "../lib/navigation";
 
+const quickLinks = [
+  { href: "/console", title: "Dashboard", icon: Gauge },
+  { href: "/console/scenarios", title: "Scenarios", icon: Boxes },
+  { href: "/console/twin", title: "Digital twin", icon: Grid2X2 },
+];
+
 function Shell({children}:{children:React.ReactNode}){
   const path=usePathname();
   const [open,setOpen]=useState(false);
+  const drawer=useRef<HTMLElement>(null);
+  const closeButton=useRef<HTMLButtonElement>(null);
+  const openedBy=useRef<HTMLButtonElement>(null);
   const item=sections.find(([key])=>route(key)===path);
   const network=useQuery({queryKey:["network"],queryFn:({signal})=>request<State>("/api/v1/network/status",{},signal),
     staleTime:45000,retry:false});
   const mode=network.data?.mode??"public-demo";
+
+  useEffect(()=>{
+    if(!open)return;
+    const media=matchMedia("(max-width: 860px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse)");
+    const overflow=document.body.style.overflow;
+    const trigger=openedBy.current;
+    document.body.style.overflow="hidden";
+    const focusFrame=requestAnimationFrame(()=>closeButton.current?.focus({preventScroll:true}));
+    function onResize(event:MediaQueryListEvent){if(!event.matches)setOpen(false);}
+    function onKey(event:KeyboardEvent){
+      if(event.key==="Escape"){event.preventDefault();setOpen(false);return;}
+      if(event.key!=="Tab")return;
+      const targets=drawer.current?.querySelectorAll<HTMLElement>("a[href],button");
+      if(!targets?.length)return;
+      const first=targets[0],last=targets[targets.length-1];
+      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+    }
+    media.addEventListener("change",onResize);
+    document.addEventListener("keydown",onKey);
+    return ()=>{
+      media.removeEventListener("change",onResize);
+      document.removeEventListener("keydown",onKey);
+      document.body.style.overflow=overflow;
+      cancelAnimationFrame(focusFrame);
+      trigger?.focus({preventScroll:true});
+    };
+  },[open]);
+
+  function showMenu(event:React.MouseEvent<HTMLButtonElement>){
+    openedBy.current=event.currentTarget;
+    setOpen(true);
+  }
+
   return <div className="console-frame">
-    <aside id="console-navigation" className={`side ${open?"side-open":""}`}>
-      <div className="side-logo"><Brand/><button aria-label="Close navigation" className="mobile-menu" onClick={()=>setOpen(false)}><PanelLeftClose size={20}/></button></div>
+    <aside ref={drawer} id="console-navigation" className={`side ${open?"side-open":""}`}
+      role={open?"dialog":undefined} aria-modal={open?true:undefined} aria-label={open?"Workspace menu":undefined}>
+      <div className="side-logo"><Brand/><button ref={closeButton} aria-label="Close navigation" className="mobile-menu" onClick={()=>setOpen(false)}><PanelLeftClose size={20}/></button></div>
       <Link href="/console/scenarios" className="side-project" onClick={()=>setOpen(false)}>
         <span className="project-icon"><Zap size={16}/></span><span><strong>GridFlex workspace</strong><small>Energy intelligence</small></span><ArrowUpRight size={13}/>
       </Link>
@@ -27,16 +71,24 @@ function Shell({children}:{children:React.ReactNode}){
           {group.items.map(([id,label,Icon])=><Link href={route(id)} key={id} className={route(id)===path?"current":""}
             aria-current={route(id)===path?"page":undefined} onClick={()=>setOpen(false)}><Icon size={16}/>{label}</Link>)}</div>)}
       </nav>
-      <Link href="/" className="site-back">Product site <ArrowUpRight size={15}/></Link>
+      <Link href="/" className="site-back" onClick={()=>setOpen(false)}>Product site <ArrowUpRight size={15}/></Link>
     </aside>
-    {open&&<button className="side-overlay" onClick={()=>setOpen(false)} aria-label="Close navigation overlay"/>}
-    <div className="console-main">
-      <header className="console-head"><div><button className="mobile-menu" aria-label="Open navigation" aria-controls="console-navigation"
-        aria-expanded={open} onClick={()=>setOpen(true)}><PanelLeftOpen size={21}/></button><span>Workspace</span><i>/</i><strong>{item?.[1]??"Console"}</strong></div>
+    {open&&<button className="side-overlay" onClick={()=>setOpen(false)} tabIndex={-1} aria-label="Close navigation overlay"/>}
+    <div className="console-main" inert={open}>
+      <header className="console-head"><div>
+        <button className="mobile-menu" aria-label="Open navigation" aria-controls="console-navigation"
+          aria-expanded={open} onClick={showMenu}><Menu size={21}/></button>
+        <span className="workspace-crumb">Workspace</span><i className="workspace-crumb">/</i><strong>{item?.[1]??"Console"}</strong></div>
         <Link href="/console/network" className="mode"><Radio size={13}/> {mode==="simulation"?"Simulation":mode==="localnet"?"Localnet":
           mode==="public-testnet"?"Public testnet":"Public demo"}</Link>
       </header>
       <main className="work-area">{children}</main>
+      <nav className="mobile-dock" aria-label="Quick navigation">
+        {quickLinks.map(({href,title,icon:Icon})=><Link href={href} key={href} aria-current={path===href?"page":undefined}>
+          <Icon size={20}/><span>{title}</span></Link>)}
+        <button onClick={showMenu} aria-expanded={open} aria-controls="console-navigation">
+          <Menu size={20}/><span>More</span></button>
+      </nav>
     </div>
   </div>;
 }

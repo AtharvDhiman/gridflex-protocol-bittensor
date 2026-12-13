@@ -16,6 +16,11 @@ const stats = [
   {icon:ShieldCheck,label:"Validator reward",value:"0–1",detail:"Feasibility-gated scoring"},
 ];
 
+function storyScrollLength(){
+  const documentScroller=document.scrollingElement;
+  return Math.max(1,(documentScroller?.scrollHeight??innerHeight)-(documentScroller?.clientHeight??innerHeight));
+}
+
 export function Landing() {
   const [demo,setDemo]=useState<Run>();
   useEffect(()=>{const controller=new AbortController();void asset<Run>("/demo.json",controller.signal).then(setDemo).catch(()=>{});return ()=>controller.abort();},[]);
@@ -29,14 +34,17 @@ export function Landing() {
     const media=matchMedia("(prefers-reduced-motion: reduce)");
     let engine:ReturnType<typeof createFibres>;
     try{if(canvas.current)engine=createFibres(canvas.current);}catch(error){console.warn("Fibre renderer unavailable",error);}
-    let previous=performance.now(),smoothed=scrollY/(innerHeight*.22),frame=0,lastPaint=0,lastT=-1;
+    let travel=storyScrollLength();
+    let previous=performance.now(),smoothed=scrollY/travel*18,frame=0,lastPaint=0,lastT=-1;
+    function resize(){travel=storyScrollLength();lastT=-1;}
+    window.addEventListener("resize",resize);
     const start=previous;
     const fallback=backup.current?createFibreFallback(backup.current):undefined;
     const gl=canvas.current?.getContext("webgl2");
     const words=Array.from(document.querySelectorAll<HTMLElement>("[data-scramble]"))
       .map(element=>({element,word:element.textContent??"",start:-1}));
     const paint=(now:number)=>{
-      const target=Math.min(18,scrollY/(innerHeight*.22));
+      const target=Math.max(0,Math.min(18,scrollY/travel*18));
       const dt=Math.min(100,now-previous);
       smoothed=media.matches?target:target+(smoothed-target)*Math.exp(-dt/150);
       previous=now;
@@ -76,10 +84,10 @@ export function Landing() {
       frame=requestAnimationFrame(paint);
     };
     frame=requestAnimationFrame(paint);
-    return ()=>{cancelAnimationFrame(frame);engine?.destroy();};
+    return ()=>{cancelAnimationFrame(frame);window.removeEventListener("resize",resize);engine?.destroy();};
   },[]);
   function go(units:number){
-    scrollTo({top:units*.22*innerHeight,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    scrollTo({top:units/18*storyScrollLength(),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   }
   return <>
     <div className="story-track" aria-hidden="true"/>

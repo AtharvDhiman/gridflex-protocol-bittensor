@@ -12,7 +12,7 @@ export function Arena({run,entry,select}:{run:Run;entry?:Entry;select:(name:stri
     sort==="carbon"?a.report.emissions-b.report.emissions:sort==="latency"?a.verified_latency_ms-b.verified_latency_ms:b.reward-a.reward);
   return <><Card title="Strategy ranking" detail="Independent physical verification" extra={<select aria-label="Sort strategies" value={sort} onChange={e=>setSort(e.target.value)}>
     <option value="reward">Reward</option><option value="cost">Cost</option><option value="carbon">Emissions</option><option value="latency">Latency</option></select>}>
-    <div className="table-wrap"><table><thead><tr><th>Strategy</th><th>Status</th><th>Reward</th><th>Cost</th><th>Carbon</th><th>Latency</th></tr></thead>
+    <div className="table-wrap" role="region" aria-label="Miner strategy results" tabIndex={0}><table><thead><tr><th>Strategy</th><th>Status</th><th>Reward</th><th>Cost</th><th>Carbon</th><th>Latency</th></tr></thead>
       <tbody>{list.map(row=><tr key={row.name} className={entry?.name===row.name?"selected":""}>
         <td><button className="text-button" onClick={()=>select(row.name)}>{row.name}</button><small>{row.method}</small></td>
         <td><span className={row.report.valid?"pass":"fail"}>{row.report.valid?"Verified":"Rejected"}</span></td>
@@ -56,7 +56,7 @@ export function Network({chain,reload}:{chain?:State;reload:()=>void}){
     <KPI label="NetUID" value={chain?.netuid?.toString()??"—"}/><KPI label="Block" value={chain?.block?.toLocaleString()??"—"}/></div>
     <Card title="Registered participants" detail={chain?.status??"Network API unavailable"}
       extra={<button className="action" onClick={reload}><RefreshCw size={14}/> Refresh</button>}>
-      {chain?.participants.length?<div className="table-wrap"><table><thead><tr><th>UID</th><th>Hotkey</th><th>Permit</th><th>Endpoint</th></tr></thead><tbody>
+      {chain?.participants.length?<div className="table-wrap" role="region" aria-label="Network participants" tabIndex={0}><table><thead><tr><th>UID</th><th>Hotkey</th><th>Permit</th><th>Endpoint</th></tr></thead><tbody>
         {chain.participants.map(p=><tr key={p.uid}><td>{p.uid}</td><td><code>{p.hotkey}</code></td><td>{p.permit?"Yes":"No"}</td><td>{p.port?`${p.ip}:${p.port}`:"—"}</td></tr>)}
       </tbody></table></div>:<p className="muted">A verified chain snapshot is required to list participants.</p>}
     </Card><Card title="On-chain weights">{chain?.weights?.length?<pre>{JSON.stringify(chain.weights,null,2)}</pre>:<p className="muted">No confirmed weight rows available.</p>}</Card></>;
@@ -94,7 +94,7 @@ export function Benchmark({recorded}:{recorded?:Bench}){
         {bench?.summary.map(x=><option key={x.name} value={x.name}>{x.name}</option>)}</select></label>
         {bench&&<button className="action" onClick={()=>exportFile("gridflex-benchmark.json",JSON.stringify(bench,null,2),"application/json")}>Export JSON</button>}</div>
       <p role="status" className="feedback">{status}</p>
-      <div className="table-wrap"><table><thead><tr><th>Strategy</th><th>Valid runs</th><th>Mean reward</th><th>Mean cost</th><th>Latency</th></tr></thead>
+      <div className="table-wrap" role="region" aria-label="Benchmark results" tabIndex={0}><table><thead><tr><th>Strategy</th><th>Valid runs</th><th>Mean reward</th><th>Mean cost</th><th>Latency</th></tr></thead>
         <tbody>{bench?.summary.filter(x=>!filter||x.name===filter).map(x=><tr key={x.name}><td>{x.name}</td><td>{x.valid}/{x.runs}</td>
           <td>{number(x.mean_reward,3)}</td><td>{x.mean_cost===undefined?"—":money(x.mean_cost)}</td><td>{number(x.latency_ms,2)} ms</td></tr>)}</tbody></table></div>
     </Card>{bench?.aggregate&&<Card title="Paired comparison" detail={`${bench.aggregate.paired_runs} scenarios with a valid central optimizer and selected miner`}>

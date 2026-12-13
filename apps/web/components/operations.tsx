@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { Activity, ArrowUpRight, Battery, ChartNoAxesCombined, Cloud, Network as NetworkIcon, Pause, Play, ShieldCheck, Sun, Zap } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { hour, money, number, timeline, type Entry, type Run, type State } from "../lib/api";
 import { Card, KPI, Plot } from "./visuals";
 
@@ -63,6 +63,7 @@ export function DispatchDetail({section,run,entry}:{section:string;run:Run;entry
 export function TwinPanel({run,entry}:{run:Run;entry?:Entry}){
   const [step,setStep]=useState(12),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(1);
   const [flat,setFlat]=useState(false),[compare,setCompare]=useState(false),[selected,setSelected]=useState("Substation");
+  const showFlat=useCallback(()=>setFlat(true),[]);
   const n=run.challenge.load_kw.length,index=Math.min(step,n-1);
   useEffect(()=>{
     if(!playing)return;
@@ -76,9 +77,9 @@ export function TwinPanel({run,entry}:{run:Run;entry?:Entry}){
     ["Solar farm",c.solar_kw[index],"kW PV"],["Battery",x.charge-x.discharge,"kW net charge"],["EV charging",x.ev,"kW charging"]] as const;
   return <><div className="detail-grid twin-grid"><Card title="Microgrid topology" detail={c.grid_kw[index]===0?"Grid outage at this interval":"Simulated asset flows"}
     extra={<button className="action" onClick={()=>setFlat(v=>!v)}>{flat?"Show 3D":"Show 2D"}</button>}>
-      <div className="twin-stage">{flat?<div className="twin-flat">{items.map(([label,value,unit])=><button className={selected===label?"selected":""}
+      <div className="twin-stage">{flat?<div className="twin-flat">{items.map(([label,value,unit])=><button className={selected===label?"selected":""} aria-pressed={selected===label}
           key={label} onClick={()=>setSelected(label)}><NetworkIcon size={18}/><span>{label}</span><b>{number(value)} {unit}</b></button>)}</div>
-        :<TwinScene values={items.map(x=>x[1])} outage={c.grid_kw[index]===0} selected={selected} onSelect={setSelected} onUnavailable={()=>setFlat(true)}/>}</div>
+        :<TwinScene values={items.map(x=>x[1])} outage={c.grid_kw[index]===0} selected={selected} onSelect={setSelected} onUnavailable={showFlat}/>}</div>
       <div className="playback"><button className="action" onClick={()=>setPlaying(v=>!v)}>{playing?<Pause size={15}/>:<Play size={15}/>} {playing?"Pause":"Play"}</button>
         <label>Playback time<input type="range" min={0} max={n-1} value={index} onChange={e=>setStep(Number(e.target.value))}/></label>
         <output>{hour(index)}</output><select aria-label="Playback speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option></select>

@@ -70,3 +70,35 @@ test("mobile navigation and ROI respond",async({page})=>{
   await page.getByLabel("Monthly consumption (kWh)").fill("1000");
   await expect(page.getByText("$18.00",{exact:true})).toBeVisible();
 });
+
+for(const viewport of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]){
+  test.describe(`touch layout ${viewport.width}×${viewport.height}`,()=>{
+    test.use({viewport,isMobile:true,hasTouch:true});
+    test("landing preview and core console controls fit",async({page})=>{
+      await page.emulateMedia({reducedMotion:"reduce"});
+      await page.goto("/");
+      await expect(page.getByRole("heading",{name:"Next-generation energy networks"})).toBeInViewport();
+      await page.getByRole("button",{name:"View platform"}).tap();
+      await expect(page.getByRole("heading",{name:"Energy Command Center"})).toBeInViewport();
+      await page.locator(".preview-head").getByRole("link",{name:"Open console"}).tap();
+      await expect(page.getByRole("heading",{name:"Command center"})).toBeVisible();
+      const dock=page.getByRole("navigation",{name:"Quick navigation"});
+      await expect(dock.getByRole("link",{name:"Dashboard"})).toHaveAttribute("aria-current","page");
+      await expect(page.getByRole("navigation",{name:"Console navigation"})).toBeHidden();
+      await dock.getByRole("link",{name:"Scenarios"}).tap();
+      await expect(page.getByRole("heading",{name:"Scenario studio"})).toBeVisible();
+      await expect(page.getByLabel("Scenario name")).toHaveCSS("font-size","16px");
+      await dock.getByRole("link",{name:"Digital twin"}).tap();
+      await page.getByRole("button",{name:"Show 2D"}).tap();
+      await page.locator(".twin-flat").getByRole("button",{name:/Solar farm/}).tap();
+      await expect(page.getByRole("heading",{name:"Solar farm"})).toBeVisible();
+      await dock.getByRole("button",{name:"More"}).tap();
+      await expect(page.getByRole("dialog",{name:"Workspace menu"})).toBeVisible();
+      await expect(page.getByRole("button",{name:"Close navigation",exact:true})).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog",{name:"Workspace menu"})).toBeHidden();
+      await expect(dock.getByRole("button",{name:"More"})).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    });
+  });
+}

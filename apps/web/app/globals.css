@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "../styles/story.css";
 @import "../styles/console.css";
+@import "../styles/mobile.css";
 
 :root{--stage:#0e0904;--bg:#110d09;--panel:#18130e;--panel2:#201810;--gold:#e7bd64;--burn:#a56e36;--light:#f7e6c4;--white:#f5f4f7;--muted:#aa9c89;--line:#3a2b1b;--good:#a1cba4;--bad:#f28f82;color-scheme:dark}
 *{box-sizing:border-box}
