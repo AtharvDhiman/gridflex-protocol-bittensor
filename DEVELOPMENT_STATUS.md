@@ -28,4 +28,8 @@ Production build and all eight Playwright tests passed. Touch layouts were teste
 
 ## Render Free deployment
 
-The Render Blueprint targets a single Free Docker service serving the static frontend and lightweight API. The `render-preview` profile uses ephemeral, browser-isolated simulation jobs and serves the recorded benchmark and model registry. Public testnet registration and persistent workspace hosting are separate milestones.
+The [GridFlex public demo](https://gridflex-protocol.onrender.com/) is live on a Render Free Docker web service in Singapore. Deploy `dep-dcf51bt6e07s73bjoel0` runs commit `f6a39ab` from the private GitHub source repository. Render health checks returned HTTP 200. A mobile browser loaded the live frontend, ran a fresh scenario, and displayed the verified EcoMind result. The network endpoint identified the deployment as `public-demo`.
+
+The `render-preview` profile uses ephemeral, browser-isolated jobs. It serves recorded benchmarks and the model registry, with ONNX inference available in the browser. The full optimizer, saved workspaces and public testnet registration remain separate. No paid services were provisioned for this deployment.
+
+Live desktop browser checks verified ONNX WebAssembly inference and passed 24 of 24 feasibility probes. The Render process reported 55.51 MiB RSS after the smoke tests.

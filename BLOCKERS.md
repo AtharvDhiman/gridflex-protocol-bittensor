@@ -2,7 +2,7 @@
 
 ## Public publication and deployment
 
-The current repository is local. Confirm the owner and repository destination before publishing source. Public preview requires authorized Free or Hobby accounts and a confirmed qualifying use. Render, Vercel and Supabase credentials were unavailable in this session. The tested local deployment and checked-in configuration are available immediately.
+The public demo is deployed on [Render Free](https://gridflex-protocol.onrender.com/), using the owner's private GitHub repository as its build source. The hackathon's public source requirement still needs owner-approved open-source publication. Persistent workspace storage requires a configured Supabase project. Vercel credentials are unnecessary for this Render deployment.
 
 ## Official testnet
 
