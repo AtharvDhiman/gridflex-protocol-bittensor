@@ -7,6 +7,7 @@
 | Subtensor localnet | NetUID 2 signed round at block 1321. Previous weight extrinsic 104-0010 was recorded in the local evidence set. Independent historical recheck is unavailable through the pruned endpoint. |
 | Official Bittensor testnet | Read-only access verified. Actual registration, funded wallet, miner ingress and public weights are pending. |
 | Hosted Supabase | Schema and tenant access were exercised locally in PostgreSQL 18. Hosted activation depends on owner configuration. |
+| GitHub Actions | Backend, frontend, subnet and container jobs passed. The Docker preview was started and checked on the runner. [Passing run](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49335637794) |
 | Gno.land | Existing realm tested locally. Public-chain deployment state remains in the separate runbook. |
 
 [Public repository](https://github.com/AtharvDhiman/gridflex-protocol-bittensor) · [Render preview](https://gridflex-protocol.onrender.com/) · [Owner actions](REMAINING_OWNER_ACTIONS.md)

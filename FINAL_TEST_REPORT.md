@@ -13,7 +13,7 @@
 | Analytics | PASS | New and historical 105-case benchmarks, 24 controlled checks, seven CityLearn slices, ONNX and PPO audit, 100 simulated peers and timed soak. Three requests timed out in the 1,355-request three-minute experiment. |
 | Bundled Gno compatibility | PASS | Three local Gno VM tests and lint passed from current workspace. |
 | Hosted Supabase | BLOCKED | Both migrations passed in PostgreSQL 18 locally. No configured Supabase project was used for hosted acceptance. |
-| CI and containers | PASS / RECHECK | Compose and actionlint passed. Render's Docker build deployed successfully. CI backend and subnet passed on the first final run. The browser setup failed because ubuntu-latest moved to Ubuntu 26.04. The workflow now pins Ubuntu 24.04 for Playwright 1.58.2. |
+| CI and containers | PASS | The first run's browser dependency install failed on Ubuntu 26.04. After pinning Ubuntu 24.04 for Playwright 1.58.2, backend, frontend, subnet and Docker all passed. CI built the profiles, started the preview container and verified its public-demo status. [Passing GitHub Actions run](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49335637794) |
 | Submission account | BLOCKED | Live public testnet, any organizer eligibility confirmation and submission itself remain open. |
 
 [Benchmark artifacts](benchmarks/final/) · [Historical testnet records](hackathon/TESTNET_EVIDENCE.md) · [Owner actions](REMAINING_OWNER_ACTIONS.md)
