@@ -8,6 +8,28 @@ from types import SimpleNamespace
 from gridflex.chain import client_for, require_network, save_json, snapshot, validate_netuid
 
 
+def registration_window(height, last, interval):
+    if any(type(n) is not int or n < 0 for n in (height, last, interval)) or last > height:
+        raise ValueError("Invalid network registration schedule")
+    earliest = last + interval if last else 0
+    return {
+        "observed_block": height,
+        "last_network_registration": last,
+        "network_rate_limit": interval,
+        "earliest_block": earliest,
+        "blocks_remaining": max(0, earliest - height),
+        "rate_limit_satisfied": height >= earliest,
+    }
+
+
+async def read_registration_window(chain, height):
+    last = await chain.query(
+        ("SubtensorModule", "LastRateLimitedBlock"), ["NetworkLastRegistered"], block=height
+    )
+    interval = await chain.query(("SubtensorModule", "NetworkRateLimit"), block=height)
+    return registration_window(height, last, interval)
+
+
 def funding_summary(cost, balance, fee, reserve, blocks):
     """Compare integer RAO, keeping the existential deposit separate from the fee."""
     if fee is None:
@@ -62,6 +84,7 @@ async def run(args):
             "block": await chain.block(),
             "finalized_block": finalized,
             "create_cost": str(cost),
+            "registration_window": await read_registration_window(chain, finalized),
         }
         if args.netuid is not None:
             evidence["metagraph"] = await snapshot(chain, "public-testnet", validate_netuid(args.netuid))

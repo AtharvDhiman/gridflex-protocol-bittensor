@@ -71,3 +71,9 @@ An isolated test wallet outside the repository passed local signature checks for
 The SDK 11.3.11 public-key preview read a creation cost of 1,000,000,000 RAO and a zero balance at finalized testnet block 8,660,233. The contemporaneous fee estimate was 1,731,779 RAO. With a 500 RAO account reserve, the target balance was 1.001732279 test TAO. This estimate changes with chain conditions. The separate ownership lookup at finalized block 8,660,245 found no matching subnet. No registration or activation was submitted in these checks.
 
 The testnet preflight reports the shortfall in integer RAO. The subnet inspection wrapper now passes the NetUID positionally to the pinned CLI. All 49 Python tests passed with the grid dependency group. See the [testnet guide](docs/TESTNET_GUIDE.md) for free funding options and the public-only quote command.
+
+## Public testnet funding received · 14 December 2026
+
+Two free community faucet transfers finalized at `8660261-0009` and `8660288-0008`. The testnet account received 2 test TAO in total. The initial registration returned a pre-inclusion rate limit with no receipt ID. A separate chain read confirmed nonce 0, full balance and no assigned subnet. The chain's global registration interval was 720 blocks following block 8,660,028. At finalized block 8,660,305 the next eligible block was 8,660,748. This observation is historical and does not reserve a slot.
+
+Preflight now reports the global window separately from the funds check. The direct registration verifier checks finalized inclusion and matching ownership. The expanded Python suite passed 57 tests.

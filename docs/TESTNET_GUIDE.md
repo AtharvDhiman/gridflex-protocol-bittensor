@@ -15,3 +15,21 @@ For v11, the owner can preview creation with `btcli subnet create --network test
 Sources: [Bittensor SDK v11 migration](https://www.bittensor.com/docs/migration) · [SetWeights](https://www.bittensor.com/docs/tx/set-weights) · [Test TAO](https://learnbittensor.org/concepts/tokenomics/tao)
 
 Use [network operations](NETWORK_OPERATIONS.md) for the action-specific lifecycle wrapper, signed miner endpoints, hosted evidence ingestion and finalized receipt checks. The test TAO amount is a changing quote. Verify the latest cost, owner balance and registration schedule immediately before any owner-approved operation.
+
+## Check the registration window
+
+The preflight reads `LastRateLimitedBlock(NetworkLastRegistered)` and `NetworkRateLimit` at one finalized block. The [Subtensor rate limiter](https://github.com/RaoFoundation/subtensor/blob/main/pallets/subtensor/src/utils/rate_limiting.rs) checks the last network registration globally. Another registration can move the earliest block even if your coldkey has never submitted a transaction. A positive balance and a clean SDK fee estimate can coincide with a closed registration window.
+
+When an attempt returns a pre-inclusion rate limit, check the receipt, owner, account nonce and balance before considering any retry. Never repeat a transaction with uncertain inclusion. If another operator took the window, re-read both the schedule and the creation price.
+
+## Verify a direct registration
+
+For immediate, direct registration, verify the public receipt against the canonical block, matching transaction index, signer, hotkey, success event and ownership at registration and at the latest finalized height.
+
+```sh
+python -m scripts.verify_testnet_registration --netuid NETUID --owner PUBLIC_COLDKEY \
+  --hotkey PUBLIC_OWNER_HOTKEY --extrinsic-id BLOCK-INDEX --block-hash BLOCK_HASH \
+  --output .runtime/verified-registration.json
+```
+
+Queued, proxy or shielded registrations need separate event correlation. Keep activation, reachability and weight evidence separate from the registration receipt.
