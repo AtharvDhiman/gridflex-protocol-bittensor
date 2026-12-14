@@ -51,3 +51,5 @@ The extended synthetic benchmark compared seven strategies on 105 paired scenari
 Bittensor localnet returned signed, verified schedules from two registered hotkeys at NetUID 2, block 605. The current official Bittensor testnet preflight read block 8,656,264 and a 1 test TAO creation quote. Three independent OS processes competed in a separate off-chain signed test. No new chain mutation was submitted.
 
 The Gno.land Dispatch Audit realm passed local tests and rendering. Its local deployment simulation measured 6,134,496 gas and 8,303 storage bytes. No public Gno chain transaction or sponsorship is recorded. See [implementation status](IMPLEMENTATION_STATUS.md) and [Gno deployment](docs/GNO_DEPLOYMENT.md).
+
+Render deployment `dep-dcfmi329lscs739eu5j0` is live on commit `034630f`. The updated logo and favicon, mobile individual check, benchmark CSV, full 24-check suite, WASM inference and fresh mobile simulation were verified against the public URL. The local release checks passed 18 Python, nine browser and three Gno tests. The owner-controlled sources and public-chain prerequisites remain listed in [blockers](BLOCKERS.md).
