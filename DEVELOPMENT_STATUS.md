@@ -61,3 +61,5 @@ The owner approved making the GitHub source public. Anonymous metadata verified 
 Verification recorded 36 Python tests, 10 Playwright tests, three Gno tests, a standalone and static production build, and both migrations in an isolated PostgreSQL 18 instance. Localnet produced new signed results at NetUID 2, block 1321. The official read-only testnet observed finalized block 8,660,109. A public GridFlex NetUID remains pending.
 
 [Final test report](FINAL_TEST_REPORT.md) · [Deployment status](FINAL_DEPLOYMENT_STATUS.md) · [Remaining owner actions](REMAINING_OWNER_ACTIONS.md)
+
+Render deploy `dep-dcg1i7o473hc73ac6cig` serves the final application revision `e8a9f52`. The public console verified historical replay and audit CSV on desktop and phone. Its live network status still identifies the public-demo profile.

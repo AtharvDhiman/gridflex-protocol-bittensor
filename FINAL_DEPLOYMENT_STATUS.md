@@ -3,7 +3,7 @@
 | Surface | State |
 | --- | --- |
 | GitHub | Owner authorized public visibility. The unauthenticated GitHub metadata read confirmed the repository is public on main. |
-| Render Free | The public application uses a lightweight simulation profile and labeled historical localnet replay. See the verified release details below after the deployment check. |
+| Render Free | Deploy `dep-dcg1i7o473hc73ac6cig` serves commit `e8a9f52` with the lightweight simulation profile. Live desktop and phone checks replayed the archived localnet block 605 through all 24 intervals. CSV export and all 24 feasibility probes passed. The public preview reports unconfigured live subnet state. |
 | Subtensor localnet | NetUID 2 signed round at block 1321. Previous weight extrinsic 104-0010 was recorded in the local evidence set. Independent historical recheck is unavailable through the pruned endpoint. |
 | Official Bittensor testnet | Read-only access verified. Actual registration, funded wallet, miner ingress and public weights are pending. |
 | Hosted Supabase | Schema and tenant access were exercised locally in PostgreSQL 18. Hosted activation depends on owner configuration. |
