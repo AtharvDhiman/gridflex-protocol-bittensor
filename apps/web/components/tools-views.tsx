@@ -3,40 +3,55 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Cpu, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { apiBase, hour, money, number, post, request, type Model } from "../lib/api";
+import { apiBase, hour, lightPreview, money, number, post, request, type Model } from "../lib/api";
 import { Card, KPI, Plot } from "./visuals";
 
 export function Forecast({models}:{models:Model[]}){
   const [name,setName]=useState("demand"),[status,setStatus]=useState(""),[active,setActive]=useState<number[]>();
+  const [busy,setBusy]=useState(false);
+  const inFlight=useRef<AbortController|null>(null);
   const worker=useRef<Worker|null>(null);
-  const model=models.find(x=>x.id===name);
-  useEffect(()=>()=>{worker.current?.terminate();},[]);
+  const model=models.find(x=>x.id===name)??models[0];
+  useEffect(()=>()=>{worker.current?.terminate();inFlight.current?.abort();},[]);
   function infer(){
     if(!model)return;
-    setStatus("Loading browser runtime…");
+    setBusy(true);setStatus("Loading browser runtime…");
     try{
       worker.current??=new Worker(new URL("../lib/inference.worker.ts",import.meta.url),{type:"module"});
       worker.current.onmessage=({data})=>{
+        setBusy(false);
         if(data.error){setStatus(data.error);return;}
-        const max=Math.max(...data.values.map((value:number,i:number)=>Math.abs(value-model!.example.predicted[i])));
-        setActive(data.values);setStatus(`WebAssembly batch ${number(data.latency,2)} ms · CPU reference ${number(model!.batch_ms,2)} ms (720 rows) · max browser/CPU delta ${number(max,6)}`);
+        const max=Math.max(...data.values.map((value:number,i:number)=>Math.abs(value-model.example.predicted[i])));
+        setActive(data.values);setStatus(`WebAssembly batch ${number(data.latency,2)} ms · CPU reference ${number(model.batch_ms,2)} ms (720 rows) · max browser/CPU delta ${number(max,6)}`);
       };
-      worker.current.onerror=()=>setStatus("Browser inference unavailable.");
+      worker.current.onerror=()=>{setBusy(false);setStatus("Browser inference unavailable.");};
       worker.current.postMessage({id:model.id,sha:model.sha256,rows:model.example.features});
-    }catch(error){setStatus((error as Error).message);}
+    }catch(error){setBusy(false);setStatus((error as Error).message);}
+  }
+  async function inferServer(){
+    if(!model)return;
+    const controller=new AbortController();
+    inFlight.current=controller;
+    setBusy(true);setStatus("Running server inference…");
+    try{
+      const result=await request<{values:number[]}>("/api/v1/forecasts/"+model.id,
+        {method:"POST",body:JSON.stringify({features:model.example.features})},controller.signal);
+      if(!controller.signal.aborted){setActive(result.values);setStatus("Server ONNX CPU inference completed.");}
+    }catch(error){if(!controller.signal.aborted)setStatus((error as Error).message);}
+    finally{if(!controller.signal.aborted)setBusy(false);}
   }
   const rows=model?.example.actual.map((value,i)=>({hour:hour(i),actual:value,estimate:active?.[i]??model.example.predicted[i],
     upper:model.example.predicted[i]+model.interval_kwh,lower:model.example.predicted[i]-model.interval_kwh}))??[];
-  return <><Card title="Held-out model results" detail="Chronological split of synthetic data" extra={<select aria-label="Forecast model" value={name}
-    onChange={e=>{worker.current?.terminate();worker.current=null;setName(e.target.value);setActive(undefined);setStatus("");}}>
+  return <><Card title="Held-out model results" detail="Chronological split of synthetic data" extra={<select aria-label="Forecast model" value={model?.id??""}
+    onChange={e=>{worker.current?.terminate();worker.current=null;inFlight.current?.abort();setName(e.target.value);
+      setActive(undefined);setStatus("");setBusy(false);}}>
     {models.map(x=><option key={x.id} value={x.id}>{x.id}</option>)}</select>}>
     {model&&<><Plot rows={rows} series={[{key:"actual",label:"Observed",area:true},{key:"estimate",label:"Predicted"},
       {key:"upper",label:"Upper band"},{key:"lower",label:"Lower band"}]}/>
-      <div className="form-actions"><button className="action" onClick={infer}><Cpu size={16}/> Run browser inference</button>
-        <button className="action" onClick={async()=>{try{const r=await post<{values:number[]}>("/api/v1/forecasts/"+model.id,{features:model.example.features});
-          setActive(r.values);setStatus("Server ONNX CPU inference completed.");}catch(error){setStatus((error as Error).message);}}}>Run server inference</button></div>
+      <div className="form-actions"><button className="action" disabled={busy} onClick={infer}><Cpu size={16}/> Run browser inference</button>
+        {!lightPreview&&<button className="action" disabled={busy} onClick={()=>void inferServer()}>Run server inference</button>}</div>
       <p className="feedback" role="status">{status}</p></>}
-    {!model&&<p className="muted">Loading trained model records…</p>}
+    {!model&&<p className="muted">No trained forecast models are available.</p>}
   </Card>{model&&<div className="kpis kpis-three"><KPI label="Mean absolute error" value={number(model.metrics.mae,3)}/>
     <KPI label="Seasonal baseline MAE" value={number(model.seasonal.mae,3)}/><KPI label="Prediction band coverage" value={number(model.coverage*100)} unit="%"/></div>}</>;
 }
@@ -45,6 +60,7 @@ export function ModelRegistry({models}:{models:Model[]}){
   const [selected,setSelected]=useState("demand");
   const m=models.find(x=>x.id===selected);
   return <><Card title="Artifacts" detail="Generated by the GridFlex training pipeline">
+    {!models.length&&<p className="muted">No model artifacts are registered.</p>}
     <div className="table-wrap" role="region" aria-label="Model versions" tabIndex={0}><table><thead><tr><th>Model</th><th>Version</th><th>Format</th><th>Size</th><th>Held-out MAE</th></tr></thead><tbody>
       {models.map(x=><tr key={x.id} className={selected===x.id?"selected":""}><td><button className="text-button" onClick={()=>setSelected(x.id)}>{x.id}</button></td>
         <td>{x.version}</td><td>{x.format}</td><td>{x.size_bytes} B</td><td>{number(x.metrics.mae,4)}</td></tr>)}
@@ -78,14 +94,20 @@ export function Economics(){
 
 export function ROI(){
   const [usage,setUsage]=useState(24000),[rate,setRate]=useState(.18),[cut,setCut]=useState(10),[fee,setFee]=useState(45);
-  const year=12*(usage*rate*cut/100-fee);
+  const [energyCut,setEnergyCut]=useState(0),[carbon,setCarbon]=useState(.4),[wear,setWear]=useState(0),[setup,setSetup]=useState(0);
+  const gross=usage*rate*cut/100, net=gross-fee-wear;
+  const year=12*net;
   return <><Card title="Savings assumptions" detail="Illustrative estimate from your inputs"><div className="form-grid">
     {([[usage,setUsage,"Monthly consumption (kWh)",1e8],[rate,setRate,"Electricity cost (USD/kWh)",10],
-      [cut,setCut,"Assumed savings percent",100],[fee,setFee,"Monthly service fee (USD)",1e6]] as const).map(([value,change,label,max])=>
+      [cut,setCut,"Assumed savings percent",100],[fee,setFee,"Monthly service fee (USD)",1e6],
+      [energyCut,setEnergyCut,"Assumed grid energy reduction (%)",100],[carbon,setCarbon,"Grid intensity (kg CO₂/kWh)",10],
+      [wear,setWear,"Net additional battery wear (USD/month)",1e6],[setup,setSetup,"One-time setup cost (USD)",1e7]] as const).map(([value,change,label,max])=>
       <label key={label}>{label}<input type="number" min={0} max={max} step="any" value={value}
         onChange={e=>change(Math.max(0,Math.min(max,Number(e.target.value))))}/></label>)}</div></Card>
-    <div className="kpis kpis-three"><KPI label="Monthly gross savings" value={money(usage*rate*cut/100)}/>
-      <KPI label="Monthly net savings" value={money(year/12)}/><KPI label="Annual net savings" value={money(year)}/></div></>;
+    <div className="kpis kpis-three"><KPI label="Monthly gross savings" value={money(gross)}/>
+      <KPI label="Monthly net savings" value={money(net)}/><KPI label="Annual net savings" value={money(year)}/>
+      <KPI label="Monthly carbon reduction" value={number(usage*energyCut*carbon/100)} unit="kg CO₂"/>
+      <KPI label="Simple payback" value={setup>0&&net>0?number(setup/net):"—"} unit={setup>0&&net>0?"months":undefined}/></div></>;
 }
 
 export function Health(){
@@ -96,10 +118,22 @@ export function Health(){
 }
 
 export function Developer(){
-  const options=["/docs","/openapi.json","/api/v1/incentives/config","/api/v1/network/status"];
-  return <Card title="API and protocol resources" detail="OpenAPI, data schemas and network metadata"><div className="list-rows">
+  const options=["/docs","/openapi.json","/api/v1/incentives/config","/api/v1/network/status","/api/v1/network/rounds"];
+  const [status,setStatus]=useState("");
+  const command="uv run --locked --group subnet python -m scripts.miner_competition";
+  return <><Card title="Build a miner" detail="Linux or WSL · Python 3.12 · Bittensor SDK 11">
+    <ol className="notes"><li>From your GridFlex checkout, run the signed loopback competition to verify three local miner processes.</li>
+      <li>Use the SDK example in <code>packages/sdk/custom_miner.py</code> as the starting point for your optimizer.</li>
+      <li>Configure a registered hotkey and a permitted validator before serving on the official testnet.</li></ol>
+    <pre>{command}</pre>
+    <div className="form-actions"><button className="action" onClick={async()=>{
+      try{await navigator.clipboard.writeText(command);setStatus("Command copied.");}
+      catch{setStatus("Clipboard unavailable. Select the command to copy it.");}
+    }}>Copy competition command</button></div>
+    <p className="feedback" role="status">{status}</p>
+  </Card><Card title="API and protocol resources" detail="OpenAPI, data schemas and network metadata"><div className="list-rows">
     {options.map(x=><a href={apiBase+x} className="list-row" target="_blank" rel="noreferrer" key={x}><strong>{x}</strong><ArrowUpRight size={14}/></a>)}</div>
-    <pre>{`curl ${apiBase}/api/v1/network/status\nuv run python -m scripts.chain --help\nuv run python -m neurons.miner --help`}</pre></Card>;
+    <pre>{`curl ${apiBase}/api/v1/network/status\nuv run python -m scripts.chain --help\nuv run python -m neurons.miner --help`}</pre></Card></>;
 }
 
 export function SettingsView(){

@@ -1,6 +1,6 @@
 # GridFlex Protocol
 
-See the [implementation checklist](IMPLEMENTATION_STATUS.md) for tested features, evidence and open work. The [Bittensor testnet guide](docs/TESTNET_GUIDE.md) covers subnet registration and verification. The [Gno.land runbook](docs/GNO_DEPLOYMENT.md) covers the separate Dispatch Audit realm and zero-personal-cost sponsorship workflow.
+See the [final engineering report](FINAL_DEVELOPMENT_REPORT.md), [implementation tracker](docs/IMPLEMENTATION_TRACKER.md) and [hackathon readiness](HACKATHON_READINESS.md) for verified features and deployment gates. The [Bittensor testnet guide](docs/TESTNET_GUIDE.md) covers subnet registration and verification. The [Gno.land runbook](docs/GNO_DEPLOYMENT.md) covers the separate Dispatch Audit realm and zero-personal-cost sponsorship workflow.
 
 **Every Watt Optimized. Every Decision Verified.**
 

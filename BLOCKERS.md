@@ -2,7 +2,7 @@
 
 ## Public publication and deployment
 
-The public demo is deployed on [Render Free](https://gridflex-protocol.onrender.com/), using the owner's private GitHub repository as its build source. The hackathon's public source requirement still needs owner-approved open-source publication. Persistent workspace storage requires a configured Supabase project. Vercel credentials are unnecessary for this Render deployment.
+The public demo is deployed on [Render Free](https://gridflex-protocol.onrender.com/) and the owner approved making the [GitHub repository](https://github.com/AtharvDhiman/gridflex-protocol-bittensor) public. Its public visibility was verified on 14 December. Persistent hosted workspace storage requires a configured Supabase project.
 
 ## Official testnet
 

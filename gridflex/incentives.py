@@ -72,11 +72,18 @@ def evaluate(
     allowed_unserved=0.0,
     *,
     weights=None,
+    network_verify=None,
 ):
     report = check(c, d, allowed_unserved)
-    if not isfinite(latency_ms) or not 0 <= latency_ms <= c.budget_ms:
+    finite_latency = isfinite(latency_ms)
+    if not finite_latency or not 0 <= latency_ms <= c.budget_ms:
         report.valid = False
         report.violations.append("deadline")
+    network = None
+    if report.valid and network_verify is not None:
+        network = network_verify(c, d)
+        report.violations.extend(network["violations"])
+        report.valid = not report.violations
     stress = sorted(replay(c, d, secret) for secret in seeds) if report.valid else []
     tail = mean(stress[: ceil(len(stress) * 0.25)]) if stress else 0
     scores = {
@@ -96,8 +103,9 @@ def evaluate(
         "scores": scores,
         "contributions": contributions,
         "reward": sum(contributions.values()),
-        "verified_latency_ms": latency_ms,
+        "verified_latency_ms": latency_ms if finite_latency else None,
         "stress": stress,
+        **({"network_verification": network} if network is not None else {}),
     }
 
 
@@ -108,16 +116,30 @@ def fingerprint(d: Dispatch):
 
 
 class WeightBook:
-    def __init__(self, decay=0.84, minimum=2, freshness=64):
+    def __init__(self, decay=0.84, minimum=2, freshness=64, window=64, duplicate_policy="observe"):
+        if not 0 <= decay < 1 or not 1 <= minimum <= window <= 256 or not 1 <= freshness <= 65536:
+            raise ValueError("Invalid score history bounds")
+        if duplicate_policy not in ("observe", "share"):
+            raise ValueError("Duplicate policy must be observe or share")
         self.decay, self.minimum, self.freshness = decay, minimum, freshness
+        self.window, self.duplicate_policy = window, duplicate_policy
         self.history = defaultdict(list)
+
+    def policy(self):
+        return {
+            "decay": self.decay,
+            "minimum": self.minimum,
+            "freshness": self.freshness,
+            "window": self.window,
+            "duplicate_policy": self.duplicate_policy,
+        }
 
     def add(self, uid, block, score, digest=None):
         history = self.history[uid]
         if history and block <= history[-1][0]:
             raise ValueError("duplicate or stale score block")
         history.append((block, bounded(score) if isfinite(score) else 0, digest))
-        del history[:-64]
+        del history[: -self.window]
 
     def weights(self, block, *, eligible=None):
         scores = {}
@@ -135,8 +157,8 @@ class WeightBook:
             scores[uid] = quality * confidence
             if samples[-1][2]:
                 duplicates[samples[-1][2]].append(uid)
-        for group in duplicates.values():
-            if len(group) > 1:
+        if self.duplicate_policy == "share":
+            for group in duplicates.values():
                 for uid in group:
                     scores[uid] /= len(group)
         total = sum(scores.values())
@@ -144,6 +166,12 @@ class WeightBook:
 
 
 def quantize(weights):
+    if any(not isfinite(weight) or weight < 0 for weight in weights.values()):
+        raise ValueError("Expected nonnegative finite weights")
+    if weights:
+        peak = max(weights.values())
+        if peak > 0:
+            weights = {uid: value / peak for uid, value in weights.items()}
     total = sum(weights.values())
     if not weights or total <= 0:
         return {}

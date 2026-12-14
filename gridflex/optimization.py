@@ -299,6 +299,7 @@ def rolling_dispatch(challenge: Challenge):
                 created_at=0,
                 expires_at=0,
                 integrity=None,
+                network_model=None,
                 flex_kw=[0] * horizon,
                 budget_ms=budget,
                 battery={**window["battery"], "initial_kwh": soc},

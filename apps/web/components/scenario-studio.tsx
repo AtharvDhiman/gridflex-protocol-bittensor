@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Play, Save, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { apiBase, lightPreview, post, request, types, type Job, type Run, type Settings } from "../lib/api";
+import { apiBase, lightPreview, money, number, post, request, types, type Job, type Run, type Settings } from "../lib/api";
 import { Card } from "./visuals";
 
 export function scenarioJob<T>(id:string,signal?:AbortSignal){
@@ -25,6 +25,17 @@ const inputs=[
   ["ev_kwh","Required EV energy (kWh)",0,250,1],["solar_scale","Solar capacity multiplier",0,4,.05],
   ["peak_price","Peak tariff (USD/kWh)",0,4,.01],["uncertainty","Forecast uncertainty",0,.5,.01],
 ] as const;
+
+const templates:readonly (Partial<Settings>&{name:string;kind:string})[]=[
+  {name:"University campus",kind:"campus",building:"campus"},
+  {name:"Commercial office",kind:"normal",building:"commercial",ev_kwh:55},
+  {name:"EV charging station",kind:"ev-surge",building:"commercial",ev_kwh:135},
+  {name:"Solar-powered building",kind:"normal",building:"commercial",solar_scale:1.8},
+  {name:"Battery-backed microgrid",kind:"campus",building:"campus",battery_kwh:240},
+  {name:"High-tariff evening peak",kind:"peak",peak_price:.52},
+  {name:"Grid outage",kind:"outage",battery_kwh:200,outage_start:17,outage_hours:3},
+  {name:"Renewable forecast uncertainty",kind:"uncertain",uncertainty:.25},
+];
 
 export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSettings:Settings;onRun:(data:Run)=>void;blackout?:boolean}){
   const [form,setForm]=useState(initialSettings),[busy,setBusy]=useState(false),[status,setStatus]=useState("");
@@ -52,6 +63,10 @@ export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSe
   return <Card title={blackout?"Outage configuration":"Scenario configuration"} detail={lightPreview?"Public simulation · lightweight strategies":"Synthetic load and pricing profiles"}>
     <form onSubmit={e=>{e.preventDefault();void execute((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="save");}}>
       <div className="form-grid">
+        {!blackout&&<label>Scenario template<select value="" disabled={busy} onChange={event=>{
+          const template=templates.find(preset=>preset.name===event.target.value);
+          if(template){setForm({...initialSettings,...template});setResult(undefined);setStatus(`Loaded ${template.name}.`);}
+        }}><option value="">Choose a template</option>{templates.map(template=><option key={template.name}>{template.name}</option>)}</select></label>}
         <label>Scenario name<input maxLength={72} minLength={2} value={form.name} required onChange={e=>setForm({...form,name:e.target.value})}/></label>
         <label>Scenario type<select disabled={blackout} value={form.kind} onChange={e=>setForm({...form,kind:e.target.value})}>
           {types.map(x=><option value={x} key={x}>{x.replaceAll("-"," ")}</option>)}</select></label>
@@ -69,12 +84,13 @@ export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSe
 }
 
 type Saved=Settings&{id:string};
-export function Workspace({run,onRun}:{run?:Run;onRun:(run:Run)=>void}){
+export function Workspace({run,onRun,liveRun=false}:{run?:Run;onRun:(run:Run)=>void;liveRun?:boolean}){
   const qc=useQueryClient();
   const [selected,setSelected]=useState<Saved>();
   const [status,setStatus]=useState("");
   const file=useRef<HTMLInputElement>(null);
-  const scenarios=useQuery({queryKey:["scenarios"],queryFn:()=>request<{saved:Saved[]}>("/api/v1/scenarios")});
+  const scenarios=useQuery({queryKey:["scenarios"],queryFn:({signal})=>request<{saved:Saved[]}>("/api/v1/scenarios",{},signal),enabled:!lightPreview});
+  const winner=run?.miners.find(row=>row.name===run.winner);
   async function importCsv(csv:File){
     if(csv.size>16384){setStatus("CSV must be 16 KiB or smaller.");return;}
     try{
@@ -82,14 +98,14 @@ export function Workspace({run,onRun}:{run?:Run;onRun:(run:Run)=>void}){
       setStatus(`Imported ${result.length} scenarios.`);await qc.invalidateQueries({queryKey:["scenarios"]});
     }catch(error){setStatus((error as Error).message);}
   }
-  return <><Card title="Saved scenarios" detail="CSV headers can include name, kind, seed, battery_kwh and ev_kwh."
-    extra={<><button className="action" onClick={()=>file.current?.click()}><Upload size={15}/> Import CSV</button><input hidden ref={file} type="file" accept=".csv,text/csv"
+  return <><Card title="Saved scenarios" detail={lightPreview?"Public demo · One-hour simulation jobs":"CSV headers can include name, kind, seed, battery_kwh and ev_kwh."}
+    extra={!lightPreview&&<><button className="action" onClick={()=>file.current?.click()}><Upload size={15}/> Import CSV</button><input hidden ref={file} type="file" accept=".csv,text/csv"
       onChange={e=>{const found=e.target.files?.[0];if(found)void importCsv(found);e.target.value="";}}/></>}>
     <div className="list-rows">{scenarios.data?.saved.map(row=><button className="list-row" key={row.id} onClick={()=>{setSelected(row);setStatus(`Loaded ${row.name}.`);}}>
       <strong>{row.name}</strong><span>{row.kind} · Seed {row.seed}</span><ArrowRight size={15}/></button>)}</div>
-    {!scenarios.data?.saved.length&&<p className="muted">{scenarios.isError?"Connect a local or authenticated workspace to view saved scenarios.":"No saved scenarios yet."}</p>}
+    {!scenarios.data?.saved.length&&<p className="muted">{lightPreview?"Saved scenarios require a local or authenticated workspace.":
+      scenarios.isPending?"Loading saved scenarios…":scenarios.isError?"Connect a local or authenticated workspace to view saved scenarios.":"No saved scenarios yet."}</p>}
     <div className="form-actions"><Link href="/console/scenarios" className="action">Create scenario</Link>
-      {run&&<button className="action" onClick={()=>window.print()}>Print current report</button>}
       <button className="action" onClick={async()=>{const id=sessionStorage.getItem("gridflex-last-job");
         if(!id){setStatus("No recent session job.");return;}try{const data=await scenarioJob<Run>(id);
           if(data.result&&data.status==="complete"){onRun(data.result);setStatus("Recovered your last simulation.");}
@@ -97,5 +113,18 @@ export function Workspace({run,onRun}:{run?:Run;onRun:(run:Run)=>void}){
         }catch(error){setStatus((error as Error).message);}}}>Recover last job</button>
       <a className="small-link" href={apiBase+"/docs"}>API documentation</a></div>
     <p className="feedback" role="status">{status}</p>
-  </Card>{selected&&<ScenarioStudio key={selected.id} initialSettings={Object.fromEntries(Object.entries(selected).filter(([key])=>key!=="id")) as unknown as Settings} onRun={onRun}/>}</>;
+  </Card>
+    {run&&<Card title="Current simulation report" detail={liveRun?"Simulation run":"Recorded simulation"} className="workspace-report"
+      extra={<button className="action" onClick={()=>window.print()}>Print current report</button>}>
+      <dl className="data-list">
+        <div><dt>Scenario</dt><dd>{run.scenario.name}</dd></div>
+        <div><dt>Challenge</dt><dd>{run.challenge.challenge_id}</dd></div>
+        <div><dt>Verified strategy</dt><dd>{winner?.name??"Unavailable"}</dd></div>
+        <div><dt>Baseline cost</dt><dd>{money(run.baseline.cost)}</dd></div>
+        <div><dt>Evaluated cost</dt><dd>{winner?money(winner.report.cost):"—"}</dd></div>
+        <div><dt>Final reward</dt><dd>{winner?number(winner.reward,3):"—"}</dd></div>
+      </dl>
+    </Card>}
+    {selected&&<ScenarioStudio key={selected.id} initialSettings={Object.fromEntries(Object.entries(selected).filter(([key])=>key!=="id")) as unknown as Settings} onRun={onRun}/>}
+  </>;
 }

@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "./brand";
 import { ConsoleSearch } from "./console-search";
-import { request, type State } from "../lib/api";
+import { networkLabel, request, type State } from "../lib/api";
 import { groups, route, sections } from "../lib/navigation";
 
 const quickLinks = [
@@ -25,7 +25,7 @@ function Shell({children}:{children:React.ReactNode}){
   const item=sections.find(([key])=>route(key)===path);
   const network=useQuery({queryKey:["network"],queryFn:({signal})=>request<State>("/api/v1/network/status",{},signal),
     staleTime:45000,retry:false});
-  const mode=network.data?.mode??"public-demo";
+  const mode=network.isPending?"Connecting":networkLabel(network.data,network.isError);
 
   useEffect(()=>{
     if(!open)return;
@@ -81,8 +81,7 @@ function Shell({children}:{children:React.ReactNode}){
           aria-expanded={open} onClick={showMenu}><Menu size={21}/></button>
         <span className="workspace-crumb">Workspace</span><i className="workspace-crumb">/</i><strong>{item?.[1]??"Console"}</strong></div>
         <div className="console-toolbar"><ConsoleSearch disabled={open}/>
-          <Link href="/console/network" className="mode"><Radio size={13}/> {mode==="simulation"?"Simulation":mode==="localnet"?"Localnet":
-            mode==="public-testnet"?"Public testnet":"Public demo"}</Link>
+          <Link href="/console/network" className="mode"><Radio size={13}/> {mode}</Link>
         </div>
       </header>
       <main className="work-area">{children}</main>

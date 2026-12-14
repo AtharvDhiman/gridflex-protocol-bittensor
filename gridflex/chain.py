@@ -4,7 +4,23 @@ import ipaddress
 import json
 import math
 import time
+import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
+
+NETWORKS = {"localnet": "local", "public-testnet": "test"}
+OFFICIAL_TESTNET = "wss://test.finney.opentensor.ai:443"
+
+
+def validate_netuid(netuid):
+    if type(netuid) is not int or not 1 <= netuid <= 65535:
+        raise ValueError("NetUID must be between 1 and 65535")
+    return netuid
+
+
+def require_network(client, mode):
+    if mode not in NETWORKS or client.network != NETWORKS[mode]:
+        raise ValueError("The SDK network does not match the requested GridFlex environment")
 
 
 def client_for(mode, rpc=None):
@@ -12,15 +28,27 @@ def client_for(mode, rpc=None):
 
     if mode == "localnet":
         address = rpc or "ws://127.0.0.1:9944"
-        if address not in ("ws://127.0.0.1:9944", "ws://127.0.0.1:9945", "ws://localhost:9944"):
-            raise ValueError("Localnet requires a supported loopback RPC")
+        url = urlsplit(address)
+        if (
+            url.scheme != "ws"
+            or url.hostname not in ("127.0.0.1", "localhost", "::1")
+            or not url.port
+            or url.username
+            or url.password
+            or url.path
+            or url.query
+            or url.fragment
+        ):
+            raise ValueError("Localnet requires a loopback WebSocket origin")
         return bt.Client(address, fallback_endpoints=[])
-    if mode == "public-testnet" and rpc is None:
+    if mode == "public-testnet" and rpc in (None, OFFICIAL_TESTNET):
         return bt.Client("test", fallback_endpoints=[])
     raise ValueError("Only localnet and official public testnet are allowed")
 
 
 async def snapshot(client, mode, netuid):
+    require_network(client, mode)
+    validate_netuid(netuid)
     graph = await client.subnets.metagraph(netuid, commitments=False)
     if graph is None:
         raise ValueError(f"Subnet {netuid} unavailable")
@@ -77,9 +105,23 @@ def peer_url(mode, peer):
 def save_json(path, data):
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    temp = target.with_suffix(target.suffix + ".tmp")
-    temp.write_text(json.dumps(data, indent=2, default=str), encoding="utf8")
-    temp.replace(target)
+    with tempfile.NamedTemporaryFile(
+        mode="w",
+        encoding="utf-8",
+        dir=target.parent,
+        delete=False,
+    ) as handle:
+        temp = Path(handle.name)
+        try:
+            json.dump(data, handle, indent=2, default=str, allow_nan=False)
+        except Exception:
+            handle.close()
+            temp.unlink(missing_ok=True)
+            raise
+    try:
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
 
 
 def wallet_for(name, hotkey, path=None):
@@ -88,12 +130,20 @@ def wallet_for(name, hotkey, path=None):
     return bt.Wallet(name, hotkey, path) if path else bt.Wallet(name, hotkey)
 
 
-async def settle(client, mode, netuid, wallet, weights, confirm=False, *, expected_hotkeys=None):
+async def settle(
+    client,
+    mode,
+    netuid,
+    wallet,
+    weights,
+    confirm=False,
+    *,
+    expected_hotkeys=None,
+    reserve=None,
+):
     import bittensor as bt
 
-    expected = {"localnet": "local", "public-testnet": "test"}.get(mode)
-    if not expected or client.network != expected:
-        raise ValueError("Weight submission requires a verified localnet or testnet client")
+    require_network(client, mode)
     hotkey = wallet.hotkey.ss58_address
     state = await snapshot(client, mode, netuid)
     validator = next((x for x in state["participants"] if x["hotkey"] == hotkey and x["permit"]), None)
@@ -107,7 +157,12 @@ async def settle(client, mode, netuid, wallet, weights, confirm=False, *, expect
         raise ValueError("Weights require positive finite values for registered non-self UIDs")
     if expected_hotkeys and any(hotkeys[uid] != expected_hotkeys.get(uid) for uid in weights):
         raise ValueError("A scored UID changed hotkey before submission")
-    intent = bt.SetWeights(netuid, uids=list(weights), weights=list(weights.values()))
+    version = await client.query(
+        ("SubtensorModule", "WeightsVersionKey"), [netuid], block=state["block"]
+    )
+    intent = bt.SetWeights(
+        netuid, uids=list(weights), weights=list(weights.values()), version_key=int(version)
+    )
     evidence = {
         "network": state["network"],
         "mode": mode,
@@ -120,11 +175,14 @@ async def settle(client, mode, netuid, wallet, weights, confirm=False, *, expect
         "commit_reveal": state["commit_reveal"],
         "status": "planned",
     }
-    if not confirm:
+    if not confirm or reserve:
         plan = await client.plan(intent, wallet)
+    if not confirm:
         evidence["plan"] = str(plan)
         return evidence
-    result = await client.execute(intent, wallet)
+    if reserve and not reserve():
+        return {**evidence, "status": "blocked-pending-reconciliation"}
+    result = await client.execute(intent, wallet, wait_for_finalization=True)
     evidence.update(
         success=result.success,
         message=result.message,

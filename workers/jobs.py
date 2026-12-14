@@ -1,7 +1,8 @@
 import argparse
 import logging
 import os
-import time
+import signal
+from threading import Event
 
 import httpx
 
@@ -58,6 +59,25 @@ class Remote:
         return self.post("complete", {"job": job, "token": token, "result": result, "success": success})
 
 
+def run_worker(store, stop):
+    while not stop.is_set():
+        try:
+            job = store.claim()
+            if job:
+                log.info("claimed job=%s kind=%s", job["id"], job["kind"])
+                process(store, job)
+            else:
+                stop.wait(3)
+        except httpx.RequestError:
+            log.warning("worker connection unavailable")
+            stop.wait(8)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 429 and exc.response.status_code < 500:
+                raise
+            log.warning("worker API temporarily unavailable status=%d", exc.response.status_code)
+            stop.wait(8)
+
+
 def main():
     argparse.ArgumentParser(description="Run GridFlex simulation worker").parse_args()
     logging.basicConfig(level=logging.INFO)
@@ -67,17 +87,18 @@ def main():
         if remote
         else Store(os.getenv("GRIDFLEX_DB", ".runtime/gridflex.db"))
     )
-    while True:
-        try:
-            job = store.claim()
-            if job:
-                log.info("claimed job=%s kind=%s", job["id"], job["kind"])
-                process(store, job)
-            else:
-                time.sleep(3)
-        except httpx.RequestError:
-            log.warning("worker connection unavailable")
-            time.sleep(8)
+    stop = Event()
+
+    def request_stop(_signum, _frame):
+        stop.set()
+
+    signal.signal(signal.SIGINT, request_stop)
+    signal.signal(signal.SIGTERM, request_stop)
+    try:
+        run_worker(store, stop)
+    finally:
+        if isinstance(store, Remote):
+            store.client.close()
 
 
 if __name__ == "__main__":

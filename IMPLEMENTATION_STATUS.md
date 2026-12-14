@@ -45,3 +45,5 @@ See [development status](DEVELOPMENT_STATUS.md) for baseline measurements and [e
 | Go-to-market, 10% | Assumptions-based unit economics, enterprise uses and a pilot plan | Customer results and recurring operating costs |
 
 [Reproducible evidence](benchmarks/subnet-refresh/) · [Judging requirements](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) · [Gnome Tavern submission packet](hackathon/GNOME_TAVERN_SUBMISSION.md)
+
+The later [final implementation tracker](docs/IMPLEMENTATION_TRACKER.md) and [final test report](FINAL_TEST_REPORT.md) record the public repository change, historical replay release, latest chain reads and operational acceptance checks.

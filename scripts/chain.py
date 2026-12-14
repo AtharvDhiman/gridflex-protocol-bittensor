@@ -4,21 +4,26 @@ import json
 import math
 from pathlib import Path
 
-from gridflex.chain import client_for, save_json, settle, snapshot, wallet_for
+from gridflex.chain import client_for, save_json, settle, snapshot, validate_netuid, wallet_for
 
 
 async def run(args):
+    import bittensor as bt
+
     if args.refresh_seconds is not None:
+        delay = args.refresh_seconds
         while True:
             try:
-                async with client_for(args.mode, args.rpc) as chain:
+                async with asyncio.timeout(45), client_for(args.mode, args.rpc) as chain:
                     record = await snapshot(chain, args.mode, args.netuid)
                     save_json(args.output, record)
                     print(f"Observed {record['mode']} block {record['block']}", flush=True)
-            except (OSError, TimeoutError) as error:
+                    delay = args.refresh_seconds
+            except (bt.BittensorError, OSError, TimeoutError) as error:
                 print(f"Refresh delayed: {type(error).__name__}", flush=True)
-            await asyncio.sleep(args.refresh_seconds)
-    async with client_for(args.mode, args.rpc) as chain:
+                delay = min(300, delay * 2)
+            await asyncio.sleep(delay)
+    async with asyncio.timeout(120), client_for(args.mode, args.rpc) as chain:
         if args.action == "status":
             record = await snapshot(chain, args.mode, args.netuid)
         else:
@@ -56,6 +61,10 @@ def main():
     cli.add_argument("--submit", action="store_true")
     cli.add_argument("--confirm")
     args = cli.parse_args()
+    try:
+        validate_netuid(args.netuid)
+    except ValueError as error:
+        cli.error(str(error))
     if args.refresh_seconds is not None and (
         args.action != "status" or not args.output or args.refresh_seconds < 15
     ):

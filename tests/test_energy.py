@@ -70,7 +70,7 @@ def test_adversarial_suite():
 
 
 def test_duplicate_weights_and_expiry():
-    book = WeightBook()
+    book = WeightBook(duplicate_policy="share")
     for block in (2, 3):
         book.add(4, block, 0.8, "duplicate")
         book.add(5, block, 0.8, "duplicate")
@@ -80,6 +80,11 @@ def test_duplicate_weights_and_expiry():
     assert book.weights(100) == {}
     with pytest.raises(ValueError):
         book.add(6, 3, 0.5)
+    control = WeightBook()
+    control.add(4, 3, 0.8, "duplicate")
+    control.add(5, 3, 0.8, "duplicate")
+    control.add(6, 3, 0.8, "independent")
+    assert control.weights(3) == pytest.approx({4: 1 / 3, 5: 1 / 3, 6: 1 / 3})
 
 
 def test_forecast_preprocessing_and_runtime():

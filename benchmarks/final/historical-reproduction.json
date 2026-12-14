@@ -1,0 +1,50 @@
+{
+  "provenance": "historical-synthetic-benchmark-reproduction",
+  "measured_at": "2026-12-14T16:21:02.107527+00:00",
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "python": "3.12.11",
+    "logical_cpus": 12,
+    "physical_cpus": 6,
+    "memory_bytes": 7887233024,
+    "versions": {
+      "numpy": "2.2.6",
+      "scipy": "1.15.3",
+      "onnxruntime": "1.22.1",
+      "pydantic": "2.12.5"
+    }
+  },
+  "scenario_count": 105,
+  "original_artifact": "benchmarks/subnet-refresh/subnet-benchmark.json",
+  "original_sha256": "943f3c5d1db8b54a93de538ab383dfc59a4b053e0b7808301fc732288a1163ac",
+  "scenario_seed_start": 10000,
+  "stress_seed_start": 65000,
+  "central_and_winner_paired_raw_costs": {
+    "original": {
+      "paired_runs": 105,
+      "baseline_cost": 252.00270187180953,
+      "winner_cost": 207.4011132202962,
+      "centralized_cost": 208.2662548599235
+    },
+    "rerun": {
+      "paired_runs": 105,
+      "baseline_cost": 252.00270187180953,
+      "winner_cost": 207.40141490956088,
+      "centralized_cost": 208.2662548599235
+    }
+  },
+  "verified_by_strategy": {
+    "LinearDispatch": 105,
+    "PredictGrid": 105,
+    "PowerX": 105,
+    "ResilienceAI": 105,
+    "RollingReserve": 98,
+    "EcoMind": 98,
+    "GridAlpha": 98
+  },
+  "passed_feasibility_probes": 24,
+  "runtime_s": 66.2481839999964,
+  "peak_rss_mib": 104.5859375
+}

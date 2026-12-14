@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import time
+from collections import defaultdict
 from importlib import import_module
 
 import httpx
@@ -9,7 +10,8 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 
 from gridflex.optimization import network_strategy
-from gridflex.protocol import Challenge, Dispatch
+from gridflex.protocol import PROTOCOL, Challenge, Dispatch
+from gridflex.scenarios import ScenarioSettings, make_challenge
 
 PATH = "/v1/dispatch"
 RESPONSE_PATH = PATH + "/response"
@@ -23,17 +25,33 @@ def miner_service(wallet, name, permitted):
     app = FastAPI(title="GridFlex miner", docs_url=None, redoc_url=None, openapi_url=None)
     hotkey = wallet.hotkey.ss58_address
     replay = bt.http_auth.InMemoryNonceStore()
-    lock = asyncio.Lock()
+    active = None
+    served = {}
+    counters = defaultdict(int)
     custom = None
     if ":" in name:
         module, function = name.split(":", 1)
         custom = getattr(import_module(module), function)
         if not callable(custom):
             raise ValueError("Custom solver must be callable")
+    solver = custom or network_strategy(make_challenge(ScenarioSettings()), name)
+    if solver is None:
+        raise ValueError("Unknown or unavailable miner strategy")
 
     @app.get("/health/live")
     async def live():
-        return {"status": "live", "hotkey": hotkey, "strategy": name, "busy": lock.locked()}
+        return {"status": "live", "hotkey": hotkey, "strategy": name, "busy": active is not None}
+
+    @app.get("/health/ready")
+    async def ready():
+        return {
+            "status": "ready",
+            "hotkey": hotkey,
+            "strategy": name,
+            "protocol_version": PROTOCOL,
+            "sdk_version": bt.__version__,
+            "counts": dict(counters),
+        }
 
     @app.post(PATH)
     async def dispatch(request: Request):
@@ -41,10 +59,14 @@ def miner_service(wallet, name, permitted):
         if len(size) > 8 or not size.isascii() or not size.isdigit() or not 0 < int(size) <= MAX_BODY:
             return JSONResponse({"error": "invalid body size"}, status_code=413)
         raw = bytearray()
-        async for chunk in request.stream():
-            raw.extend(chunk)
-            if len(raw) > MAX_BODY:
-                return JSONResponse({"error": "invalid body size"}, status_code=413)
+        try:
+            async with asyncio.timeout(3):
+                async for chunk in request.stream():
+                    raw.extend(chunk)
+                    if len(raw) > int(size):
+                        return JSONResponse({"error": "invalid body size"}, status_code=413)
+        except TimeoutError:
+            return JSONResponse({"error": "body deadline"}, status_code=408)
         raw = bytes(raw)
         try:
             caller = bt.http_auth.verify(
@@ -67,17 +89,39 @@ def miner_service(wallet, name, permitted):
         now = time.time()
         if challenge.created_at > now + 2 or not 0 < challenge.expires_at - now <= 60:
             return JSONResponse({"error": "challenge expired"}, status_code=410)
-        solver = custom or network_strategy(challenge, name)
-        if solver is None:
-            return JSONResponse({"error": "strategy unavailable"}, status_code=503)
-        if lock.locked():
+        for key in [key for key, expiry in served.items() if expiry <= now]:
+            del served[key]
+        identity = (caller.hotkey_ss58, challenge.challenge_id)
+        if identity in served:
+            counters["duplicate"] += 1
+            return JSONResponse({"error": "challenge already processed"}, status_code=409)
+        nonlocal active
+        if active is not None or len(served) >= 1024:
+            counters["busy"] += 1
             return JSONResponse({"error": "solver busy"}, status_code=429)
-        async with lock:
-            try:
-                result = Dispatch.model_validate(await asyncio.to_thread(solver, challenge))
-            except (ImportError, ValueError, RuntimeError):
-                log.warning("solver failed strategy=%s challenge=%s", name, challenge.challenge_id)
-                return JSONResponse({"error": "solver unavailable"}, status_code=503)
+        served[identity] = challenge.expires_at
+
+        def release(task):
+            nonlocal active
+            active = None
+            if not task.cancelled():
+                task.exception()  # Observe a late solver failure after a request timed out.
+
+        active = asyncio.create_task(asyncio.to_thread(solver, challenge))
+        active.add_done_callback(release)
+        try:
+            async with asyncio.timeout(min(challenge.budget_ms / 1000, challenge.expires_at - now)):
+                result = Dispatch.model_validate(await asyncio.shield(active))
+        except TimeoutError:
+            counters["deadline"] += 1
+            return JSONResponse({"error": "solver deadline"}, status_code=504)
+        except (ImportError, ValueError, RuntimeError):
+            counters["failed"] += 1
+            log.warning("solver failed strategy=%s challenge=%s", name, challenge.challenge_id)
+            return JSONResponse({"error": "solver unavailable"}, status_code=503)
+        if result.challenge_id != challenge.challenge_id:
+            counters["failed"] += 1
+            return JSONResponse({"error": "solver returned wrong challenge"}, status_code=503)
         if time.time() >= challenge.expires_at:
             return JSONResponse({"error": "challenge expired"}, status_code=410)
         payload = (
@@ -90,6 +134,7 @@ def miner_service(wallet, name, permitted):
         headers = bt.http_auth.sign(
             wallet, method="POST", path=RESPONSE_PATH, body=payload, receiver_ss58=caller.hotkey_ss58
         )
+        counters["completed"] += 1
         return Response(payload, headers=headers, media_type="application/json")
 
     return app

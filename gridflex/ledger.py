@@ -77,6 +77,57 @@ class RoundLedger:
                 (challenge_id, json.dumps(submission, allow_nan=False, default=str)),
             )
 
+    def update_submission(self, challenge_id, submission):
+        with self.connect() as db:
+            if (
+                db.execute(
+                    "UPDATE settlements SET payload=? WHERE challenge_id=?",
+                    (json.dumps(submission, allow_nan=False, default=str), challenge_id),
+                ).rowcount
+                != 1
+            ):
+                raise LookupError("Submission intent is missing")
+
+    def reserve_submission(self, report):
+        """Block overlapping attempts and leave uncertain attempts visible after restart."""
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            pending = db.execute(
+                """SELECT 1 FROM rounds r JOIN settlements s ON s.challenge_id=r.challenge_id
+                   WHERE r.mode=? AND r.netuid=? AND r.hotkey=?
+                   AND json_extract(s.payload, '$.status')='awaiting-reconciliation' LIMIT 1""",
+                (report["mode"], report["netuid"], report["hotkey"]),
+            ).fetchone()
+            if pending:
+                return False
+            return (
+                db.execute(
+                    """INSERT INTO settlements VALUES (?, ?)
+                   ON CONFLICT(challenge_id) DO NOTHING""",
+                    (
+                        report["challenge"]["challenge_id"],
+                        json.dumps(
+                            {
+                                "status": "awaiting-reconciliation",
+                                "proposed_weights": report["proposed_weights"],
+                            },
+                            allow_nan=False,
+                        ),
+                    ),
+                ).rowcount
+                == 1
+            )
+
+    def get(self, mode, netuid, challenge_id):
+        with self.connect() as db:
+            row = db.execute(
+                """SELECT r.payload, s.payload FROM rounds r
+                   LEFT JOIN settlements s ON s.challenge_id=r.challenge_id
+                   WHERE mode=? AND netuid=? AND r.challenge_id=?""",
+                (mode, netuid, challenge_id),
+            ).fetchone()
+        return self._result(*row) if row else None
+
     def page(self, mode, netuid, limit, offset):
         with self.connect() as db:
             rows = db.execute(
@@ -85,16 +136,18 @@ class RoundLedger:
                    ORDER BY observed_at DESC, block DESC, r.challenge_id LIMIT ? OFFSET ?""",
                 (mode, netuid, limit, offset),
             ).fetchall()
-        return [
-            {**json.loads(payload), "submission": json.loads(submission) if submission else None}
-            for payload, submission in rows
-        ]
+        return [self._result(*row) for row in rows]
+
+    @staticmethod
+    def _result(payload, submission):
+        return {**json.loads(payload), "submission": json.loads(submission) if submission else None}
 
 
-def summarize_round(report):
+def summarize_round(report, provenance="recorded", *, detail=False):
     submission = report.get("submission") or {}
     return {
         "challenge_id": report["challenge"]["challenge_id"],
+        "provenance": provenance,
         "mode": report["mode"],
         "netuid": report["netuid"],
         "block": report["block"],
@@ -125,7 +178,26 @@ def summarize_round(report):
                 "latency_ms": row.get("verified_latency_ms", row.get("latency_ms")),
                 "error": row.get("error"),
                 "contributions": row.get("contributions"),
+                **(
+                    {
+                        "dispatch": row["dispatch"],
+                        "report": row["report"],
+                        "scores": row["scores"],
+                        "response_signature_verified": row.get("response_signature_verified", True),
+                    }
+                    if detail and "dispatch" in row
+                    else {}
+                ),
             }
             for row in sorted(report["ranking"], key=lambda row: (-row["reward"], row["uid"]))
         ],
+        **(
+            {
+                "challenge": report["challenge"],
+                "settings": report.get("settings"),
+                "reward_weights": report.get("reward_weights"),
+            }
+            if detail
+            else {}
+        ),
     }

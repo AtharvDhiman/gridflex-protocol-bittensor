@@ -23,6 +23,7 @@ class Store:
               UNIQUE(owner, kind, key)
             );
             CREATE INDEX IF NOT EXISTS job_queue ON jobs(status, lease, created);
+            CREATE INDEX IF NOT EXISTS job_owner_history ON jobs(owner, kind, created DESC, id DESC);
             CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, job TEXT, event TEXT, at REAL);
             """)
 
@@ -79,14 +80,27 @@ class Store:
         with self.db() as db:
             row = db.execute("SELECT * FROM jobs WHERE id=? AND owner=?", (job, owner)).fetchone()
             if row:
-                return {
-                    "id": row["id"],
-                    "status": row["status"],
-                    "kind": row["kind"],
-                    "result": json.loads(row["result"]) if row["result"] else None,
-                    "attempts": row["attempts"],
-                }
+                return self.job_record(row)
         return None
+
+    @staticmethod
+    def job_record(row):
+        return {
+            "id": row["id"],
+            "status": row["status"],
+            "kind": row["kind"],
+            "result": json.loads(row["result"]) if row["result"] else None,
+            "attempts": row["attempts"],
+            "created_at": row["created"],
+        }
+
+    def history(self, owner, kind, limit):
+        with self.db() as db:
+            rows = db.execute(
+                "SELECT * FROM jobs WHERE owner=? AND kind=? ORDER BY created DESC, id DESC LIMIT ?",
+                (owner, kind, limit),
+            ).fetchall()
+        return [self.job_record(row) for row in rows]
 
     def prune_jobs(self, before):
         with self.db() as db:

@@ -9,6 +9,7 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema public,auth to authenticated,anon,service_role;
 \ir ../supabase/migrations/202612130001_gridflex.sql
+\ir ../supabase/migrations/202612140001_round_publications.sql
 
 insert into auth.users values ('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002');
 set role service_role;
@@ -38,4 +39,31 @@ begin
     raise exception 'Worker RPC leaked'; end if;
 end $$;
 reset role;
-select 'GridFlex PostgreSQL migration, worker leases and RLS verified' as result;
+set role service_role;
+do $$
+declare sample jsonb := '{"challenge":{"challenge_id":"test-round"},"netuid":2,"block":101,"hotkey":"fixture","observed_at":1797264000}';
+begin
+  if jsonb_array_length(public.gf_job_history('00000000-0000-0000-0000-000000000002','simulation',10)) <> 0 then
+    raise exception 'Job history escaped owner scope';
+  end if;
+  if public.gf_publish_round(sample) <> 'created' or public.gf_publish_round(sample) <> 'duplicate' then
+    raise exception 'Publication is not idempotent';
+  end if;
+  if public.gf_publish_round(sample || '{"extra":true}') <> 'conflict' then
+    raise exception 'Modified publication overwrote evidence';
+  end if;
+  if jsonb_array_length(public.gf_round_page(2,10,0)) <> 1 or public.gf_round_detail(3,'test-round') is not null then
+    raise exception 'Publication scope incorrect';
+  end if;
+end $$;
+reset role;
+set role authenticated;
+do $$ begin
+  if has_function_privilege(current_user,'public.gf_job_history(text,text,integer)','EXECUTE') or
+    has_function_privilege(current_user,'public.gf_publish_round(jsonb)','EXECUTE') or
+    has_table_privilege(current_user,'public.validator_publications','SELECT') then
+    raise exception 'Publisher or history access leaked';
+  end if;
+end $$;
+reset role;
+select 'GridFlex PostgreSQL migrations, worker leases, RLS and publications verified' as result;

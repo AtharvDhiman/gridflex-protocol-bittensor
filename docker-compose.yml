@@ -1,15 +1,59 @@
+x-runtime: &runtime
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 30s
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-subnet: &subnet
+  <<: *runtime
+  build:
+    context: .
+    dockerfile: infrastructure/subnet.Dockerfile
+  # Native Linux runs in the host network so the local chain RPC remains loopback-only.
+  network_mode: host
+  cpus: 2
+  mem_limit: 1024m
+  environment: &chain-env
+    BITTENSOR_NETWORK: "${BITTENSOR_NETWORK:-localnet}"
+    BITTENSOR_CHAIN_ENDPOINT: "${BITTENSOR_CHAIN_ENDPOINT:-}"
+    BITTENSOR_NETUID: "${BITTENSOR_NETUID:-}"
+    BITTENSOR_WALLET_NAME: "${BITTENSOR_WALLET_NAME:-}"
+    BITTENSOR_WALLET_HOTKEY: "${BITTENSOR_WALLET_HOTKEY:-}"
+    BITTENSOR_WALLET_PATH: /wallets
+    BITTENSOR_AXON_PORT: "${BITTENSOR_AXON_PORT:-9100}"
+    BITTENSOR_VALIDATOR_INTERVAL: "${GRIDFLEX_COMPOSE_VALIDATOR_INTERVAL:-30}"
+
 services:
   api:
+    <<: *runtime
     build:
       context: .
       dockerfile: infrastructure/local-api.Dockerfile
     ports:
       - "127.0.0.1:8000:8000"
     environment:
-      GRIDFLEX_LOCAL_TOKEN: "${GRIDFLEX_LOCAL_TOKEN:?set a local workspace access token for Docker}"
+      GRIDFLEX_LOCAL_TOKEN: "${GRIDFLEX_LOCAL_TOKEN:-}"
+      GRIDFLEX_CHAIN_SNAPSHOT: "${GRIDFLEX_COMPOSE_CHAIN_SNAPSHOT:-}"
+      GRIDFLEX_ROUND_LEDGER: "${GRIDFLEX_COMPOSE_ROUND_LEDGER:-}"
     volumes:
       - gridflex_data:/data
+      - gridflex_network:/network:ro
+    cpus: 2
+    mem_limit: 1024m
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        test -n "$$GRIDFLEX_LOCAL_TOKEN" || {
+          echo 'Set a local workspace access token in GRIDFLEX_LOCAL_TOKEN' >&2
+          exit 1
+        }
+        exec .venv/bin/uvicorn apps.api.main:app --host 0.0.0.0 --port 8000 --workers 1
   web:
+    <<: *runtime
     build:
       context: .
       dockerfile: infrastructure/web.Dockerfile
@@ -17,5 +61,95 @@ services:
         NEXT_PUBLIC_GRIDFLEX_API: http://127.0.0.1:8000
     ports:
       - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    cpus: 1
+    mem_limit: 512m
+  preview:
+    <<: *runtime
+    profiles: [preview]
+    build: .
+    ports:
+      - "127.0.0.1:10000:10000"
+    cpus: 1
+    mem_limit: 512m
+  worker:
+    <<: *runtime
+    profiles: [worker]
+    build:
+      context: .
+      dockerfile: infrastructure/local-api.Dockerfile
+    environment:
+      GRIDFLEX_WORKER_URL: "${GRIDFLEX_WORKER_URL:-}"
+      GRIDFLEX_WORKER_TOKEN: "${GRIDFLEX_WORKER_TOKEN:-}"
+    healthcheck:
+      disable: true
+    command:
+      - sh
+      - -ec
+      - |
+        test -n "$$GRIDFLEX_WORKER_URL" && test -n "$$GRIDFLEX_WORKER_TOKEN" || {
+          echo 'Set GRIDFLEX_WORKER_URL and GRIDFLEX_WORKER_TOKEN for the remote workspace' >&2
+          exit 1
+        }
+        exec .venv/bin/python -m workers.jobs
+    cpus: 2
+    mem_limit: 1024m
+  miner:
+    <<: *subnet
+    profiles: [miner]
+    environment:
+      <<: *chain-env
+      GRIDFLEX_MINER_STRATEGY: "${GRIDFLEX_MINER_STRATEGY:-PowerX}"
+      GRIDFLEX_MINER_HOST: "${GRIDFLEX_MINER_HOST:-127.0.0.1}"
+      GRIDFLEX_ALLOWED_VALIDATOR: "${GRIDFLEX_ALLOWED_VALIDATOR:-}"
+    volumes:
+      - type: bind
+        source: "${BITTENSOR_WALLET_PATH:-./.runtime/wallets}"
+        target: /wallets
+        read_only: true
+        bind:
+          create_host_path: false
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        test -n "$$GRIDFLEX_ALLOWED_VALIDATOR" || {
+          echo 'Set GRIDFLEX_ALLOWED_VALIDATOR to the approved validator hotkey' >&2
+          exit 1
+        }
+        exec python -m neurons.miner --strategy "$$GRIDFLEX_MINER_STRATEGY" \
+          --host "$$GRIDFLEX_MINER_HOST" --allow-validator "$$GRIDFLEX_ALLOWED_VALIDATOR"
+  validator:
+    <<: *subnet
+    profiles: [validator]
+    volumes:
+      - type: bind
+        source: "${BITTENSOR_WALLET_PATH:-./.runtime/wallets}"
+        target: /wallets
+        read_only: true
+        bind:
+          create_host_path: false
+      - gridflex_network:/network
+    command: [neurons.validator, --ledger, /network/rounds.db, --evidence, /network/validator.json]
+  network-sync:
+    <<: *subnet
+    profiles: [network]
+    volumes:
+      - gridflex_network:/network
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        test -n "$$BITTENSOR_NETUID" || {
+          echo 'Set BITTENSOR_NETUID to an observed subnet' >&2
+          exit 1
+        }
+        set -- status --mode "$$BITTENSOR_NETWORK" --netuid "$$BITTENSOR_NETUID" \
+          --refresh-seconds 30 --output /network/chain.json
+        if [ -n "$$BITTENSOR_CHAIN_ENDPOINT" ]; then
+          set -- "$$@" --rpc "$$BITTENSOR_CHAIN_ENDPOINT"
+        fi
+        exec python -m scripts.chain "$$@"
 volumes:
   gridflex_data:
+  gridflex_network:

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { Activity, ArrowUpRight, Battery, ChartNoAxesCombined, Cloud, Network as NetworkIcon, Pause, Play, Sun, Zap } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { hour, money, number, timeline, type Entry, type Run, type State } from "../lib/api";
+import { intervalClock, money, networkLabel, number, timeline, type Entry, type Run, type State } from "../lib/api";
 import { Card, KPI, Plot } from "./visuals";
 
 const TwinScene=dynamic(()=>import("./twin-scene").then(m=>m.TwinScene),{ssr:false,loading:()=> <div className="twin-loading">Loading 3D scene…</div>});
@@ -20,7 +20,7 @@ export function Overview({run,entry,chain}:{run:Run;entry?:Entry;chain?:State}){
   const renewable=c.solar_kw.reduce((a,b)=>a+b,0)*c.interval_h;
   const total=c.load_kw.reduce((a,b)=>a+b,0)*c.interval_h;
   const [range,setRange]=useState("24");
-  const rows=timeline(run,entry).slice(range==="12"?12:0);
+  const rows=timeline(run,entry).slice(range==="12"?Math.floor(c.load_kw.length/2):0);
   return <>
     <div className="kpis">
       <KPI label="Operating cost" value={m?money(m.cost):"—"} detail={`Baseline ${money(run.baseline.cost)} per modeled day`} icon={<ChartNoAxesCombined size={17}/>} change={changeFromBaseline(m?.cost,run.baseline.cost)}/>
@@ -29,7 +29,7 @@ export function Overview({run,entry,chain}:{run:Run;entry?:Entry;chain?:State}){
       <KPI label="Solar generation" value={number(renewable)} unit="kWh" detail={`Building demand ${number(total,0)} kWh`} icon={<Sun size={17}/>}/>
     </div>
     <div className="detail-grid"><Card className="dispatch-card" title="Energy dispatch" detail="Power by interval (kW)" extra={<select aria-label="Time range" value={range} onChange={e=>setRange(e.target.value)}>
-      <option value="24">Full day</option><option value="12">Hours 12–23</option></select>}>
+      <option value="24">Full horizon</option><option value="12">Final half</option></select>}>
       <Plot rows={rows} series={energySeries}/></Card>
       <Card className="validator-card" title="Validator result" detail="Selected strategy">
         <div className="verification-tile">
@@ -40,7 +40,7 @@ export function Overview({run,entry,chain}:{run:Run;entry?:Entry;chain?:State}){
         </div>
         <dl className="data-list">
           <div><dt>Physical checks</dt><dd className={m?.valid?"pass":undefined}>{m?.valid?"Passed":"Unavailable"}</dd></div><div><dt>Verified candidates</dt><dd>{run.miners.filter(x=>x.report.valid).length}/{run.miners.length}</dd></div>
-          <div><dt>Chain</dt><dd>{chain?.network??"Unconfigured"}</dd></div></dl>
+          <div><dt>Network source</dt><dd>{networkLabel(chain)}</dd></div></dl>
         <Link href="/console/validators" className="small-link">Open validator center <ArrowUpRight size={15}/></Link></Card></div>
     <div className="detail-grid"><Card title="Dispatch decisions" detail="Derived from the verified schedule">
       <ul className="notes">{(entry?.explanation??["There is no feasible strategy for this run."]).map(x=><li key={x}>{x}</li>)}</ul></Card>
@@ -59,7 +59,7 @@ export function DispatchDetail({section,run,entry}:{section:string;run:Run;entry
   };
   const summary:Record<string,[string,string,string][]>={
     battery:[["Storage capacity",number(c.battery.capacity_kwh),"kWh"],["Final state of charge",number(m.soc.at(-1)??0),"kWh"],["Estimated cycling cost",money(m.wear),""]],
-    ev:[["Energy delivered",number(m.ev_kwh),"kWh"],["Required energy",number(c.ev.energy_kwh),"kWh"],["Departure",hour(c.ev.departure),""]],
+    ev:[["Energy delivered",number(m.ev_kwh),"kWh"],["Required energy",number(c.ev.energy_kwh),"kWh"],["Departure",intervalClock(c.ev.departure,c.interval_h),""]],
     carbon:[["Optimized emissions",number(m.emissions),"kg CO₂"],["Baseline emissions",number(run.baseline.emissions),"kg CO₂"],["Solar utilized",number(m.solar_use*100),"%"]],
     blackout:[["Critical load served",number(m.critical_fraction*100),"%"],["Noncritical unserved",number(m.shed_kwh),"kWh"],
       ["Outage intervals",number(c.grid_kw.filter(v=>v===0).length,0),""]],
@@ -75,12 +75,15 @@ export function TwinPanel({run,entry}:{run:Run;entry?:Entry}){
   const showFlat=useCallback(()=>setFlat(true),[]);
   const n=run.challenge.load_kw.length,index=Math.min(step,n-1);
   useEffect(()=>{
-    if(!playing)return;
+    if(!playing||n<1)return;
     const clock=setInterval(()=>setStep(h=>(h+1)%n),900/speed);
     return ()=>clearInterval(clock);
   },[playing,speed,n]);
-  const c=run.challenge,x=(compare?run.baseline_dispatch?.schedule:entry?.dispatch.schedule)?.[index];
+  const c=run.challenge,baseline=run.baseline_dispatch?.schedule;
+  const showBaseline=compare&&baseline?.[index]!==undefined;
+  const x=(showBaseline?baseline:entry?.dispatch.schedule)?.[index];
   if(!x)return <div className="empty">No dispatch is available for playback.</div>;
+  const endingCharge=(showBaseline?run.baseline.soc:entry?.report.soc)?.[index+1];
   const items=[["Substation",x.grid_import-x.grid_export,"kW net import"],["Commercial",c.buildings.Commercial?.[index]??c.load_kw[index],"kW demand"],
     ["Residential",c.buildings.Residential?.[index]??0,"kW demand"],["Industrial",c.buildings.Industrial?.[index]??0,"kW demand"],
     ["Solar farm",c.solar_kw[index],"kW PV"],["Battery",x.charge-x.discharge,"kW net charge"],["EV charging",x.ev,"kW charging"]] as const;
@@ -91,10 +94,10 @@ export function TwinPanel({run,entry}:{run:Run;entry?:Entry}){
         :<TwinScene values={items.map(x=>x[1])} outage={c.grid_kw[index]===0} selected={selected} onSelect={setSelected} onUnavailable={showFlat}/>}</div>
       <div className="playback"><button className="action" onClick={()=>setPlaying(v=>!v)}>{playing?<Pause size={15}/>:<Play size={15}/>} {playing?"Pause":"Play"}</button>
         <label>Playback time<input type="range" min={0} max={n-1} value={index} onChange={e=>setStep(Number(e.target.value))}/></label>
-        <output>{hour(index)}</output><select aria-label="Playback speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option></select>
+        <output>{intervalClock(index,c.interval_h)}</output><select aria-label="Playback speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option></select>
       </div></Card><Card title={selected} detail="Interval readout" extra={<Activity size={17}/>}>
       <dl className="data-list">{items.map(([label,value,unit])=><div key={label}><dt><button className="text-button" onClick={()=>setSelected(label)}>{label}</button></dt><dd>{number(value)} {unit}</dd></div>)}</dl>
-      <label className="checkline"><input type="checkbox" checked={compare} onChange={e=>setCompare(e.target.checked)}/> Compare baseline dispatch</label>
-      <div className="winner-tile"><span><Battery size={18}/></span><div><strong>{number((compare?run.baseline.soc:entry?.report.soc)?.[index+1]??0)} kWh</strong><small>End-of-interval battery energy</small></div></div>
+      <label className="checkline"><input type="checkbox" checked={showBaseline} disabled={!baseline?.length} onChange={e=>setCompare(e.target.checked)}/> Compare baseline dispatch</label>
+      <div className="winner-tile"><span><Battery size={18}/></span><div><strong>{endingCharge===undefined?"—":`${number(endingCharge)} kWh`}</strong><small>End-of-interval battery energy</small></div></div>
     </Card></div><Card title="Grid comparison"><Plot rows={timeline(run,entry)} series={energySeries}/></Card></>;
 }

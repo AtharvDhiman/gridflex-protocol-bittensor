@@ -32,6 +32,18 @@ class SupabaseStore:
     def get(self, owner, job):
         return self.rpc("get_job", {"p_owner": owner, "p_job": job})
 
+    def history(self, owner, kind, limit):
+        return self.rpc("job_history", {"p_owner": owner, "p_kind": kind, "p_limit": limit})
+
+    def publish_round(self, report):
+        return self.rpc("publish_round", {"p_report": report})
+
+    def round_page(self, mode, netuid, limit, offset):
+        return self.rpc("round_page", {"p_netuid": netuid, "p_limit": limit, "p_offset": offset})
+
+    def round_detail(self, mode, netuid, challenge_id):
+        return self.rpc("round_detail", {"p_netuid": netuid, "p_id": challenge_id})
+
     def claim(self, lease=240, job=None):
         return self.rpc("claim", {"p_lease": lease, "p_job": job})
 

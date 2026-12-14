@@ -1,55 +1,32 @@
-"""Read transaction and weight evidence from the selected Bittensor chain."""
+"""Read finalized transaction and historical weight evidence without writing to the chain."""
 
 import argparse
 import asyncio
 import json
 from pathlib import Path
 
-from gridflex.chain import client_for, save_json, snapshot
+from gridflex.chain import client_for, save_json
+from gridflex.weight_evidence import verify_weight_evidence
 
 
 async def verify(args):
+    import bittensor as bt
+
     proof = json.loads(args.proof.read_text(encoding="utf-8"))
     submission = proof.get("submission", proof)
     mode = submission["mode"]
-    netuid = submission["netuid"]
-    extrinsic = submission["extrinsic_id"]
-    block_number, index = map(int, extrinsic.split("-"))
-    async with client_for(mode, args.rpc) as chain:
-        pinned = await chain.block_info(block_number)
-        state = await snapshot(chain, mode, netuid)
-        finalized = await chain.finalized_block()
-        event = pinned.extrinsics[index] if pinned and index < len(pinned.extrinsics) else None
-        receipt_matches = bool(pinned and pinned.hash == submission["block_hash"] and event is not None)
-        validator = next((x for x in state["participants"] if x["hotkey"] == submission["hotkey"]), None)
-        row = next(
-            (dict(x["weights"]) for x in state["weights"] if validator and x["uid"] == validator["uid"]),
-            {},
-        )
-    proposed = {int(uid): value for uid, value in submission["proposed_weights"].items()}
-    total = sum(proposed.values())
-    expected = {uid: value / total for uid, value in proposed.items()}
-    delta = (
-        max((abs(row[uid] - value) for uid, value in expected.items()), default=None)
-        if row.keys() == expected.keys()
-        else None
-    )
-    report = {
-        "mode": mode,
-        "netuid": netuid,
-        "validator_uid": validator["uid"] if validator else None,
-        "block": state["block"],
-        "finalized_block": finalized,
-        "extrinsic_id": extrinsic,
-        "receipt_block_hash": pinned.hash if pinned else None,
-        "receipt_matches": receipt_matches,
-        "observed_normalized_weights": row,
-        "proposal_max_absolute_delta": delta,
-        "verified": receipt_matches
-        and finalized >= block_number
-        and delta is not None
-        and delta <= 0.0001,
-    }
+    try:
+        async with asyncio.timeout(45), client_for(mode, args.rpc) as chain:
+            report = await verify_weight_evidence(chain, submission)
+    except (bt.BittensorError, OSError, TimeoutError) as error:
+        report = {
+            "mode": mode,
+            "netuid": submission["netuid"],
+            "extrinsic_id": submission["extrinsic_id"],
+            "verified": False,
+            "status": "historical-read-unavailable",
+            "reason": type(error).__name__,
+        }
     if args.output:
         save_json(args.output, report)
     print(json.dumps(report, indent=2))

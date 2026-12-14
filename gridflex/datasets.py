@@ -108,6 +108,11 @@ def weather_forecast(latitude, longitude, cache, *, now=None):
         "source": "Open-Meteo Forecast API",
         "provenance": "forecast",
         "source_url": str(response.request.url),
+        "terms_url": "https://open-meteo.com/en/terms",
+        "coverage": {"latitude": latitude, "longitude": longitude, "hours": len(data)},
+        "timezone": "UTC",
+        "units": {"irradiance_w_m2": "W/m²", "wind_m_s": "m/s at 80 m"},
+        "missing_values": "Reject incomplete provider response; only fresh attributed cache can substitute",
         "retrieved_at": now.isoformat(),
         "data": data,
     }

@@ -210,6 +210,35 @@
 .subnet-round summary { cursor: pointer; color: var(--light); padding: 7px 0; }
 .subnet-round summary span, .subnet-round summary time { color: var(--muted); margin-left: 12px; font-size: 11px; }
 .subnet-round .data-list dd { overflow-wrap: anywhere; }
+.round-replay { margin-top: 14px; padding: clamp(10px, 2vw, 18px); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.round-replay .card-head { align-items: flex-start; flex-wrap: wrap; }
+.round-replay .card-head label { display: grid; gap: 5px; max-width: 100%; }
+.round-replay .card-head select { width: 100%; }
+.round-replay h3, .round-replay h4 { color: var(--light); font-weight: 600; }
+.round-readout, .network-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin-top: 14px; }
+.round-readout > div { min-width: 0; }
+.round-slider { display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+.round-slider input { min-width: 0; width: 100%; min-height: 44px; accent-color: var(--gold); }
+.round-slider span { font-variant-numeric: tabular-nums; color: var(--light); }
+.judge-anchor { scroll-margin-top: calc(var(--console-header, 62px) + 12px); min-width: 0; }
+.judge-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; gap: 10px; padding: 0; margin: 16px 0; }
+.judge-steps a { display: grid; gap: 5px; border: 1px solid var(--line); padding: 12px; border-radius: 11px; height: 100%; }
+.judge-steps a:hover { border-color: var(--gold); }
+.judge-steps strong { color: var(--light); font-size: 13px; font-weight: 560; }
+.judge-steps span { color: var(--muted); font-size: 12px; }
+@media (max-width: 620px) {
+  .round-readout, .network-facts, .judge-steps { grid-template-columns: minmax(0, 1fr); }
+  .round-replay .plot-chart { height: 190px; }
+  .round-hotkey { max-width: 144px; overflow-wrap: anywhere; white-space: normal; }
+  .overview-intro .actions { flex-wrap: wrap; }
+}
+@media print {
+  .subnet-round > summary, .round-slider, .round-replay .form-actions { display: none; }
+  .console-frame:has(.workspace-report) .work-area > :not(.workspace-report),
+  .console-frame:has(.workspace-report) :is(.side,.console-head,.workspace-report button) { display: none; }
+  .console-frame:has(.workspace-report) { display: block; background: white; }
+  .workspace-report { color: #111; box-shadow: none; background: white; --light: #111; --muted: #333; --line: #bbb; }
+}
 
 [data-theme=light] .console-frame {
   --surface-hover: #eee0c8;

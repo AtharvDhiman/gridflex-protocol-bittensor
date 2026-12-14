@@ -53,3 +53,11 @@ Bittensor localnet returned signed, verified schedules from two registered hotke
 The Gno.land Dispatch Audit realm passed local tests and rendering. Its local deployment simulation measured 6,134,496 gas and 8,303 storage bytes. No public Gno chain transaction or sponsorship is recorded. See [implementation status](IMPLEMENTATION_STATUS.md) and [Gno deployment](docs/GNO_DEPLOYMENT.md).
 
 Render deployment `dep-dcfmi329lscs739eu5j0` is live on commit `034630f`. The updated logo and favicon, mobile individual check, benchmark CSV, full 24-check suite, WASM inference and fresh mobile simulation were verified against the public URL. The local release checks passed 18 Python, nine browser and three Gno tests. The owner-controlled sources and public-chain prerequisites remain listed in [blockers](BLOCKERS.md).
+
+## Final engineering revision
+
+The owner approved making the GitHub source public. Anonymous metadata verified public visibility. This revision adds replay of scoped historical rounds, stable hotkey scoring, settlement crash protection, signed publication authentication, optional AC validation, a causal forecast replay and reproducible final benchmarks. The strict receipt verifier reported unavailable historical state for the archived local extrinsic. The recorded receipt and original readback were preserved.
+
+Verification recorded 36 Python tests, 10 Playwright tests, three Gno tests, a standalone and static production build, and both migrations in an isolated PostgreSQL 18 instance. Localnet produced new signed results at NetUID 2, block 1321. The official read-only testnet observed finalized block 8,660,109. A public GridFlex NetUID remains pending.
+
+[Final test report](FINAL_TEST_REPORT.md) · [Deployment status](FINAL_DEPLOYMENT_STATUS.md) · [Remaining owner actions](REMAINING_OWNER_ACTIONS.md)

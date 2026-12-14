@@ -11,7 +11,7 @@ from pathlib import Path
 
 import httpx
 
-from gridflex.chain import client_for, peer_url, save_json, settle, snapshot, wallet_for
+from gridflex.chain import client_for, peer_url, save_json, settle, snapshot, validate_netuid, wallet_for
 from gridflex.incentives import WeightBook, audit_commitment, evaluate, fingerprint, reward_weights
 from gridflex.ledger import RoundLedger
 from gridflex.protocol import WEIGHTS
@@ -35,6 +35,7 @@ async def round_scores(
     state=None,
     concurrency=8,
     scoring=None,
+    campus_ac=False,
 ):
     state = state if state is not None else await snapshot(client, mode, netuid)
     validator = next(
@@ -56,6 +57,14 @@ async def round_scores(
             uncertainty=rng.uniform(0.05, 0.24),
         )
     challenge = make_challenge(settings, "network", nonce=uuid.uuid4().hex)
+    network_verify = None
+    if campus_ac and settings.building == "campus" and min(challenge.grid_kw) > 0:
+        from gridflex.network_physics import verify_campus_dispatch
+
+        challenge = type(challenge).model_validate(
+            {**challenge.model_dump(), "network_model": "campus-ac-v1"}
+        )
+        network_verify = verify_campus_dispatch
     secret = secrets.randbits(64)
     commitment = audit_commitment(challenge.challenge_id, secret)
     ref, feasible, optimal = await asyncio.to_thread(reference, challenge)
@@ -82,7 +91,7 @@ async def round_scores(
             "status": "no-reachable-miner-endpoints",
             "challenge": challenge.challenge_id,
         }
-    allowed = {peer["uid"]: peer["hotkey"] for peer, _ in candidates}
+    hotkeys = {peer["uid"]: peer["hotkey"] for peer in state["participants"]}
     challenge = challenge.issued(int(time.time()))
     stop_at = time.monotonic() + 38
     semaphore = asyncio.Semaphore(concurrency)
@@ -103,19 +112,32 @@ async def round_scores(
             if dispatch is None:
                 book.add(uid, state["block"], 0)
                 return {"uid": uid, "hotkey": hotkey, "reward": 0, "error": error, "latency_ms": delay}
-            result = evaluate(
+            digest = fingerprint(dispatch)
+            return {
+                "uid": uid,
+                "hotkey": hotkey,
+                "dispatch": dispatch,
+                "response_signature_verified": True,
+                "behavior_digest": digest,
+                "latency_ms": delay,
+            }
+
+        ranking = await asyncio.gather(*(ask(peer, address) for peer, address in candidates))
+    for row in ranking:
+        if dispatch := row.get("dispatch"):
+            result = await asyncio.to_thread(
+                evaluate,
                 challenge,
                 dispatch,
                 ref,
-                delay,
+                row.pop("latency_ms"),
                 [secret + i for i in range(4)],
                 unserved,
                 weights=scoring,
+                network_verify=network_verify,
             )
-            book.add(uid, state["block"], result["reward"], fingerprint(dispatch))
-            return {"uid": uid, "hotkey": hotkey, "dispatch": dispatch.model_dump(), **result}
-
-        ranking = await asyncio.gather(*(ask(peer, address) for peer, address in candidates))
+            book.add(row["uid"], state["block"], result["reward"], row["behavior_digest"])
+            row.update(result, dispatch=dispatch.model_dump())
     eligible = {row["uid"] for row in ranking if row.get("report", {}).get("valid")}
     return {
         "mode": mode,
@@ -130,7 +152,8 @@ async def round_scores(
         "commitment": commitment,
         "revealed_seed": str(secret),
         "ranking": ranking,
-        "score_hotkeys": allowed,
+        "score_hotkeys": {uid: hotkeys[uid] for uid in book.history if uid in hotkeys},
+        "history_policy": book.policy(),
         "reward_weights": scoring if scoring is not None else WEIGHTS,
         "proposed_weights": book.weights(state["block"], eligible=eligible),
     }
@@ -167,10 +190,17 @@ async def main_async(args):
         else None
     )
     peers = read_peers(args.mode, args.peer)
+    history_policy = {
+        "decay": args.decay,
+        "freshness": args.freshness,
+        "window": args.history_window,
+        "minimum": args.cold_start,
+        "duplicate_policy": "observe",
+    }
     delay = args.interval
     while True:
         try:
-            async with client_for(args.mode, args.rpc) as chain:
+            async with asyncio.timeout(90), client_for(args.mode, args.rpc) as chain:
                 state = await snapshot(chain, args.mode, args.netuid)
                 previous = ledger.latest(args.mode, args.netuid, identity)
                 if previous and previous["block"] >= state["block"]:
@@ -178,7 +208,7 @@ async def main_async(args):
                         print(json.dumps({"status": "already-evaluated", "block": previous["block"]}))
                         return
                 else:
-                    book = restore_scores(previous, state, scoring)
+                    book = restore_scores(previous, state, scoring, history_policy)
                     report = await round_scores(
                         chain,
                         args.mode,
@@ -189,6 +219,7 @@ async def main_async(args):
                         state=state,
                         concurrency=args.concurrency,
                         scoring=scoring,
+                        campus_ac=args.campus_ac,
                     )
                     report.update(netuid=args.netuid, hotkey=identity, history=dict(book.history))
                     if report["status"] != "evaluated" or ledger.append(report):
@@ -202,10 +233,12 @@ async def main_async(args):
                                 report["proposed_weights"],
                                 True,
                                 expected_hotkeys=report["score_hotkeys"],
+                                reserve=lambda: ledger.reserve_submission(report),
                             )
-                            ledger.record_submission(
-                                report["challenge"]["challenge_id"], report["submission"]
-                            )
+                            if report["submission"]["status"] != "blocked-pending-reconciliation":
+                                ledger.update_submission(
+                                    report["challenge"]["challenge_id"], report["submission"]
+                                )
                             save_json(target, report)
                         log.info("round status=%s block=%s", report["status"], report["block"])
                         print(
@@ -235,16 +268,20 @@ async def main_async(args):
         await asyncio.sleep(delay)
 
 
-def restore_scores(previous, state, scoring=None):
-    book = WeightBook()
-    if previous and previous.get("reward_weights", WEIGHTS) == (
-        scoring if scoring is not None else WEIGHTS
+def restore_scores(previous, state, scoring=None, history_policy=None):
+    book = WeightBook(**(history_policy or {}))
+    if (
+        previous
+        and previous.get("reward_weights", WEIGHTS) == (scoring if scoring is not None else WEIGHTS)
+        and previous.get("history_policy", {**book.policy(), "duplicate_policy": "share"})
+        == book.policy()
     ):
-        hotkeys = {p["uid"]: p["hotkey"] for p in state["participants"]}
+        uids = {p["hotkey"]: p["uid"] for p in state["participants"]}
         historical_hotkeys = previous.get("score_hotkeys", {})
         for uid, rows in previous["history"].items():
-            if historical_hotkeys.get(uid) == hotkeys.get(int(uid)) and uid in historical_hotkeys:
-                book.history[int(uid)] = [tuple(row) for row in rows]
+            hotkey = historical_hotkeys.get(uid)
+            if hotkey in uids:
+                book.history[uids[hotkey]] = [tuple(row) for row in rows[-book.window :]]
     return book
 
 
@@ -266,11 +303,22 @@ def main():
     cli.add_argument("--interval", type=int, default=os.getenv("BITTENSOR_VALIDATOR_INTERVAL") or 0)
     cli.add_argument("--concurrency", type=int, default=8)
     cli.add_argument("--scoring", help="JSON file with the six reward weights")
+    cli.add_argument("--decay", type=float, default=0.84)
+    cli.add_argument("--freshness", type=int, default=64)
+    cli.add_argument("--history-window", type=int, default=64)
+    cli.add_argument("--cold-start", type=int, default=2)
+    cli.add_argument(
+        "--campus-ac",
+        action="store_true",
+        help="Use optional pandapower checks for compatible campus rounds",
+    )
     cli.add_argument("--submit", action="store_true", help="Owner-approved on-chain weight mutation")
     cli.add_argument("--confirm")
     args = cli.parse_args()
-    if args.mode not in ("localnet", "public-testnet") or args.netuid is None or args.netuid < 1:
-        cli.error("Set a positive NetUID and use localnet or public-testnet")
+    try:
+        validate_netuid(args.netuid)
+    except ValueError as error:
+        cli.error(str(error))
     if not args.wallet or not args.hotkey:
         cli.error("Set the wallet name and hotkey")
     if args.interval != 0 and not 15 <= args.interval <= 3600:

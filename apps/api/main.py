@@ -11,7 +11,7 @@ from threading import BoundedSemaphore, Lock
 
 import httpx
 import psutil
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
@@ -24,6 +24,7 @@ from gridflex.economics import Assumptions, simulate
 from gridflex.forecasting import KINDS, metadata, predict
 from gridflex.ledger import RoundLedger, summarize_round
 from gridflex.protocol import Record, WEIGHTS
+from gridflex.publication import PublishedRound, authentic_publication
 from gridflex.scenarios import Kind, ScenarioSettings
 from workers.jobs import process
 
@@ -36,6 +37,7 @@ HEAVY = not RENDER_PREVIEW and os.getenv("GRIDFLEX_HEAVY", "1" if INLINE else "0
 CAP = 3 * 1024**2
 START = time.monotonic()
 API = "/api/v1"
+RECORDED_ROUND = "benchmarks/subnet-refresh/bittensor-local-round.json"
 LOCAL_TOKEN = os.getenv("GRIDFLEX_LOCAL_TOKEN", "")
 WORKER_TOKEN = os.getenv("GRIDFLEX_WORKER_TOKEN", "")
 work = BoundedSemaphore(1)
@@ -124,6 +126,9 @@ async def bounds(request: Request, call_next):
         response = JSONResponse({"detail": "Storage is temporarily unavailable"}, status_code=503)
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     log.debug(
         "request=%s path=%s status=%s ms=%0.1f",
         request_id,
@@ -170,6 +175,8 @@ async def job_owner(request: Request, response: Response):
         return await owner(request)
     session = request.cookies.get("gridflex-preview")
     if not session or len(session) != 48 or any(ch not in "0123456789abcdef" for ch in session):
+        if request.method != "POST":
+            raise HTTPException(401, "Start a preview job to establish a session")
         session = secrets.token_hex(24)
         response.set_cookie(
             "gridflex-preview", session, max_age=3600, httponly=True, secure=True, samesite="strict"
@@ -246,24 +253,107 @@ def network_status():
 
 
 @app.get(API + "/network/rounds")
-def network_rounds(limit: int = Query(10, ge=1, le=20), offset: int = Query(0, ge=0)):
+def network_rounds(
+    request: Request, limit: int = Query(10, ge=1, le=20), offset: int = Query(0, ge=0, le=10000)
+):
     state = network_status()
     mode, netuid = state["mode"], state["netuid"]
-    path = os.getenv("GRIDFLEX_ROUND_LEDGER")
-    if not path or mode not in ("localnet", "public-testnet") or netuid is None:
-        return {"status": "unconfigured", "mode": mode, "rounds": [], "next_offset": None}
     try:
-        rows = RoundLedger(path, read_only=True).page(mode, netuid, limit + 1, offset)
-        records = [summarize_round(row) for row in rows[:limit]]
-    except (sqlite3.Error, ValueError, TypeError, KeyError):
+        if ledger := scoped_ledger(state):
+            rows = ledger.page(mode, netuid, limit + 1, offset)
+            provenance = "observed" if state["fresh"] else "recorded"
+        elif SUPA_URL and mode == "public-testnet":
+            rows = store(request).round_page(mode, netuid, limit + 1, offset)
+            provenance = "recorded"
+        elif recorded := recorded_round(state):
+            rows, mode, provenance = ([] if offset else [recorded]), "localnet", "recorded"
+        else:
+            return {"status": state["status"], "mode": mode, "rounds": [], "next_offset": None}
+        records = [summarize_round(row, provenance) for row in rows[:limit]]
+    except (sqlite3.Error, OSError, ValueError, TypeError, KeyError):
         log.warning("Configured validator ledger could not be read")
         raise HTTPException(503, "Validator history is temporarily unavailable") from None
     return {
-        "status": "observed" if state["fresh"] else "recorded",
+        "status": provenance,
         "mode": mode,
         "rounds": records,
         "next_offset": offset + limit if len(rows) > limit else None,
     }
+
+
+def scoped_ledger(state):
+    path = os.getenv("GRIDFLEX_ROUND_LEDGER")
+    if path and state["mode"] in ("localnet", "public-testnet") and state["netuid"] is not None:
+        return RoundLedger(path, read_only=True)
+    return None
+
+
+def recorded_round(state):
+    if state["mode"] == "public-demo" and state["status"] == "unconfigured":
+        record = artifact(RECORDED_ROUND, {})
+        if record and record["mode"] == "localnet" and record["status"] == "evaluated":
+            return record
+    return None
+
+
+@app.get(API + "/network/rounds/{challenge_id}")
+def network_round_detail(request: Request, challenge_id: str = Path(pattern=r"^[a-zA-Z0-9_:.-]{1,96}$")):
+    state = network_status()
+    try:
+        if ledger := scoped_ledger(state):
+            if row := ledger.get(state["mode"], state["netuid"], challenge_id):
+                provenance = "observed" if state["fresh"] else "recorded"
+                return summarize_round(row, provenance, detail=True)
+        elif SUPA_URL and state["mode"] == "public-testnet":
+            if row := store(request).round_detail(state["mode"], state["netuid"], challenge_id):
+                return summarize_round(row, "recorded", detail=True)
+        elif recorded := recorded_round(state):
+            if recorded["challenge"]["challenge_id"] == challenge_id:
+                return summarize_round(recorded, "recorded", detail=True)
+    except (sqlite3.Error, OSError, ValueError, TypeError, KeyError):
+        log.warning("Configured validator round could not be read")
+        raise HTTPException(503, "Validator history is temporarily unavailable") from None
+    raise HTTPException(404, "Round unavailable")
+
+
+@app.post(API + "/network/round-publications")
+async def publish_round(request: Request):
+    from starlette.concurrency import run_in_threadpool
+
+    token = os.getenv("GRIDFLEX_ROUND_PUBLISH_TOKEN", "")
+    publisher = os.getenv("GRIDFLEX_ROUND_PUBLISH_HOTKEY", "")
+    if RENDER_PREVIEW or not SUPA_URL or len(token) < 32 or not publisher:
+        raise HTTPException(404, "Round publication is not configured")
+    payload = await request.body()
+    if len(payload) > CAP:
+        raise HTTPException(413, "Publication is too large")
+    if not authentic_publication(
+        token,
+        request.headers.get("X-Gridflex-Timestamp", ""),
+        request.headers.get("X-Gridflex-Signature", ""),
+        payload,
+    ):
+        raise HTTPException(401, "Invalid publication authentication")
+    try:
+        report = PublishedRound.model_validate_json(payload)
+    except ValidationError:
+        raise HTTPException(422, "Invalid validator round") from None
+    state = await run_in_threadpool(network_status)
+    if (
+        state["mode"] != "public-testnet"
+        or not state["fresh"]
+        or report.netuid != state["netuid"]
+        or report.block > state["block"]
+        or report.hotkey != publisher
+        or not any(row["hotkey"] == publisher and row["permit"] for row in state["participants"])
+    ):
+        raise HTTPException(403, "Publication does not match the observed validator and subnet")
+    outcome = await run_in_threadpool(
+        store(request).publish_round, report.model_dump(mode="json", exclude_none=True)
+    )
+    if outcome == "conflict":
+        raise HTTPException(409, "Different evidence already exists for this validator block")
+    return {"status": outcome, "provenance": "recorded"}
 
 
 @app.get(API + "/network/{section}")
@@ -393,6 +483,15 @@ def attack_cases():
     return {"cases": CASES}
 
 
+@app.get(API + "/adversarial-tests/history")
+def attack_history(
+    request: Request,
+    limit: int = Query(10, ge=1, le=20),
+    principal: str = Depends(job_owner),
+):
+    return {"jobs": store(request).history(principal, "adversarial", limit)}
+
+
 @app.post(API + "/adversarial-tests", status_code=202)
 def attack_job(
     request: Request,
@@ -410,7 +509,10 @@ def attack_job(
 def attack_result(
     request: Request, job: uuid.UUID, tasks: BackgroundTasks, principal: str = Depends(job_owner)
 ):
-    return job_status(request, job, tasks, principal)
+    data = job_status(request, job, tasks, principal)
+    if data["kind"] != "adversarial":
+        raise HTTPException(404, "Job unavailable")
+    return data
 
 
 @app.get(API + "/models")

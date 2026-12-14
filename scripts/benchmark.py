@@ -13,7 +13,7 @@ from gridflex.scenarios import Kind, ScenarioSettings
 from gridflex.simulation import run
 
 
-def benchmark(count=105, *, extended=False):
+def benchmark(count=105, *, extended=False, seed_offset=10000, vary_uncertainty=False):
     from gridflex.forecasting import metadata
 
     started = time.perf_counter()
@@ -23,8 +23,13 @@ def benchmark(count=105, *, extended=False):
     categories = list(Kind)
     for i in range(count):
         kind = categories[i % len(categories)]
-        settings = ScenarioSettings(kind=kind, seed=10000 + i, uncertainty=[0.05, 0.12, 0.24][i % 3])
-        result = run(settings, seed=65000 + i * 8, extended=extended)
+        uncertainty_index = (i + i // len(categories)) % 3 if vary_uncertainty else i % 3
+        settings = ScenarioSettings(
+            kind=kind,
+            seed=seed_offset + i,
+            uncertainty=[0.05, 0.12, 0.24][uncertainty_index],
+        )
+        result = run(settings, seed=55000 + seed_offset + i * 8, extended=extended)
         row = {
             "kind": kind,
             "seed": settings.seed,
@@ -55,6 +60,7 @@ def benchmark(count=105, *, extended=False):
                 reward=miner["reward"],
                 latency_ms=miner["verified_latency_ms"],
                 validator_ms=miner.get("validator_ms"),
+                solver_status=miner["dispatch"]["solver_status"],
                 robustness=miner["scores"]["robustness"],
                 stress=miner["stress"],
                 response_bytes=len(json.dumps(miner["dispatch"], separators=(",", ":"))),

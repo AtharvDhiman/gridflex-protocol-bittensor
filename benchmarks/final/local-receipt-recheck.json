@@ -1,0 +1,8 @@
+{
+  "mode": "localnet",
+  "netuid": 2,
+  "extrinsic_id": "104-0010",
+  "verified": false,
+  "status": "historical-read-unavailable",
+  "reason": "ChainError"
+}

@@ -12,7 +12,7 @@
 | Deliverable | Status | Evidence |
 | --- | --- | --- |
 | Track and project overview | Prepared | [Project overview](PROJECT_OVERVIEW.md) |
-| Public open-source repository | Pending owner publication | Local Git repository and LICENSE |
+| Public open-source repository | Verified public | [GitHub repository](https://github.com/AtharvDhiman/gridflex-protocol-bittensor) and [MIT license](../LICENSE) |
 | Working prototype | Verified locally | [README](../README.md), Playwright and Python results |
 | Technical documentation | Prepared | `docs/` and [technical whitepaper](TECHNICAL_WHITEPAPER.md) |
 | Demonstration | Walkthrough prepared | [Demo script](DEMO_VIDEO_SCRIPT.md) |

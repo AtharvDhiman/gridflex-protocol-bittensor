@@ -112,3 +112,28 @@ def campus_demo():
         "island-insufficient": CampusStep(islanded=True, pv_kw=0, commercial_kw=60, residential_kw=27),
     }
     return {label: {"input": step.model_dump(), **campus_flow(step)} for label, step in cases.items()}
+
+
+def verify_campus_dispatch(challenge, dispatch):
+    """Check a loss-supplied feeder around the submitted single-bus schedule."""
+    losses, violations = [], []
+    for h, row in enumerate(dispatch.schedule):
+        load = challenge.load_kw[h]
+        effective_load = load - challenge.flex_kw[h] + row.flex - row.shed
+        office_fraction = (
+            (challenge.buildings["Commercial"][h] + challenge.buildings["Industrial"][h]) / load
+            if load
+            else 0.7
+        )
+        step = CampusStep(
+            commercial_kw=effective_load * office_fraction + row.ev,
+            residential_kw=effective_load * (1 - office_fraction),
+            pv_kw=max(0, challenge.renewable_at(h) - row.curtail),
+            storage_kw=row.charge - row.discharge,
+            upstream_kw=challenge.grid_kw[h],
+            upstream_export_kw=challenge.export_limit_kw,
+        )
+        result = campus_flow(step)
+        losses.append(result.get("loss_kw"))
+        violations.extend(f"{h}:ac:{name}" for name in result["violations"])
+    return {"model": challenge.network_model, "loss_kw": losses, "violations": violations}

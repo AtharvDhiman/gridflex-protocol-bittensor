@@ -19,7 +19,10 @@ COPY gridflex gridflex
 COPY workers workers
 COPY models/registry.json models/registry.json
 COPY apps/web/public/benchmarks.json apps/web/public/benchmarks.json
+COPY benchmarks/subnet-refresh/bittensor-local-round.json benchmarks/subnet-refresh/bittensor-local-round.json
 COPY --from=frontend /web/out ./site
 USER gridflex
 EXPOSE 10000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
+  CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.getenv('PORT','10000')+'/health/ready',timeout=3)"
 CMD ["sh", "-c", "exec uvicorn apps.api.main:app --host 0.0.0.0 --port \"${PORT:-10000}\" --workers 1"]

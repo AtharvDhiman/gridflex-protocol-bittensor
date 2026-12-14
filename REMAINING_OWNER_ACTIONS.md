@@ -1,0 +1,8 @@
+# Remaining owner actions
+
+1. Request free Bittensor test TAO through the official Discord testnet channel. Keep the coldkey recovery material offline. Share only the public coldkey and the public participant hotkeys when ready. [Bittensor test TAO](https://learnbittensor.org/concepts/tokenomics/tao)
+2. Review the separately quoted subnet creation and participant costs through the read-only preflight. Approve a specific testnet transaction only when the free balance covers the quote and relevant fees. Use the [testnet guide](docs/TESTNET_GUIDE.md) and [lifecycle commands](docs/NETWORK_OPERATIONS.md).
+3. After registration, record the official NetUID, activate when allowed, install and expose independently operated signed miner services, obtain the validator permit, and approve a specific testnet weight write. Record its finalized receipt and historical weight or reveal evidence.
+4. Confirm eligibility with organizers if the first proposal checkpoint was missed. Attach the public repository, working preview or walkthrough, pitch and live Testnet NetUID in HackQuest. The published final deadline is **12 January 2027, 21:29 IST**. [Official competition](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
+
+GitHub visibility has already been changed to public with owner approval. Render stays within the free tier. If funded public testnet operations are unavailable, the local prototype remains demonstrable, while the live Track 1 testnet requirement stays open. Any optional hosted Supabase production deployment needs an owner-configured project. Gno.land remains tracked separately in the existing runbook.

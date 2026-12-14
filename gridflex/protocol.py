@@ -77,6 +77,7 @@ class Challenge(Record):
     battery: Battery
     ev: EV
     buildings: Annotated[dict[Key, Signal], Field(max_length=12)] = Field(default_factory=dict)
+    network_model: Literal["campus-ac-v1"] | None = None
 
     @property
     def n(self):
@@ -89,8 +90,11 @@ class Challenge(Record):
         return self.export_prices[interval] if self.export_prices else self.export_tariff
 
     def digest(self):
+        excluded = {"integrity"}
+        if self.network_model is None:
+            excluded.add("network_model")  # Preserve previously signed single-bus challenge hashes.
         encoded = json.dumps(
-            self.model_dump(mode="json", exclude={"integrity"}),
+            self.model_dump(mode="json", exclude=excluded),
             sort_keys=True,
             separators=(",", ":"),
             allow_nan=False,
@@ -128,6 +132,10 @@ class Challenge(Record):
             abs(sum(values) - load) > 1e-5 for values, load in zip(zip(*zonal), self.load_kw)
         ):
             raise ValueError("building loads must sum to aggregate load")
+        if self.network_model and (
+            set(self.buildings) != {"Commercial", "Residential", "Industrial"} or min(self.grid_kw) <= 0
+        ):
+            raise ValueError("Campus AC mode requires the three campus zones and a grid connection")
         e = self.ev
         if (
             not e.arrival < e.departure <= self.n

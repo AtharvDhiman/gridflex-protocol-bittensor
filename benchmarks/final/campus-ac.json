@@ -1,0 +1,137 @@
+{
+  "normal": {
+    "input": {
+      "commercial_kw": 48,
+      "residential_kw": 27,
+      "pv_kw": 17,
+      "storage_kw": 0,
+      "upstream_kw": 150,
+      "upstream_export_kw": 60,
+      "islanded": false,
+      "island_source_kva": 65
+    },
+    "model": "balanced-ac-four-bus-campus",
+    "solver": "pandapower 3.2.1",
+    "provenance": "synthetic-grid-example",
+    "islanded": false,
+    "valid": true,
+    "violations": [],
+    "voltage_pu": {
+      "Utility": 1.0,
+      "Energy hub": 0.9882658863731698,
+      "Commercial": 0.9608272911553666,
+      "Residential": 0.9551369278152585
+    },
+    "line_loading_percent": [
+      39.30586680820199,
+      42.94908379376134
+    ],
+    "transformer_loading_percent": 40.90081790317145,
+    "source_kw": 60.61021337992642,
+    "source_kvar": 24.677254936877947,
+    "loss_kw": 2.610213405206188
+  },
+  "congested": {
+    "input": {
+      "commercial_kw": 48,
+      "residential_kw": 105.0,
+      "pv_kw": 17,
+      "storage_kw": 0,
+      "upstream_kw": 150,
+      "upstream_export_kw": 60,
+      "islanded": false,
+      "island_source_kva": 65
+    },
+    "model": "balanced-ac-four-bus-campus",
+    "solver": "pandapower 3.2.1",
+    "provenance": "synthetic-grid-example",
+    "islanded": false,
+    "valid": false,
+    "violations": [
+      "voltage:Commercial",
+      "voltage:Residential",
+      "line:1",
+      "transformer",
+      "utility-limit"
+    ],
+    "voltage_pu": {
+      "Utility": 1.0,
+      "Energy hub": 0.9708795299699658,
+      "Commercial": 0.9429184525564275,
+      "Residential": 0.8205878841701647
+    },
+    "line_loading_percent": [
+      40.05240266568546,
+      194.41061524121562
+    ],
+    "transformer_loading_percent": 106.80707328099719,
+    "source_kw": 160.2094701372758,
+    "source_kvar": 59.47073221035055,
+    "loss_kw": 24.209470146345517
+  },
+  "islanded": {
+    "input": {
+      "commercial_kw": 30.0,
+      "residential_kw": 15.0,
+      "pv_kw": 17,
+      "storage_kw": 0,
+      "upstream_kw": 150,
+      "upstream_export_kw": 60,
+      "islanded": true,
+      "island_source_kva": 65
+    },
+    "model": "balanced-ac-four-bus-campus",
+    "solver": "pandapower 3.2.1",
+    "provenance": "synthetic-grid-example",
+    "islanded": true,
+    "valid": true,
+    "violations": [],
+    "voltage_pu": {
+      "Energy hub": 1.0,
+      "Commercial": 0.9885115351080218,
+      "Residential": 0.9821056346795514
+    },
+    "line_loading_percent": [
+      17.600917631993262,
+      23.205387893196782
+    ],
+    "transformer_loading_percent": null,
+    "source_kw": 28.492036780096583,
+    "source_kvar": 13.738883578863703,
+    "loss_kw": 0.4920367801106076
+  },
+  "island-insufficient": {
+    "input": {
+      "commercial_kw": 60.0,
+      "residential_kw": 27.0,
+      "pv_kw": 0.0,
+      "storage_kw": 0,
+      "upstream_kw": 150,
+      "upstream_export_kw": 60,
+      "islanded": true,
+      "island_source_kva": 65
+    },
+    "model": "balanced-ac-four-bus-campus",
+    "solver": "pandapower 3.2.1",
+    "provenance": "synthetic-grid-example",
+    "islanded": true,
+    "valid": false,
+    "violations": [
+      "voltage:Commercial",
+      "island-source"
+    ],
+    "voltage_pu": {
+      "Energy hub": 1.0,
+      "Commercial": 0.9472160655958632,
+      "Residential": 0.9672876858245423
+    },
+    "line_loading_percent": [
+      73.26001277814666,
+      42.40957118265736
+    ],
+    "transformer_loading_percent": null,
+    "source_kw": 91.46374631660251,
+    "source_kvar": 26.94669634636968,
+    "loss_kw": 4.4637464293171245
+  }
+}

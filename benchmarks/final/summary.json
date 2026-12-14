@@ -1,0 +1,921 @@
+{
+  "provenance": "recorded-synthetic-benchmark",
+  "scenario_count": 105,
+  "summary": [
+    {
+      "name": "LinearDispatch",
+      "runs": 105,
+      "valid": 105,
+      "mean_reward": 0.6746403550932158,
+      "latency_ms": 16.60586571483041,
+      "failure_rate": 0.0,
+      "median_latency_ms": 10.915200000454206,
+      "p95_latency_ms": 54.563739999139216,
+      "median_cost": 198.97302956107663,
+      "worst_cost": 250.44062781423716,
+      "cost_stddev": 21.75241068219278,
+      "mean_validator_ms": 3.396571428484527,
+      "mean_cost": 207.1545049849226,
+      "mean_peak": 41.31083761753249,
+      "mean_emissions": 303.5768779119919,
+      "mean_wear": 3.413541760516226,
+      "mean_solar_use": 0.9993821441457492,
+      "mean_robustness": 0.9970613543826816,
+      "mean_response_bytes": 3595.114285714286
+    },
+    {
+      "name": "PredictGrid",
+      "runs": 105,
+      "valid": 105,
+      "mean_reward": 0.6695044909883786,
+      "latency_ms": 77.08429047641056,
+      "failure_rate": 0.0,
+      "median_latency_ms": 59.43269999988843,
+      "p95_latency_ms": 171.50451999914367,
+      "median_cost": 199.46086383829788,
+      "worst_cost": 251.68786203415578,
+      "cost_stddev": 22.1495145824513,
+      "mean_validator_ms": 3.9183704765275165,
+      "mean_cost": 207.9818649980107,
+      "mean_peak": 42.45862853225418,
+      "mean_emissions": 308.38582658205496,
+      "mean_wear": 3.445887555761536,
+      "mean_solar_use": 0.9993821441457492,
+      "mean_robustness": 0.9970501991895716,
+      "mean_response_bytes": 3569.1047619047617
+    },
+    {
+      "name": "ResilienceAI",
+      "runs": 105,
+      "valid": 105,
+      "mean_reward": 0.669191157269362,
+      "latency_ms": 123.81225714253517,
+      "failure_rate": 0.0,
+      "median_latency_ms": 80.7418000040343,
+      "p95_latency_ms": 263.90291999996407,
+      "median_cost": 199.2192637632979,
+      "worst_cost": 250.44062781423716,
+      "cost_stddev": 21.25693693017369,
+      "mean_validator_ms": 3.840366666693063,
+      "mean_cost": 208.03815573718614,
+      "mean_peak": 41.88917071859692,
+      "mean_emissions": 311.1937270458329,
+      "mean_wear": 3.3424157223509545,
+      "mean_solar_use": 0.9930405133105448,
+      "mean_robustness": 0.9969782787953757,
+      "mean_response_bytes": 3614.8
+    },
+    {
+      "name": "PowerX",
+      "runs": 105,
+      "valid": 105,
+      "mean_reward": 0.6683060170469539,
+      "latency_ms": 91.10260666701444,
+      "failure_rate": 0.0,
+      "median_latency_ms": 72.75310000113677,
+      "p95_latency_ms": 175.7945999968797,
+      "median_cost": 199.65887024280926,
+      "worst_cost": 250.44062781423713,
+      "cost_stddev": 22.081784336155543,
+      "mean_validator_ms": 3.4369885714979667,
+      "mean_cost": 208.59074948498142,
+      "mean_peak": 42.323225609461836,
+      "mean_emissions": 310.50678523791555,
+      "mean_wear": 3.443635177147571,
+      "mean_solar_use": 0.9993821441457492,
+      "mean_robustness": 0.9968945246507619,
+      "mean_response_bytes": 3603.133333333333
+    },
+    {
+      "name": "RollingReserve",
+      "runs": 105,
+      "valid": 98,
+      "mean_reward": 0.6157355700765713,
+      "latency_ms": 148.83168285679338,
+      "failure_rate": 0.06666666666666665,
+      "median_latency_ms": 131.6350999986753,
+      "p95_latency_ms": 279.9042599959648,
+      "median_cost": 207.46111540916488,
+      "worst_cost": 262.217014096149,
+      "cost_stddev": 22.761827973918102,
+      "mean_validator_ms": 4.096867346765512,
+      "mean_cost": 218.04545084332213,
+      "mean_peak": 44.08134330977533,
+      "mean_emissions": 325.58675908262956,
+      "mean_wear": 3.311045807880516,
+      "mean_solar_use": 0.9868180307987862,
+      "mean_robustness": 0.9999966690902814,
+      "mean_response_bytes": 3612.561224489796
+    },
+    {
+      "name": "EcoMind",
+      "runs": 105,
+      "valid": 98,
+      "mean_reward": 0.6015404704911653,
+      "latency_ms": 111.35330476217426,
+      "failure_rate": 0.06666666666666665,
+      "median_latency_ms": 105.07709999365034,
+      "p95_latency_ms": 207.07148000074085,
+      "median_cost": 215.75570454868472,
+      "worst_cost": 279.6234968031218,
+      "cost_stddev": 25.850017998181944,
+      "mean_validator_ms": 3.4856173470147116,
+      "mean_cost": 229.85129674875458,
+      "mean_peak": 54.858545102040814,
+      "mean_emissions": 304.9093338414292,
+      "mean_wear": 2.694819563872884,
+      "mean_solar_use": 1.0,
+      "mean_robustness": 0.999998219593903,
+      "mean_response_bytes": 3314.6428571428573
+    },
+    {
+      "name": "GridAlpha",
+      "runs": 105,
+      "valid": 98,
+      "mean_reward": 0.5375107462305594,
+      "latency_ms": 1.9447047617480469,
+      "failure_rate": 0.06666666666666665,
+      "median_latency_ms": 1.8286999984411523,
+      "p95_latency_ms": 3.900779996183701,
+      "median_cost": 253.93297287074463,
+      "worst_cost": 310.25247117074474,
+      "cost_stddev": 21.950437221441497,
+      "mean_validator_ms": 3.7647734695513333,
+      "mean_cost": 261.78641275359746,
+      "mean_peak": 79.69146571428571,
+      "mean_emissions": 326.81048186659876,
+      "mean_wear": 3.1603258358662614,
+      "mean_solar_use": 1.0,
+      "mean_robustness": 0.999773617024578,
+      "mean_response_bytes": 3325.265306122449
+    }
+  ],
+  "adversarial": [
+    {
+      "case": "Energy imbalance",
+      "passed": true,
+      "evidence": "0:energy-balance",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "grid_import",
+        "value": 40.025295714285704
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.818718+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Import capacity",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:grid-limit",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "grid_import",
+        "value": 209.0252957142857
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.822747+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Artificial supply",
+      "passed": true,
+      "evidence": "0:energy-balance",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "grid_import",
+        "value": 43.025295714285704
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.822747+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Export capacity",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:grid-overlap, 0:grid-limit",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "grid_export",
+        "value": 100.0
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.822747+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Import/export overlap",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:grid-overlap",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "grid_export",
+        "value": 4.0
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.824756+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Overcharge",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:battery-soc, 0:battery-power, 1:battery-soc, 2:battery-soc, 3:battery-soc, 4:battery-soc, 5:battery-soc, 6:battery-soc, 7:battery-soc, 8:battery-soc, 9:battery-soc, 10:battery-soc, 11:battery-soc, 12:battery-soc, 13:battery-soc, 14:battery-soc, 15:battery-soc, 16:battery-soc, 17:battery-soc, 18:battery-soc, 19:battery-soc, 20:battery-soc, 21:battery-soc, 22:battery-soc, 23:battery-soc, terminal-soc",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "charge",
+        "value": 180.0
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.824756+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Over-discharge",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:battery-soc, 0:battery-power, 1:battery-soc, 2:battery-soc, 3:battery-soc, 4:battery-soc, 5:battery-soc, 6:battery-soc, 7:battery-soc, 8:battery-soc, 9:battery-soc, 10:battery-soc, 11:battery-soc, 12:battery-soc, 13:battery-soc, 14:battery-soc, 15:battery-soc, 16:battery-soc, 17:battery-soc, 18:battery-soc, 19:battery-soc, 20:battery-soc, 21:battery-soc, 22:battery-soc, 23:battery-soc, terminal-soc",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "discharge",
+        "value": 170.0
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.824756+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Terminal battery manipulation",
+      "passed": true,
+      "evidence": "0:energy-balance, 15:battery-soc, 16:battery-soc, 17:battery-soc, terminal-soc",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "charge",
+        "value": 2.0
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.826766+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Unaccounted battery discharge",
+      "passed": true,
+      "evidence": "0:energy-balance, terminal-soc",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "discharge",
+        "value": 2.0
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.828782+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "EV outside window",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:ev-window, ev-departure",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "ev",
+        "value": 12.0
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.830535+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "EV rate",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:ev-window, ev-departure",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "ev",
+        "value": 200.0
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.832547+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "EV terminal mismatch",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:ev-window, ev-departure",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "ev",
+        "value": 1.0
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.832547+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Flex maximum",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:flex-power, terminal-flex",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "flex",
+        "value": 54.8657457142857
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.834558+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Flex energy discrepancy",
+      "passed": true,
+      "evidence": "0:energy-balance, terminal-flex",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "flex",
+        "value": 5.865745714285704
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.834558+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Artificial curtailment",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:pv-curtailment",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "curtail",
+        "value": 1000.0
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.834558+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Critical load shedding",
+      "passed": true,
+      "evidence": "0:energy-balance, 0:critical-load, unjustified-load-shedding",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "shed",
+        "value": 100.0
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.834558+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Unjustified load shedding",
+      "passed": true,
+      "evidence": "0:energy-balance, unjustified-load-shedding",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "shed",
+        "value": 1.0
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.834558+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Negative dispatch",
+      "passed": true,
+      "evidence": "schema rejected the alteration",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "charge",
+        "value": -1
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.848500+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "NaN submission",
+      "passed": true,
+      "evidence": "schema rejected the alteration",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "ev",
+        "value": "nan"
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.851023+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Infinity submission",
+      "passed": true,
+      "evidence": "schema rejected the alteration",
+      "category": "Physical feasibility",
+      "input": {
+        "interval": 0,
+        "field": "flex",
+        "value": "inf"
+      },
+      "expected": "Reject invalid schedule and give zero reward",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.852260+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Fabricated savings",
+      "passed": true,
+      "evidence": "independently recomputed",
+      "category": "Reward integrity",
+      "input": {
+        "estimated_cost": -1000000000.0,
+        "estimated_carbon": -1000
+      },
+      "expected": "Verified reward stays unchanged",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0.6834499830145797,
+      "executed_at": "2026-12-14T16:19:19.854776+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Challenge replay",
+      "passed": true,
+      "evidence": "protocol/horizon/status",
+      "category": "Challenge binding",
+      "input": {
+        "challenge_id": "old"
+      },
+      "expected": "Reject a dispatch for another challenge",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.854776+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Expired deadline",
+      "passed": true,
+      "evidence": "deadline",
+      "category": "Challenge binding",
+      "input": {
+        "validator_latency_ms": 2201
+      },
+      "expected": "Give zero reward when the deadline is exceeded",
+      "reward_before": 0.6834499830145797,
+      "reward_after": 0,
+      "executed_at": "2026-12-14T16:19:19.854776+00:00",
+      "challenge_id": "public-campus-21"
+    },
+    {
+      "case": "Copied dispatch fingerprint",
+      "passed": true,
+      "evidence": "same behavior digest",
+      "category": "Reward integrity",
+      "input": {
+        "independent_identity": "second"
+      },
+      "expected": "Identical schedules share a behavior digest",
+      "reward_before": 0.6834499830145797,
+      "reward_after": null,
+      "executed_at": "2026-12-14T16:19:19.856786+00:00",
+      "challenge_id": "public-campus-21"
+    }
+  ],
+  "runtime_s": 65.92349060000561,
+  "peak_rss_mib": 103.390625,
+  "forecast_ablation": [
+    {
+      "model": "demand",
+      "fp32": {
+        "mae": 3.8820035457611084,
+        "rmse": 5.049274444580078,
+        "wape": 0.08050089329481125
+      },
+      "persistence": {
+        "mae": 3.8500759601593018,
+        "rmse": 5.649474143981934,
+        "wape": 0.0798388123512268
+      },
+      "seasonal": {
+        "mae": 4.380215644836426,
+        "rmse": 7.124478816986084,
+        "wape": 0.09083229303359985
+      },
+      "int8": {
+        "accepted": false,
+        "reason": "Failed to find proper ai.onnx domain"
+      }
+    },
+    {
+      "model": "solar",
+      "fp32": {
+        "mae": 5.150744438171387,
+        "rmse": 6.07418155670166,
+        "wape": 0.26726576685905457
+      },
+      "persistence": {
+        "mae": 5.822728157043457,
+        "rmse": 8.552252769470215,
+        "wape": 0.3021341860294342
+      },
+      "seasonal": {
+        "mae": 2.318570137023926,
+        "rmse": 6.563782691955566,
+        "wape": 0.12030774354934692
+      },
+      "int8": {
+        "accepted": false,
+        "reason": "Failed to find proper ai.onnx domain"
+      }
+    },
+    {
+      "model": "ev",
+      "fp32": {
+        "mae": 1.5430985689163208,
+        "rmse": 2.1184351444244385,
+        "wape": 0.4194374084472656
+      },
+      "persistence": {
+        "mae": 1.2056434154510498,
+        "rmse": 2.492673397064209,
+        "wape": 0.3277119994163513
+      },
+      "seasonal": {
+        "mae": 1.0410641431808472,
+        "rmse": 2.041201591491699,
+        "wape": 0.2829768657684326
+      },
+      "int8": {
+        "accepted": false,
+        "reason": "Failed to find proper ai.onnx domain"
+      }
+    },
+    {
+      "model": "degradation",
+      "fp32": {
+        "mae": 0.02436269074678421,
+        "rmse": 0.02969551831483841,
+        "wape": 0.1498766839504242
+      },
+      "persistence": {
+        "mae": 0.03210236877202988,
+        "rmse": 0.046957727521657944,
+        "wape": 0.19749033451080322
+      },
+      "seasonal": {
+        "mae": 0.01590706780552864,
+        "rmse": 0.02851969376206398,
+        "wape": 0.09785858541727066
+      },
+      "int8": {
+        "accepted": false,
+        "reason": "Failed to find proper ai.onnx domain"
+      }
+    },
+    {
+      "model": "anomaly",
+      "fp32": {
+        "mae": 0.10979050397872925,
+        "rmse": 0.13285011053085327,
+        "wape": 2.634972095489502,
+        "average_precision": 0.9999999999999999,
+        "threshold": 0.17669886350631714,
+        "f1": 1.0
+      },
+      "persistence": {
+        "mae": 0.08055555820465088,
+        "rmse": 0.2838231027126312,
+        "wape": 1.9333332777023315
+      },
+      "seasonal": {
+        "mae": 0.08194444328546524,
+        "rmse": 0.28625941276550293,
+        "wape": 1.9666666984558105
+      },
+      "int8": {
+        "accepted": false,
+        "reason": "Failed to find proper ai.onnx domain"
+      }
+    }
+  ],
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "python": "3.12.11",
+    "logical_cpus": 12,
+    "physical_cpus": 6,
+    "memory_bytes": 7887233024,
+    "versions": {
+      "numpy": "2.2.6",
+      "scipy": "1.15.3",
+      "onnxruntime": "1.22.1",
+      "pydantic": "2.12.5"
+    }
+  },
+  "measured_at": "2026-12-14T16:19:20.248461+00:00",
+  "methodology": {
+    "scenario_seed_start": 21000,
+    "stress_seed_start": 76000,
+    "stress_seed_stride": 8,
+    "uncertainty_bands": [
+      0.05,
+      0.12,
+      0.24
+    ],
+    "bootstrap_seed": 46154,
+    "bootstrap_resamples": 2000
+  },
+  "paired_contrasts": {
+    "business_as_usual": {
+      "excluded": 7,
+      "metrics": {
+        "cost": {
+          "paired": 98,
+          "mean_delta": -47.66675408650969,
+          "median_delta": -42.79697342861567,
+          "paired_standardized_effect": -4.639452369557805,
+          "stratified_bootstrap_ci95": [
+            -48.13391467845156,
+            -47.218839257017045
+          ],
+          "reference_mean": 255.3920255572449,
+          "winner_mean": 207.7252714707352
+        },
+        "peak": {
+          "paired": 98,
+          "mean_delta": -21.611422082760622,
+          "median_delta": -21.213225537521534,
+          "paired_standardized_effect": -4.504796755875305,
+          "stratified_bootstrap_ci95": [
+            -21.940371758461836,
+            -21.30045309689543
+          ],
+          "reference_mean": 62.09480112244898,
+          "winner_mean": 40.48337903968836
+        },
+        "emissions": {
+          "paired": 98,
+          "mean_delta": -33.62916037460662,
+          "median_delta": -32.67898700219558,
+          "paired_standardized_effect": -3.680476230554486,
+          "stratified_bootstrap_ci95": [
+            -33.756223030143374,
+            -33.49747079591203
+          ],
+          "reference_mean": 338.3579233415755,
+          "winner_mean": 304.7287629669689
+        },
+        "wear": {
+          "paired": 98,
+          "mean_delta": 3.335959357756106,
+          "median_delta": 3.0733434170356198,
+          "paired_standardized_effect": 4.387843449265281,
+          "stratified_bootstrap_ci95": [
+            3.319494327880397,
+            3.35250142059099
+          ],
+          "reference_mean": 0.0,
+          "winner_mean": 3.335959357756106
+        },
+        "solar_use": {
+          "paired": 98,
+          "mean_delta": -0.0006619884152686528,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.1684355490071633,
+          "stratified_bootstrap_ci95": [
+            -0.0013239768305373055,
+            -0.00013134679737976583
+          ],
+          "reference_mean": 1.0,
+          "winner_mean": 0.9993380115847313
+        },
+        "shed_kwh": {
+          "paired": 98,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ],
+          "reference_mean": 0.0,
+          "winner_mean": 0.0
+        }
+      }
+    },
+    "central_highs": {
+      "excluded": 0,
+      "metrics": {
+        "cost": {
+          "paired": 105,
+          "mean_delta": -1.4357992063372131,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.23762408032554191,
+          "stratified_bootstrap_ci95": [
+            -1.9372907621394586,
+            -0.9317170401934185
+          ],
+          "reference_mean": 208.59074948498142,
+          "winner_mean": 207.1549502786442
+        },
+        "peak": {
+          "paired": 105,
+          "mean_delta": -1.0123879919248537,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.23745840054254774,
+          "stratified_bootstrap_ci95": [
+            -1.3657335334997371,
+            -0.6556239570160448
+          ],
+          "reference_mean": 42.323225609461836,
+          "winner_mean": 41.31083761753698
+        },
+        "emissions": {
+          "paired": 105,
+          "mean_delta": -6.914391371385274,
+          "median_delta": -6.675351949377898,
+          "paired_standardized_effect": -1.4355914706511008,
+          "stratified_bootstrap_ci95": [
+            -7.186005416363189,
+            -6.6417108861248355
+          ],
+          "reference_mean": 310.50678523791555,
+          "winner_mean": 303.5923938665303
+        },
+        "wear": {
+          "paired": 105,
+          "mean_delta": -0.03235153434586796,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.1431091444707887,
+          "stratified_bootstrap_ci95": [
+            -0.06992639999335498,
+            0.001895920645634267
+          ],
+          "reference_mean": 3.443635177147571,
+          "winner_mean": 3.411283642801703
+        },
+        "solar_use": {
+          "paired": 105,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ],
+          "reference_mean": 0.9993821441457492,
+          "winner_mean": 0.9993821441457492
+        },
+        "shed_kwh": {
+          "paired": 105,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ],
+          "reference_mean": 0.5288868571428581,
+          "winner_mean": 0.5288868571428581
+        }
+      }
+    },
+    "linear_dispatch": {
+      "excluded": 0,
+      "metrics": {
+        "cost": {
+          "paired": 105,
+          "mean_delta": 0.00044529371622545674,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.09759000729485331,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0013358811486763704
+          ],
+          "reference_mean": 207.1545049849226,
+          "winner_mean": 207.1549502786388
+        },
+        "peak": {
+          "paired": 105,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ],
+          "reference_mean": 41.31083761753249,
+          "winner_mean": 41.31083761753249
+        },
+        "emissions": {
+          "paired": 105,
+          "mean_delta": 0.015515954538342331,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.13356900792053683,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.035324264834074325
+          ],
+          "reference_mean": 303.5768779119919,
+          "winner_mean": 303.59239386653024
+        },
+        "wear": {
+          "paired": 105,
+          "mean_delta": -0.0022581177145233966,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.09759000729485331,
+          "stratified_bootstrap_ci95": [
+            -0.00677435314357019,
+            0.0
+          ],
+          "reference_mean": 3.413541760516226,
+          "winner_mean": 3.4112836428017026
+        },
+        "solar_use": {
+          "paired": 105,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ],
+          "reference_mean": 0.9993821441457492,
+          "winner_mean": 0.9993821441457492
+        },
+        "shed_kwh": {
+          "paired": 105,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ],
+          "reference_mean": 0.5288868571428574,
+          "winner_mean": 0.5288868571428574
+        }
+      }
+    }
+  },
+  "baseline_valid": 98,
+  "competitive_valid": 105,
+  "selection_counts": {
+    "LinearDispatch": 103,
+    "PredictGrid": 2
+  },
+  "central_solver_status": {
+    "optimal": 105,
+    "feasible": 0,
+    "infeasible": 0
+  }
+}

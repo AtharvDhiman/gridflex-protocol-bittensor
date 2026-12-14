@@ -1,0 +1,9 @@
+# Validator specification
+
+The validator reads the configured local or official testnet metagraph, checks its hotkey permit, and selects eligible registered endpoints. A round produces a single immutable forecast challenge with a unique ID, digest and 40-second lifetime. The v11 SDK verifies hotkey-signed request and response bytes. The miner service bounds the request body and active solver, rejects reused challenge IDs during their validity window, and reports readiness separately from process liveness.
+
+The validator enforces the optimizer deadline, verifies the dispatch against each energy constraint and recomputes cost, emissions, peak, battery wear and critical reliability. In compatible grid-connected campus scenarios `--campus-ac` additionally computes balanced AC flow for each interval. The network gate checks voltage, transformer loading, lines and upstream limits. The slack supplies feeder losses, and the record reports those losses separately from the single-bus bill. Unbalanced operation and live equipment control are outside this model.
+
+Score bands, stress replay and historical eligibility are defined in the [incentive mechanism](INCENTIVE_MECHANISM.md). The validator records rounds in SQLite independently of the browser. A unique validator and block scope deduplicates round writes. Explicit settlement requires a matching confirmation, a fresh permit and still-matching target hotkeys. The worker records an intent immediately before submission. A process interruption leaves an uncertain attempt reserved until an operator reconciles it against chain evidence.
+
+The verification command decodes the finalized extrinsic at the exact block and index. It verifies the signer, allowlisted call, subnet, matching success event and historical weights. A timelocked commit is recorded separately from an independently verified reveal. See [network operations](NETWORK_OPERATIONS.md).

@@ -1,12 +1,20 @@
+[CmdletBinding()]
+param([switch]$WithBrowser)
+
 $ErrorActionPreference = 'Stop'
-Set-Location (Split-Path $PSScriptRoot -Parent)
 $env:NEXT_TELEMETRY_DISABLED = '1'
-uv sync --locked
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-Push-Location 'apps/web'
+Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
-    npm ci --no-fund
+    uv sync --locked
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Push-Location 'apps/web'
+    try {
+        npm ci --no-fund
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if ($WithBrowser) {
+            npm exec -- playwright install chromium
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
+    } finally { Pop-Location }
 } finally { Pop-Location }
-Write-Host 'Start API with uv run --locked uvicorn apps.api.main:app --port 8000'
-Write-Host 'Start web in apps/web with npm run dev'
+Write-Host 'Start the demo with scripts/start_demo.ps1'
