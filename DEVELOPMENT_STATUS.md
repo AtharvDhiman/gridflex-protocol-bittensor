@@ -39,3 +39,5 @@ Live desktop browser checks verified ONNX WebAssembly inference and passed 24 of
 Updated 2026-12-14. The Energy Fibres landing has larger typography, chapter navigation and a dispatch profile drawn from the recorded simulation. The console adds a baseline comparison for cost, peak import and emissions, a validator reward gauge and workspace search with Ctrl+K or Command+K. The mobile console keeps its bottom navigation and uses a compact header and search.
 
 The production static export, lint and TypeScript checks passed. All nine Playwright flows passed locally, including keyboard search, verification, WASM inference, exports and the 320×568, 390×844 and 844×390 touch layouts.
+
+Render deploy `dep-dcflqtlg1s2s73b2fth0` is live on commit `6633eef`. Browser checks confirmed the refreshed landing and console at desktop and phone widths, workspace search on both layouts, and a fresh 24-interval mobile simulation. Browser ONNX inference and all 24 feasibility probes also passed on this release.
