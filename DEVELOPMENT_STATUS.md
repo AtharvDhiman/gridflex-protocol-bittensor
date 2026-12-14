@@ -63,3 +63,11 @@ Verification recorded 36 Python tests, 10 Playwright tests, three Gno tests, a s
 [Final test report](FINAL_TEST_REPORT.md) · [Deployment status](FINAL_DEPLOYMENT_STATUS.md) · [Remaining owner actions](REMAINING_OWNER_ACTIONS.md)
 
 Render deploy `dep-dcg1i7o473hc73ac6cig` serves the final application revision `e8a9f52`. The public console verified historical replay and audit CSV on desktop and phone. Its live network status still identifies the public-demo profile.
+
+## Public testnet funding check · 14 December 2026
+
+An isolated test wallet outside the repository passed local signature checks for the owner, validator and two miner keys. These are local credentials. This step did not register any participant on the public network.
+
+The SDK 11.3.11 public-key preview read a creation cost of 1,000,000,000 RAO and a zero balance at finalized testnet block 8,660,233. The contemporaneous fee estimate was 1,731,779 RAO. With a 500 RAO account reserve, the target balance was 1.001732279 test TAO. This estimate changes with chain conditions. The separate ownership lookup at finalized block 8,660,245 found no matching subnet. No registration or activation was submitted in these checks.
+
+The testnet preflight reports the shortfall in integer RAO. The subnet inspection wrapper now passes the NetUID positionally to the pinned CLI. All 49 Python tests passed with the grid dependency group. See the [testnet guide](docs/TESTNET_GUIDE.md) for free funding options and the public-only quote command.

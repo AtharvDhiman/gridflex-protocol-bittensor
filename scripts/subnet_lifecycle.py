@@ -30,7 +30,9 @@ def command(args):
         "none",
     ]
     if args.operation in WITH_NETUID:
-        argv += ["--netuid", str(validate_netuid(args.netuid))]
+        # In btcli 11.3.11 only `subnet show` takes a positional NetUID here.
+        netuid = str(validate_netuid(args.netuid))
+        argv += [netuid] if args.operation == "inspect" else ["--netuid", netuid]
     if args.operation in READ_ONLY:
         if args.apply:
             raise ValueError("This operation is already read-only")
