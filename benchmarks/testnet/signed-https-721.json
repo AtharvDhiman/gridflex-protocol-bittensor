@@ -1,0 +1,32 @@
+{
+  "mode": "public-testnet",
+  "network": "test",
+  "netuid": 721,
+  "block": 8660850,
+  "observed_at": 1797274381.8382976,
+  "sender": "5HQvmKP9eYSdGJWGbfdaXQVoWBmD9qc6dLnbdNYDVW2UzpHq",
+  "status": "signed-https-smoke",
+  "description": "Off-chain HTTPS connectivity check using registered keys and synthetic data. One operator, temporary Cloudflare tunnels, no weight submission.",
+  "challenge_id": "offchain-campus-37-28ec977f3d3b4df5a64b19ccda4cf6ac",
+  "challenge_digest": "5448dc4a1dedfe9c0b20835bd39d61e9d1bfb165ce104f00d4fadb4b9af1a3d2",
+  "miners": [
+    {
+      "uid": 1,
+      "strategy": "LinearDispatch",
+      "hotkey": "5FvRuRB7PmZZm4wpqf9PtY4Edvjzw523w6GR9pTScvkcyDiP",
+      "unsigned_status": 401,
+      "response_signature_verified": true,
+      "valid": true,
+      "verified_latency_ms": 915.1466479997907
+    },
+    {
+      "uid": 2,
+      "strategy": "PowerX",
+      "hotkey": "5ChtJrzvoGVZDYVfkL63rw6A7ggyMyM9wcoWcdgz4v3efzcy",
+      "unsigned_status": 401,
+      "response_signature_verified": true,
+      "valid": true,
+      "verified_latency_ms": 991.724155999691
+    }
+  ]
+}

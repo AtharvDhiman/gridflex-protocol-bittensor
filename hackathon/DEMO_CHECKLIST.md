@@ -7,7 +7,7 @@
 - [ ] Verify any public demo URL from a clean browser and separate network.
 - [ ] Obtain organizer eligibility confirmation.
 - [x] Capture the [finalized public testnet registration of NetUID 721](../benchmarks/testnet/registration-721.json).
-- [ ] Verify [public weight evidence](TESTNET_EVIDENCE.md) before showing any settlement as public testnet activity.
+- [x] Verify [public weight evidence](TESTNET_EVIDENCE.md) and label the one-operator historical replay.
 - [ ] Verify final walkthrough links and uploaded video access.
 
 The local screen recording is available at ../artifacts/gridflex-walkthrough.webm. It shows actual interaction and current network provenance.

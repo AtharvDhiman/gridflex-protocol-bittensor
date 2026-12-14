@@ -28,7 +28,8 @@ See [development status](DEVELOPMENT_STATUS.md) for baseline measurements and [e
 
 ## Still open
 
-- [ ] Demonstrate independently hosted signed miners and a permitted validator on NetUID 721. Verify public weight settlement against [testnet evidence](hackathon/TESTNET_EVIDENCE.md).
+- [x] Verify temporary signed HTTPS, UID 0 permit and [testnet settlement](hackathon/TESTNET_EVIDENCE.md) for both miners on NetUID 721.
+- [ ] Demonstrate independently operated miner and validator services over a sustained period.
 - [ ] Fund the owner's Onyx wallet through the faucet, deploy and obtain GPAS enablement, publish owner-approved source and submit the Gnome build. Mainnet depends on organizer sponsorship, an allowed chain target and authorization. A local Gno execution does not satisfy either public-chain criterion.
 - [ ] Broader scope remains for validator-wide consensus or collusion analysis, production telemetry and storage retention controls, active multi-host benchmarks, network-constrained scheduling, discrete EV power levels, and closed-loop forecasting.
 - [ ] The pandapower example exercises AC constraints on an example grid. It is an optional study, independent of the single-bus validator gate and the existing digital twin. Provider-specific connectors beyond Open-Meteo and the offline CityLearn loader remain pending.
@@ -39,7 +40,7 @@ See [development status](DEVELOPMENT_STATUS.md) for baseline measurements and [e
 | Bittensor judging criterion | Demonstrable evidence | Remaining gate |
 | --- | --- | --- |
 | Incentive design, 30% | Independent verified metrics, measurable weights, robustness replays and zero reward for invalid schedules | More independent validators, collusion analysis and public weight behavior |
-| Technical execution, 25% | Registered public testnet NetUID 721, signed localnet rounds, local finalized legacy evidence and public simulation UI | Reachable independent nodes and confirmed public weights |
+| Technical execution, 25% | Verified weight reveal on public testnet NetUID 721, signed localnet rounds, local finalized legacy evidence and public simulation UI | Sustained independent operation |
 | Market relevance, 15% | Campus scenarios, an illustrative ROI calculator and seven external demand/PV slices | Commercial pilot and operational data |
 | Suitability for Bittensor, 10% | Three independent strategy processes and portable verification of a useful commodity | Evidence of external contributors and sustained open competition |
 | Scalability and sustainability, 10% | Bounded fan-out, 100 simulated peers and separate API/worker profiles | WAN measurement and durable hosted operations |

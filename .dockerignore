@@ -14,3 +14,6 @@
 **/*.db-wal
 .env
 .env.*
+benchmarks/testnet/*
+!benchmarks/testnet/registration-721.json
+!benchmarks/testnet/round-721.json

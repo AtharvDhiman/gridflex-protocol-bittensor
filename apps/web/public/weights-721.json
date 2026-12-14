@@ -1,0 +1,78 @@
+{
+  "mode": "public-testnet",
+  "network": "test",
+  "netuid": 721,
+  "receipt_block": 8661150,
+  "finalized_block": 8661501,
+  "extrinsic_id": "8661150-0006",
+  "verified_at": 1797282219.2632535,
+  "verified": true,
+  "receipt_matches": true,
+  "receipt_block_hash": "0xe258554cb6ecf870bc332d0ae2e1ae01edb8ea084da2f9a345e8573091dc59e8",
+  "signer": "5HQvmKP9eYSdGJWGbfdaXQVoWBmD9qc6dLnbdNYDVW2UzpHq",
+  "extrinsic_hash": "0xbfb1337fcbf105d117ac080758eef53f8e5f6822a436c081e454824030500736",
+  "call": "commit_timelocked_mechanism_weights",
+  "validator_uid": 0,
+  "status": "verified-reveal",
+  "reveal_round": 34826155,
+  "commit_hash": "0x2edd27a2c71564d537553a0bc514595c08ce7c5a01a1c7a9331e9ac63013c58b",
+  "commit_epoch": 1,
+  "verification_block": 8661474,
+  "verification_block_hash": "0x1863c0cd4ca405f9abb67ff9898dc39a4994017de5b08e514106e88c4dc84776",
+  "reveal_epoch": 2,
+  "reveal_event_positions": {
+    "weights_set": 8,
+    "timelocked_weights_revealed": 9
+  },
+  "observed_normalized_weights": {
+    "1": 0.5010627561318735,
+    "2": 0.4989372438681265
+  },
+  "proposal_max_absolute_delta": 8.058002033406453e-07,
+  "endpoint": "wss://test.finney.opentensor.ai:443",
+  "commit_time_utc": "2026-12-14T19:52:48+00:00",
+  "reveal_time_utc": "2026-12-14T20:57:36.001000+00:00",
+  "round_block": 8661145,
+  "permit_verified_at": 8661142,
+  "signed_round": {
+    "challenge_id": "network-campus-721-806066d1850f421890362e63883bb3a4",
+    "validator": "5HQvmKP9eYSdGJWGbfdaXQVoWBmD9qc6dLnbdNYDVW2UzpHq",
+    "verified_signatures": 4,
+    "verified_dispatches": 2,
+    "recomputed_weights": {
+      "1": 0.5010635619320768,
+      "2": 0.49893643806792326
+    },
+    "latency_source": "operator-recorded"
+  },
+  "weight_fee_rao": 0,
+  "total_fees_rao": 2067100,
+  "owner_balance_after_commit_rao": 997932900,
+  "readback": {
+    "genesis_hash": "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105",
+    "anchors": {
+      "owner": {
+        "storage_path": "0x658faa385070e074c85bf6b568cf055536e3e82152c8758267395fe524fbbd16d102",
+        "value": "0x6095ac82a7b6e183a1a02bb1cce377a9e17124709d6bd56b9d8484426487913b"
+      },
+      "validator": {
+        "storage_path": "0x658faa385070e074c85bf6b568cf05559f99a2ce711f3a31b2fc05604c93f179d1020000",
+        "value": "0xec9986d4ab01320a5f1c92cc7ac5061afc3e62bf2112b514b2a8fd9a42e82903"
+      },
+      "miner1": {
+        "storage_path": "0x658faa385070e074c85bf6b568cf05559f99a2ce711f3a31b2fc05604c93f179d1020100",
+        "value": "0xaaa144f2159370afb94bb3d49a2cdf95e4ec028ab339d2a6912b769537a1f578"
+      },
+      "miner2": {
+        "storage_path": "0x658faa385070e074c85bf6b568cf05559f99a2ce711f3a31b2fc05604c93f179d1020200",
+        "value": "0x1c5b4364f826f75db2d3bb61d50cc292dbdf9ee685489dac0f95ca82eb27e636"
+      },
+      "weights": {
+        "storage_path": "0x658faa385070e074c85bf6b568cf0555a1e7036061f484bc3048a64b64e35ec4d1020000",
+        "value": "0x080100ffff0200e9fe"
+      }
+    }
+  },
+  "operator_count": 1,
+  "data_source": "Synthetic energy dispatch via temporary HTTPS endpoints"
+}

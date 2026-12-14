@@ -36,7 +36,45 @@ test("testnet registration stays separate from the demo snapshot on mobile",asyn
   const deployment=JSON.parse(readFileSync(resolve("../../benchmarks/testnet/deployment-721.json"),"utf8"));
   await expect(registration).toContainText("Registered miner UIDs");
   expect(await (await page.request.get("/deployment-721.json")).json()).toEqual(deployment);
+  const weights=JSON.parse(readFileSync(resolve("../../benchmarks/testnet/weights-721.json"),"utf8"));
+  expect(await (await page.request.get("/weights-721.json")).json()).toEqual(weights);
+  await expect(registration).toContainText(weights.extrinsic_id);
+  await expect(registration).toContainText("Verified weight reveal");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test("testnet check pins one finalized head and distinguishes changed records",async({page})=>{
+  const proof=JSON.parse(readFileSync(resolve("../../benchmarks/testnet/weights-721.json"),"utf8"));
+  const head="0x"+"a".repeat(64);
+  const anchors=Object.values(proof.readback.anchors) as {storage_path:string;value:string}[];
+  let changed=false;
+  let reads=0;
+  await page.routeWebSocket(/test\.finney\.opentensor\.ai/,ws=>ws.onMessage(message=>{
+    const {id,method,params}=JSON.parse(String(message));
+    let result;
+    if(method==="chain_getBlockHash"){
+      result=params[0]===0?proof.readback.genesis_hash:
+        params[0]===proof.receipt_block?proof.receipt_block_hash:proof.verification_block_hash;
+    }else if(method==="chain_getFinalizedHead")result=head;
+    else if(method==="chain_getHeader"){
+      expect(params[0]).toBe(head);
+      result={number:"0x"+proof.finalized_block.toString(16)};
+    }else{
+      expect(method).toBe("state_getStorageAt");
+      expect(params[1]).toBe(head);
+      reads++;
+      result=changed&&params[0]===proof.readback.anchors.weights.storage_path?null:anchors.find(a=>a.storage_path===params[0])?.value;
+    }
+    ws.send(JSON.stringify({id,jsonrpc:"2.0",result}));
+  }));
+  await page.goto("/console/network");
+  const check=page.getByRole("button",{name:"Check live testnet"});
+  await check.click();
+  await expect(page.locator(".live-readback")).toContainText("Weights match");
+  changed=true;
+  await check.click();
+  await expect(page.locator(".live-readback")).toContainText("Weight record differs");
+  expect(reads).toBe(10);
 });
 
 test("recorded round replay preserves provenance and exports the selected audit",async({page})=>{

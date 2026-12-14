@@ -3,14 +3,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Download, FileJson } from "lucide-react";
 import { useState } from "react";
-import { exportCsvCell, exportFile, intervalClock, labels, money, number, request, type RoundReplay as Replay } from "../lib/api";
+import { exportCsvCell, exportFile, intervalClock, labels, money, number, request, type RoundReplay as Replay, type SubnetRound } from "../lib/api";
 import { Plot } from "./visuals";
 
 function downloadCsv(round:Replay){
   const headings=["provenance","network","netuid","block","challenge","validator","audit_commitment","uid","hotkey","strategy",
     "signature_verified","feasible","reward","proposed_weight","weight_status","extrinsic_id","submission_block_hash",
     "interval","elapsed","demand_kw","solar_kw","wind_kw","import_price","grid_limit_kw",
-    "grid_import_kw","grid_export_kw","charge_kw","discharge_kw","stored_kwh","ev_kw","unserved_kw","violations"];
+    "grid_import_kw","grid_export_kw","charge_kw","discharge_kw","stored_kwh","ev_kw","unserved_kw","violations","archive_context"];
   const c=round.challenge;
   const rows=round.ranking.flatMap(result=>{
     const common=[round.provenance??"recorded",round.mode,round.netuid,round.block,round.challenge_id,round.validator,
@@ -21,15 +21,22 @@ function downloadCsv(round:Replay){
       const step=result.dispatch?.schedule[i];
       return [...common,i+1,intervalClock(i,c.interval_h),load,c.solar_kw[i],c.wind_kw?.[i],c.tariff[i],c.grid_kw[i],
         step?.grid_import,step?.grid_export,step?.charge,step?.discharge,result.report?.soc.at(i+1),
-        step?.ev,step?.shed,result.violations.join("; ")||result.error];
+        step?.ev,step?.shed,result.violations.join("; ")||result.error,round.archive_context];
     });
   });
   exportFile("gridflex-round-audit.csv",[headings.join(","),...rows.map(row=>row.map(exportCsvCell).join(","))].join("\r\n"),"text/csv");
 }
 
-export function RoundReplay({challengeId}:{challengeId:string}){
-  const query=useQuery({queryKey:["subnet-round",challengeId],
-    queryFn:({signal})=>request<Replay>(`/api/v1/network/rounds/${encodeURIComponent(challengeId)}`,{},signal)});
+export function RoundReplay({summary}:{summary:SubnetRound}){
+  const {mode,netuid,challenge_id:challengeId,commitment}=summary;
+  const query=useQuery({queryKey:["subnet-round",mode,netuid,challengeId,commitment],
+    queryFn:async({signal})=>{
+      const round=await request<Replay>(`/api/v1/network/rounds/${encodeURIComponent(challengeId)}`,{},signal);
+      if(round.mode!==mode||round.netuid!==netuid||round.challenge_id!==challengeId||round.commitment!==commitment){
+        throw new Error("Round no longer matches the selected network and challenge");
+      }
+      return round;
+    }});
   if(query.isPending)return <p className="muted" role="status">Loading round replay…</p>;
   if(query.isError)return <div className="form-actions"><p className="muted" role="status">Round replay is unavailable.</p>
     <button className="action" onClick={()=>void query.refetch()}>Retry replay</button></div>;
@@ -54,6 +61,7 @@ function ReplayBody({round}:{round:Replay}){
     proposal?.response_signature_verified===false?"Failed":"Unavailable";
   const power=(value:number|undefined)=>value===undefined?"—":`${number(value)} kW`;
   return <section className="round-replay">
+    {round.archive_context&&<p className="muted">Public testnet · NetUID {round.netuid} · Recorded round. {round.archive_context}</p>}
     <div className="card-head">
       <div><h3>Round replay</h3><p>{round.settings?.name??"Energy forecast"} · {c.load_kw.length} intervals, {c.interval_h} h each · Power in kW</p></div>
       <label>Miner proposal <select value={miner??""} disabled={!round.ranking.length} onChange={event=>setMiner(Number(event.target.value))}>

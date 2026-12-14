@@ -140,6 +140,7 @@ async def settle(
     *,
     expected_hotkeys=None,
     reserve=None,
+    max_fee_rao=None,
 ):
     import bittensor as bt
 
@@ -160,7 +161,10 @@ async def settle(
     version = await client.query(
         ("SubtensorModule", "WeightsVersionKey"), [netuid], block=state["block"]
     )
-    intent = bt.SetWeights(
+    # Pin the transaction kind so that a change in commit mode cannot expose
+    # a round intended for automatic reveal as a plaintext transaction.
+    intent_type = bt.CommitWeights if state["commit_reveal"] else bt.SetWeights
+    intent = intent_type(
         netuid, uids=list(weights), weights=list(weights.values()), version_key=int(version)
     )
     evidence = {
@@ -175,15 +179,27 @@ async def settle(
         "commit_reveal": state["commit_reveal"],
         "status": "planned",
     }
-    if not confirm or reserve:
-        plan = await client.plan(intent, wallet)
+    plan = await client.plan(intent, wallet)
     if not confirm:
         evidence["plan"] = str(plan)
         return evidence
+    if max_fee_rao is not None and (type(max_fee_rao) is not int or max_fee_rao < 0):
+        raise ValueError("Expected a nonnegative fee limit in RAO")
+    if (
+        not plan.ok
+        or plan.signer_address != hotkey
+        or plan.warnings
+        or plan.fee is None
+        or (max_fee_rao is not None and plan.fee.rao > max_fee_rao)
+        or (state["commit_reveal"] and not plan.extras.get("reveal_round"))
+    ):
+        return {**evidence, "status": "blocked-preflight"}
+    policy = bt.Policy(max_fee_tao=plan.fee, max_spend_tao=0, allowed_netuids=[netuid])
     if reserve and not reserve():
         return {**evidence, "status": "blocked-pending-reconciliation"}
-    result = await client.execute(intent, wallet, wait_for_finalization=True)
+    result = await client.execute(intent, wallet, policy=policy, wait_for_finalization=True, retries=0)
     evidence.update(
+        estimated_fee_rao=plan.fee.rao,
         success=result.success,
         message=result.message,
         block_hash=result.block_hash,

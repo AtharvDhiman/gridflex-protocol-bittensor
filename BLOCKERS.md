@@ -6,7 +6,7 @@ The public demo is deployed on [Render Free](https://gridflex-protocol.onrender.
 
 ## Official testnet
 
-Funding and registration are complete. GridFlex received 2 free test TAO and [registered NetUID 721](benchmarks/testnet/registration-721.json) at `8660749-0006` on 15 December 2026 IST. Personal spend was ₹0. Check [testnet evidence](hackathon/TESTNET_EVIDENCE.md) for the activation state, externally reachable signed miner services, validator permit and verified public weights. Keep signing keys and recovery material private.
+Funding and registration are complete. GridFlex received 2 free test TAO and [registered NetUID 721](benchmarks/testnet/registration-721.json) at `8660749-0006` on 15 December 2026 IST. Personal spend was ₹0. The [verified round](hackathon/TESTNET_EVIDENCE.md) used two temporary HTTPS origins and one operator. The subnet remains registered. Persistent hosting and independent participation are unverified. Keep signing keys and recovery material private.
 
 ## Competition eligibility
 
@@ -14,7 +14,7 @@ Ask the Federation/HackQuest organizers whether the missed proposal checkpoint p
 
 ## Validation environment
 
-The Docker CLI and daemon were absent. Native local and lightweight API setups were exercised. Docker image building and hosted data-plane validation remain pending. The landing shader ran in Chromium software-backed WebGL2 after the adaptive quality change. Canvas fallback, responsive layouts and the Three.js twin were also inspected. Hardware-backed performance outside this environment remains unmeasured.
+The Docker CLI and daemon were absent. Native local and lightweight API setups were exercised. GitHub Actions built and exercised the Docker preview. Hosted data-plane validation remains pending. The landing shader ran in Chromium software-backed WebGL2 after the adaptive quality change. Canvas fallback, responsive layouts and the Three.js twin were also inspected. Hardware-backed performance outside this environment remains unmeasured.
 
 ## Gnome Tavern
 

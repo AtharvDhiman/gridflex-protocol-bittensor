@@ -2,6 +2,7 @@
 
 import re
 import time
+from hashlib import blake2b
 from math import isfinite
 
 from gridflex.chain import require_network, validate_netuid
@@ -41,14 +42,16 @@ def receipt_checks(block, events, number, index, proof):
         or args.get("mecid", 0) != 0
     ):
         return None, "call-mismatch"
-    system = {
+    # The first transaction from a hotkey may also emit System.NewAccount.
+    outcomes = [
         event.get("event_id")
         for event in events
         if event.get("phase") == "ApplyExtrinsic"
         and event.get("extrinsic_idx") == index
         and event.get("module_id") == "System"
-    }
-    if system != {"ExtrinsicSuccess"}:
+        and event.get("event_id") in {"ExtrinsicSuccess", "ExtrinsicFailed"}
+    ]
+    if outcomes != ["ExtrinsicSuccess"]:
         return None, "execution-unverified"
     return {
         "extrinsic_hash": extrinsic.get("extrinsic_hash"),
@@ -68,10 +71,128 @@ def normalize(weights):
 
 
 def weight_delta(expected, observed):
+    if any(not isfinite(w) or w < 0 for w in observed.values()):
+        return None
     observed = {uid: weight for uid, weight in observed.items() if weight > 0}
-    if expected.keys() != observed.keys() or any(not isfinite(w) for w in observed.values()):
+    if expected.keys() != observed.keys():
         return None
     return max(abs(expected[uid] - observed[uid]) for uid in expected)
+
+
+def commit_hash(ciphertext):
+    if not isinstance(ciphertext, str) or not re.fullmatch(r"0x(?:[a-fA-F0-9]{2})+", ciphertext):
+        return None
+    return "0x" + blake2b(bytes.fromhex(ciphertext[2:]), digest_size=32).hexdigest()
+
+
+def reveal_events(events, netuid, uid, signer):
+    """The automatic reveal has no extrinsic and carries no ciphertext digest."""
+
+    def positions(name, attributes):
+        return [
+            i
+            for i, event in enumerate(events)
+            if event.get("module_id") == "SubtensorModule"
+            and event.get("event_id") == name
+            and tuple(event.get("attributes", ())) == attributes
+        ]
+
+    updates = positions("WeightsSet", (netuid, uid))
+    reveals = positions("TimelockedWeightsRevealed", (netuid, signer))
+    if len(updates) != 1 or reveals != [updates[0] + 1]:
+        return None
+    if any(
+        events[i].get("phase") != "Initialization" or events[i].get("extrinsic_idx") is not None
+        for i in updates + reveals
+    ):
+        return None
+    return {"weights_set": updates[0], "timelocked_weights_revealed": reveals[0]}
+
+
+async def verify_reveal(chain, report, receipt, index, events, expected):
+    # Subtensor v502 binds a commit to a digest in the indexed inclusion event.
+    # Link the hashless reveal via the last finalized state containing that exact
+    # queue entry. Never accept a matching row by itself, even if the queue is empty.
+    signer, uid = report["signer"], report["validator_uid"]
+    netuid, start, end = report["netuid"], report["receipt_block"], report["finalized_block"]
+    args = receipt["args"]
+    digest, drand = commit_hash(args.get("commit")), args.get("reveal_round")
+    report.update(status="commit-finalized-reveal-unverified", reveal_round=drand)
+    if not digest or type(drand) is not int or drand <= 0:
+        return report
+    commits = [
+        tuple(e.get("attributes", ()))
+        for e in events
+        if e.get("phase") == "ApplyExtrinsic"
+        and e.get("extrinsic_idx") == index
+        and e.get("module_id") == "SubtensorModule"
+        and e.get("event_id") == "TimelockedWeightsCommitted"
+    ]
+    if commits != [(signer, netuid, digest, drand)]:
+        return {**report, "status": "commit-event-mismatch"}
+    report.update(commit_hash=digest)
+
+    def matches(row):
+        return (
+            row.get("hotkey") == signer
+            and row.get("commit_block") == start
+            and row.get("reveal_round") == drand
+            and commit_hash(row.get("ciphertext")) == digest
+        )
+
+    async def queued(block):
+        return await chain.weights.timelocked_weight_commits(netuid, block=block)
+
+    original = await queued(start)
+    epochs = [epoch for epoch, rows in original.items() for row in rows if matches(row)]
+    if len(epochs) != 1:
+        return {**report, "status": "commit-queue-mismatch"}
+    epoch = epochs[0]
+    report.update(commit_epoch=epoch)
+
+    async def pending(block):
+        return any(matches(row) for row in (await queued(block)).get(epoch, []))
+
+    if end == start or await pending(end):
+        return {**report, "status": "commit-finalized-pending-reveal"}
+    # Epoch processing and Drand pulses can be deferred. The removal height is
+    # determined by historical membership, not a wall-clock or tempo estimate.
+    lo, hi = start, end
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if await pending(mid):
+            lo = mid
+        else:
+            hi = mid
+    candidates = [r for r in (await queued(lo)).get(epoch, []) if r.get("hotkey") == signer]
+    if len(candidates) != 1 or not matches(candidates[0]):
+        return {**report, "status": "ambiguous-reveal"}
+    reveal = await chain.block_info(hi)
+    if not reveal or reveal.number != hi or not HASH.fullmatch(reveal.hash):
+        return {**report, "status": "reveal-block-unavailable"}
+    report.update(verification_block=hi, verification_block_hash=reveal.hash)
+    current = await chain.query(("SubtensorModule", "SubnetEpochIndex"), [netuid], block=hi)
+    period = await chain.query(("SubtensorModule", "RevealPeriodEpochs"), [netuid], block=hi)
+    if epoch + period != current:
+        return {**report, "status": "reveal-epoch-mismatch"}
+    positions = reveal_events(await chain.query(("System", "Events"), block=hi), netuid, uid, signer)
+    if not positions:
+        return {**report, "status": "reveal-events-unverified"}
+    registered = await chain.query(("SubtensorModule", "Uids"), [netuid, signer], block=hi)
+    if registered != uid:
+        return {**report, "status": "reveal-identity-mismatch"}
+    observed = (await chain.weights.weights(netuid, block=hi)).get(uid, {})
+    delta = weight_delta(expected, observed)
+    verified = delta is not None and delta <= TOLERANCE
+    return {
+        **report,
+        "status": "verified-reveal" if verified else "weight-mismatch",
+        "verified": verified,
+        "reveal_epoch": current,
+        "reveal_event_positions": positions,
+        "observed_normalized_weights": observed,
+        "proposal_max_absolute_delta": delta,
+    }
 
 
 async def verify_weight_evidence(chain, submission):
@@ -128,12 +249,7 @@ async def verify_weight_evidence(chain, submission):
         return {**report, "status": "validator-identity-unverified"}
     report["validator_uid"] = validator.uid
     if submission["commit_reveal"]:
-        # Identical current weights can predate an encrypted commit. Keep receipt and reveal distinct.
-        return {
-            **report,
-            "status": "commit-finalized-reveal-unverified",
-            "reveal_round": receipt["args"].get("reveal_round"),
-        }
+        return await verify_reveal(chain, report, receipt, index, events, expected)
     args = receipt["args"]
     dests, weights = args.get("dests", []), args.get("weights", [])
     if len(dests) != len(weights) or len(set(dests)) != len(dests):

@@ -22,4 +22,4 @@ GridFlex registered [NetUID 721](../benchmarks/testnet/registration-721.json) on
 Test a read-only pilot with commercial buildings and solar-plus-storage operators. Measure value against incumbent and centralized dispatch. Evaluate metered API pricing and monthly subscriptions.
 
 ## 8. Milestones
-Confirm event eligibility, demonstrate signed competition and weight settlement on NetUID 721, and recruit independent validator operators.
+The first [public weight reveal](TESTNET_EVIDENCE.md) verified two signed schedules from a single operator. The next step is recruiting independent operators and testing sustained participation.

@@ -10,6 +10,7 @@ import httpx
 from gridflex.optimization import optimize
 from gridflex.scenarios import ScenarioSettings, make_challenge
 from gridflex.transport import PATH, miner_service, query
+from scripts.verify_signed_round import authenticate
 
 
 def dev_wallet(uri):
@@ -28,10 +29,20 @@ async def main():
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://miner"
     ) as client:
-        response, latency, error = await query(client, validator, "http://miner", recipient, challenge)
+        transcript = {}
+        response, latency, error = await query(
+            client, validator, "http://miner", recipient, challenge, transcript=transcript
+        )
         if response is None:
             raise RuntimeError(f"Signed round failed: {error}")
         print(f"Signed response identity verified and elapsed {latency:.1f} ms")
+        assert authenticate(transcript, address, recipient) == (challenge, response)
+        try:
+            authenticate({**transcript, "dispatch": transcript["dispatch"] + " "}, address, recipient)
+        except bt.http_auth.AuthError:
+            print("Historical signature replay matched. Modified bytes rejected.")
+        else:
+            raise AssertionError("Accepted a modified signed response")
         challenge = make_challenge(ScenarioSettings(), nonce="dedup").issued(int(time.time()))
         payload = challenge.model_dump_json().encode()
         headers = bt.http_auth.sign(

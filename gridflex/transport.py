@@ -140,7 +140,9 @@ def miner_service(wallet, name, permitted):
     return app
 
 
-async def query(client: httpx.AsyncClient, wallet, peer_url, peer_hotkey, challenge: Challenge):
+async def query(
+    client: httpx.AsyncClient, wallet, peer_url, peer_hotkey, challenge: Challenge, *, transcript=None
+):
     import bittensor as bt
 
     encoded = challenge.model_dump_json().encode()
@@ -178,6 +180,15 @@ async def query(client: httpx.AsyncClient, wallet, peer_url, peer_hotkey, challe
             raise ValueError("dispatch does not refer to this challenge")
         if time.time() >= challenge.expires_at:
             raise ValueError("expired dispatch")
+        if transcript is not None:
+            # Opt-in for synthetic, expiring demonstrations. Never collect cookies,
+            # connection metadata, or arbitrary headers from a remote miner.
+            transcript.update(
+                challenge=encoded.decode("utf-8"),
+                dispatch=body.decode("utf-8"),
+                request_auth=headers,
+                response_auth={key: response.headers[key] for key in headers},
+            )
         return dispatch, latency, None
     except (TimeoutError, httpx.HTTPError, bt.http_auth.AuthError, ValueError) as error:
         return None, (time.perf_counter() - started) * 1000, type(error).__name__

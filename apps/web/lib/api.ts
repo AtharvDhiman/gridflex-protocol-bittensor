@@ -28,7 +28,7 @@ export interface State {mode:string;network:string|null;status:string;netuid:num
 export interface SubnetRound {
   challenge_id:string;mode:"localnet"|"public-testnet";netuid:number;block:number;validator:string;
   observed_at:number;commitment:string;proposed_weights:Record<string,number>;
-  provenance?:"observed"|"recorded";
+  provenance?:"observed"|"recorded";archive_context?:string;
   submission:{status:string;extrinsic_id?:string;block_hash?:string;verification?:string;verification_block?:number}|null;
   ranking:{uid:number;hotkey:string;strategy:string|null;reward:number;verified:boolean;violations:string[];
     latency_ms:number|null;error:string|null;contributions:Record<string,number>|null;

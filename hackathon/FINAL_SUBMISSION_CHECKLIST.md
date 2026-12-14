@@ -8,7 +8,9 @@
 - [x] Received 2 free test TAO. Personal spend was ₹0.
 - [x] Registered [official testnet NetUID 721](../benchmarks/testnet/registration-721.json) on 15 December 2026 IST at extrinsic `8660749-0006`.
 - [x] Verified [activation, public profile, PoW and two free miner registrations](../benchmarks/testnet/deployment-721.json).
-- [ ] Demonstrate independent miner connectivity and attach [public weight evidence](TESTNET_EVIDENCE.md).
+- [x] Verify two miner signatures and the [public weight commitment and reveal](TESTNET_EVIDENCE.md) using temporary HTTPS.
+- [ ] Confirm continuing operations for judging and distinguish the single-operator demo from third-party participation.
+- [ ] Check the working prototype checkpoint in HackQuest before 21:29 IST on 22 December 2026.
 - [ ] Test final URLs, publish walkthrough and submit in HackQuest before 21:29 IST on January 12, 2027.
 
 Sources: [HackQuest event](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) · [Federation](https://federation.opentensor.ai/)

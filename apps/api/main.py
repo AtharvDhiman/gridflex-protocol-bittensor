@@ -24,7 +24,7 @@ from gridflex.economics import Assumptions, simulate
 from gridflex.forecasting import KINDS, metadata, predict
 from gridflex.ledger import RoundLedger, summarize_round
 from gridflex.protocol import Record, WEIGHTS
-from gridflex.publication import PublishedRound, authentic_publication
+from gridflex.publication import PublishedRound, RankedResponse, authentic_publication
 from gridflex.scenarios import Kind, ScenarioSettings
 from workers.jobs import process
 
@@ -38,6 +38,11 @@ CAP = 3 * 1024**2
 START = time.monotonic()
 API = "/api/v1"
 RECORDED_ROUND = "benchmarks/subnet-refresh/bittensor-local-round.json"
+RECORDED_TESTNET_ROUND = "benchmarks/testnet/round-721.json"
+TESTNET_ARCHIVE_CONTEXT = (
+    "One operator ran the validator and miners on a synthetic scenario. "
+    "The temporary HTTPS endpoints are now offline."
+)
 LOCAL_TOKEN = os.getenv("GRIDFLEX_LOCAL_TOKEN", "")
 WORKER_TOKEN = os.getenv("GRIDFLEX_WORKER_TOKEN", "")
 work = BoundedSemaphore(1)
@@ -265,8 +270,14 @@ def network_rounds(
         elif SUPA_URL and mode == "public-testnet":
             rows = store(request).round_page(mode, netuid, limit + 1, offset)
             provenance = "recorded"
-        elif recorded := recorded_round(state):
-            rows, mode, provenance = ([] if offset else [recorded]), "localnet", "recorded"
+        elif recordings := recorded_rounds(state):
+            # A mixed archive belongs to the demo. Each round keeps its own network scope.
+            return {
+                "status": "recorded",
+                "mode": recordings[0]["mode"] if len(recordings) == 1 else mode,
+                "rounds": recordings[offset : offset + limit],
+                "next_offset": offset + limit if len(recordings) > offset + limit else None,
+            }
         else:
             return {"status": state["status"], "mode": mode, "rounds": [], "next_offset": None}
         records = [summarize_round(row, provenance) for row in rows[:limit]]
@@ -288,12 +299,59 @@ def scoped_ledger(state):
     return None
 
 
-def recorded_round(state):
-    if state["mode"] == "public-demo" and state["status"] == "unconfigured":
-        record = artifact(RECORDED_ROUND, {})
-        if record and record["mode"] == "localnet" and record["status"] == "evaluated":
-            return record
-    return None
+class ArchivedSubmission(Record):
+    status: str = Field(max_length=100)
+    verification: str | None = Field(default=None, max_length=100)
+    verification_block: int | None = Field(default=None, ge=1)
+    extrinsic_id: str | None = Field(default=None, max_length=100)
+    block_hash: str | None = Field(default=None, max_length=100)
+
+
+def recorded_rounds(state, *, detail=False):
+    if state["mode"] != "public-demo" or state["status"] != "unconfigured":
+        return []
+    records = []
+    local = artifact(RECORDED_ROUND, {})
+    if local and local["mode"] == "localnet" and local["status"] == "evaluated":
+        records.append(summarize_round(local, "recorded", detail=detail))
+    if not RENDER_PREVIEW:
+        return records
+    try:
+        report = artifact(RECORDED_TESTNET_ROUND, None)
+        if report is None:
+            return records
+        if (
+            report["mode"] != "public-testnet"
+            or report["network"] != "test"
+            or report["netuid"] != 721
+            or report["status"] != "evaluated"
+        ):
+            raise ValueError("Unexpected testnet recording scope")
+        # Use the same bounded, signed-challenge schema as an authenticated publication.
+        fields = {key: report[key] for key in PublishedRound.model_fields if key in report}
+        fields["ranking"] = [
+            {key: row[key] for key in RankedResponse.model_fields if key in row}
+            for row in report["ranking"]
+        ]
+        record = PublishedRound.model_validate(fields).model_dump(mode="json", exclude_none=True)
+        if any(r["challenge_id"] == record["challenge"]["challenge_id"] for r in records):
+            raise ValueError("Ambiguous archived challenge")
+        if (submission := report.get("submission")) is not None:
+            for key in ("network", "mode", "netuid", "hotkey", "proposed_weights"):
+                if key in submission and submission[key] != report[key]:
+                    raise ValueError("Submission scope does not match its recording")
+            receipt = {
+                key: submission[key] for key in ArchivedSubmission.model_fields if key in submission
+            }
+            record["submission"] = ArchivedSubmission.model_validate(receipt).model_dump(
+                exclude_none=True
+            )
+        public = summarize_round(record, "recorded", detail=detail)
+        public["archive_context"] = TESTNET_ARCHIVE_CONTEXT
+        records.append(public)
+    except (OSError, ValueError, KeyError, TypeError):
+        log.warning("Optional public testnet recording unavailable or invalid")
+    return sorted(records, key=lambda item: item["observed_at"], reverse=True)
 
 
 @app.get(API + "/network/rounds/{challenge_id}")
@@ -307,9 +365,10 @@ def network_round_detail(request: Request, challenge_id: str = Path(pattern=r"^[
         elif SUPA_URL and state["mode"] == "public-testnet":
             if row := store(request).round_detail(state["mode"], state["netuid"], challenge_id):
                 return summarize_round(row, "recorded", detail=True)
-        elif recorded := recorded_round(state):
-            if recorded["challenge"]["challenge_id"] == challenge_id:
-                return summarize_round(recorded, "recorded", detail=True)
+        else:
+            for recorded in recorded_rounds(state, detail=True):
+                if recorded["challenge_id"] == challenge_id:
+                    return recorded
     except (sqlite3.Error, OSError, ValueError, TypeError, KeyError):
         log.warning("Configured validator round could not be read")
         raise HTTPException(503, "Validator history is temporarily unavailable") from None

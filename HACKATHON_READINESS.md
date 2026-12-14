@@ -5,7 +5,7 @@ GridFlex has a public repository, a working simulation preview and **verified Bi
 | Criterion | Evidence and demo | Remaining verification |
 | --- | --- | --- |
 | Incentive mechanism, 30% | Show feasibility gating, reward sensitivity, replay and the [incentive experiments](docs/ANTI_GAMING_ANALYSIS.md). | Observe independently operated validators on public testnet and measure resistance to attribution abuse. |
-| Technical execution, 25% | Show registration of NetUID 721, run Scenario Studio, replay signed localnet results and export an audit. See the [test report](FINAL_TEST_REPORT.md). | Demonstrate independent public miner reachability and finalized public weights. |
+| Technical execution, 25% | Show registration of NetUID 721, run Scenario Studio, replay signed localnet results and export an audit. See the [test report](FINAL_TEST_REPORT.md). | [Confirmed public weight reveal](benchmarks/testnet/weights-721.json). Demonstrate sustained operation under separate operators. |
 | Market relevance, 15% | Show commercial load templates, CityLearn comparison and the illustrative ROI calculator. | Confirm value through a consented pilot with meter data. |
 | Suitability for Bittensor, 10% | Show hotkey-signed competition and independently recalculated optimization quality. | Measure sustained participation outside the local operator. |
 | Scale and sustainability, 10% | Show the signed scale and soak evidence, separate worker and API, and [economic estimates](docs/ECONOMIC_MODEL.md). | Measure WAN and hosted workloads and validate participation cost. |

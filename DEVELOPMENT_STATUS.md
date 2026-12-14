@@ -1,6 +1,6 @@
 # Development status
 
-Updated 2026-12-13. GridFlex is a working local prototype with a warm gold Energy Fibres landing, application console, scenario studio, five miner strategies, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, a tested PostgreSQL migration, ONNX model registry and interactive digital twin.
+Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
 ## Verified evidence
 
@@ -14,7 +14,7 @@ Updated 2026-12-13. GridFlex is a working local prototype with a warm gold Energ
 
 ## External requirements
 
-Confirm the GitHub publication destination and public preview if desired. Obtain owner-controlled free test TAO, authorize registration, and verify public miner reachability and weights. Ask organizers whether the missed proposal checkpoint affects eligibility. The project remains short of Track 1 submission readiness until public testnet evidence exists.
+Check [current public testnet evidence](hackathon/TESTNET_EVIDENCE.md) and [remaining owner actions](REMAINING_OWNER_ACTIONS.md). Organizer confirmation of eligibility after the proposal checkpoint remains open.
 
 ## Next action
 
@@ -84,4 +84,18 @@ GridFlex registered on the official Bittensor testnet in block 8,660,749. The ea
 
 After owner approval, the subnet enabled proof-of-work admission and registered two locally operated miner keys as UIDs 1 and 2. Both registrations cost zero. The owner used 1 test TAO for creation and 0.002067100 test TAO for fees. The balance at block 8,660,800 was 0.997932900 test TAO. Personal spending was ₹0.
 
-The [deployment record](benchmarks/testnet/deployment-721.json) links all eight finalized transactions. The console separates these recorded facts from the live snapshot and simulation. At finalized block 8,660,804 UID 0 had no validator permit. Public miner reachability and weight submission remain unverified. The temporary localnet test nodes were stopped after the local runs. Their ledger and original receipts are preserved.
+The [deployment record](benchmarks/testnet/deployment-721.json) links all eight finalized transactions. The console separates these recorded facts from the live snapshot and simulation. At finalized block 8,660,804 UID 0 had no validator permit. The temporary localnet test nodes were stopped after the local runs. Their ledger and original receipts are preserved.
+
+## Public HTTPS and historical verification · 15 December 2026 IST
+
+Render Free deployment `dep-dcg3iudbedkc73b7sj7g` ran commit `c83acbb`. [All four CI jobs](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49364214129), 11 Playwright tests, eight hosted checks and two live viewport checks passed. Registration and deployment downloads matched the generated reports.
+
+The [off-chain connectivity check](benchmarks/testnet/signed-https-721.json) used the registered hotkeys at testnet block 8,660,850. The two temporary HTTPS origins rejected unsigned requests and returned valid, signed synthetic schedules. Both processes and tunnels stopped. This was one operator running two solvers. The public preview can replay recorded testnet and localnet rounds separately.
+
+The new historical verifier binds a timelocked commit to its ciphertext digest, pending queue entry, automatic reveal events and normalized row at the removal block. Signer, fee and proposal checks precede settlement. The signed-round audit checks original request and response bytes at the archived challenge time. Archived latency remains an operator measurement. The 78 Python tests passed, including mismatch and pending-reveal cases.
+
+## First public weight reveal · 15 December 2026 IST
+
+The chain granted UID 0 a permit. The validator checked both registered miners at block 8,661,145. All four signatures and both dispatch scores replayed successfully. Both temporary HTTPS tunnels closed after the signed round. The approved single commit `8661150-0006` cost 0 RAO. The first read encountered a separate System.NewAccount event. The verifier now requires exactly one successful execution outcome while allowing unrelated system events.
+
+The [independent historical check](benchmarks/testnet/weights-721.json) confirmed automatic reveal at block 8,661,474. The maximum absolute weight difference was below 0.000001. The test suite passed 82 Python tests. The console now includes separate local and public round replays, the historical reveal and an optional direct check against a finalized testnet block. No continuing miner service or additional settlement was authorized.

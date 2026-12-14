@@ -140,13 +140,22 @@ def test_individual_physics_check(tmp_path, monkeypatch):
         assert history["jobs"][0]["id"] == response.json()["id"]
 
 
-def test_public_demo_round_remains_historical(tmp_path, monkeypatch):
+@pytest.fixture
+def preview_archive(tmp_path, monkeypatch):
     import apps.api.main as api_main
 
     monkeypatch.delenv("GRIDFLEX_CHAIN_SNAPSHOT", raising=False)
+    monkeypatch.delenv("GRIDFLEX_ROUND_LEDGER", raising=False)
     monkeypatch.setenv("GRIDFLEX_DB", str(tmp_path / "preview.db"))
+    monkeypatch.setattr(api_main, "SUPA_URL", "")
     monkeypatch.setattr(api_main, "RENDER_PREVIEW", True)
     monkeypatch.setattr(api_main, "INLINE", False)
+    testnet = tmp_path / "testnet.json"
+    monkeypatch.setattr(api_main, "RECORDED_TESTNET_ROUND", testnet)
+    return testnet
+
+
+def test_public_demo_round_remains_historical(preview_archive):
     with TestClient(app) as api:
         assert api.get("/api/v1/network/status").json()["mode"] == "public-demo"
         [round_record] = api.get("/api/v1/network/rounds").json()["rounds"]
@@ -155,6 +164,110 @@ def test_public_demo_round_remains_historical(tmp_path, monkeypatch):
         assert detail["ranking"][0]["dispatch"]["schedule"]
         assert "history" not in detail
         assert api.get("/api/v1/adversarial-tests/history").status_code == 401
+
+
+def test_render_replays_the_verified_testnet_record(preview_archive):
+    directory = Path(__file__).resolve().parents[1] / "benchmarks" / "testnet"
+    preview_archive.write_bytes((directory / "round-721.json").read_bytes())
+    proof = json.loads((directory / "weights-721.json").read_text(encoding="utf-8"))
+    with TestClient(app) as api:
+        public, local = api.get("/api/v1/network/rounds").json()["rounds"]
+        assert public["mode"] == "public-testnet" and local["mode"] == "localnet"
+        assert public["provenance"] == "recorded"
+        assert public["submission"]["extrinsic_id"] == proof["extrinsic_id"]
+        assert public["submission"]["verification"] == proof["status"] == "verified-reveal"
+        assert public["submission"]["verification_block"] == proof["verification_block"]
+        assert public["challenge_id"] == proof["signed_round"]["challenge_id"]
+        detail = api.get(f"/api/v1/network/rounds/{public['challenge_id']}").json()
+        assert len(detail["ranking"]) == 2
+        for row in detail["ranking"]:
+            assert row["verified"] and row["response_signature_verified"]
+            assert len(row["dispatch"]["schedule"]) == 24
+
+
+@pytest.fixture
+def mixed_archive(tmp_path, monkeypatch, preview_archive):
+    import apps.api.main as api_main
+
+    # Keep the issued challenge intact for schema checks. All fixture changes stay in tmp_path.
+    data = json.loads(Path(api_main.RECORDED_ROUND).read_text(encoding="utf-8"))
+    local = tmp_path / "local.json"
+    local.write_text(
+        json.dumps({**data, "challenge": {**data["challenge"], "challenge_id": "fixture-local"}}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(api_main, "RECORDED_ROUND", local)
+    testnet = {
+        **data,
+        "mode": "public-testnet",
+        "network": "test",
+        "netuid": 721,
+        "observed_at": data["observed_at"] + 100,
+        "ranking": [{**row, "response_signature_verified": True} for row in data["ranking"]],
+        "submission": {"status": "submitted", "extrinsic_id": "fixture", "internal": "private"},
+    }
+    preview_archive.write_text(json.dumps(testnet), encoding="utf-8")
+    return testnet
+
+
+def test_render_preview_distinguishes_archived_rounds(mixed_archive):
+    with TestClient(app) as api:
+        result = api.get("/api/v1/network/rounds").json()
+        assert (result["status"], result["mode"]) == ("recorded", "public-demo")
+        testnet, local = result["rounds"]
+        assert (testnet["mode"], testnet["netuid"]) == ("public-testnet", 721)
+        assert testnet["provenance"] == local["provenance"] == "recorded"
+        assert local["mode"] == "localnet" and "archive_context" not in local
+        assert testnet["submission"] == {"status": "submitted", "extrinsic_id": "fixture"}
+        assert "synthetic" in testnet["archive_context"]
+        assert "offline" in testnet["archive_context"]
+        assert "dispatch" not in testnet["ranking"][0]
+        page = api.get("/api/v1/network/rounds?limit=1").json()
+        assert page["rounds"] == [testnet] and page["next_offset"] == 1
+        page = api.get("/api/v1/network/rounds?limit=1&offset=1").json()
+        assert page["rounds"] == [local] and page["next_offset"] is None
+        challenge_id = mixed_archive["challenge"]["challenge_id"]
+        detail = api.get(f"/api/v1/network/rounds/{challenge_id}").json()
+        assert detail["archive_context"] == testnet["archive_context"]
+        assert detail["ranking"][0]["dispatch"]["schedule"]
+        assert detail["ranking"][0]["response_signature_verified"] is True
+        assert detail["submission"] == testnet["submission"]
+        assert {"history", "revealed_seed", "score_hotkeys"}.isdisjoint(detail)
+        assert api.get("/api/v1/network/rounds/fixture-local").json()["mode"] == "localnet"
+
+
+def test_optional_archive_rejects_invalid_evidence(preview_archive, mixed_archive):
+    with TestClient(app) as api:
+        for change in (
+            {"network": "local"},
+            {"netuid": 722},
+            {"status": "planned"},
+            {"submission": {"status": "submitted", "netuid": 1}},
+            {"submission": {"status": "submitted", "proposed_weights": {"65535": 1}}},
+            {"submission": {"status": "submitted", "verification": {}}},
+            {"ranking": [{**mixed_archive["ranking"][0], "response_signature_verified": False}]},
+        ):
+            preview_archive.write_text(json.dumps({**mixed_archive, **change}), encoding="utf-8")
+            [local] = api.get("/api/v1/network/rounds").json()["rounds"]
+            assert local["mode"] == "localnet"
+            challenge_id = mixed_archive["challenge"]["challenge_id"]
+            assert api.get(f"/api/v1/network/rounds/{challenge_id}").status_code == 404
+        preview_archive.write_text("{", encoding="utf-8")
+        assert api.get("/api/v1/network/rounds/fixture-local").status_code == 200
+
+
+def test_configured_snapshot_excludes_archive(mixed_archive, tmp_path, monkeypatch):
+    snapshot = tmp_path / "snapshot.json"
+    state = {"mode": "public-testnet", "netuid": 721, "snapshot_at": time.time()}
+    snapshot.write_text(json.dumps(state), encoding="utf-8")
+    monkeypatch.setenv("GRIDFLEX_CHAIN_SNAPSHOT", str(snapshot))
+    with TestClient(app) as api:
+        result = api.get("/api/v1/network/rounds").json()
+        assert result["status"] == "observed"
+        assert result["rounds"] == []
+        challenge_id = mixed_archive["challenge"]["challenge_id"]
+        assert api.get(f"/api/v1/network/rounds/{challenge_id}").status_code == 404
+        assert api.get("/api/v1/network/rounds/fixture-local").status_code == 404
 
 
 def test_publication_route_checks_configured_publisher(tmp_path, monkeypatch):

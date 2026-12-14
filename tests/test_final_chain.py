@@ -1,9 +1,12 @@
 import asyncio
+import hashlib
+import sys
 from types import SimpleNamespace
 
 import pytest
 
 from gridflex.ledger import RoundLedger
+from gridflex.chain import settle
 from gridflex.weight_evidence import verify_weight_evidence
 from scripts.subnet_lifecycle import command
 
@@ -104,6 +107,20 @@ def test_finality_and_historical_divergence():
     assert report["receipt_matches"] and not report["verified"]
 
 
+@pytest.mark.parametrize(
+    "event,valid", [("NewAccount", True), ("ExtrinsicFailed", False), ("ExtrinsicSuccess", False)]
+)
+def test_execution_event_is_unique_even_for_first_hotkey_use(event, valid):
+    proof, chain = fixture()
+    success = asyncio.run(chain.query())[0]
+
+    async def events(*args, **kw):
+        return [{**success, "event_id": event}, success]
+
+    chain.query = events
+    assert asyncio.run(verify_weight_evidence(chain, proof))["verified"] is valid
+
+
 def test_lifecycle_dry_run_and_confirmation():
     args = SimpleNamespace(
         operation="activate",
@@ -143,3 +160,159 @@ def test_pending_submit_prevents_duplicate_after_restart(tmp_path):
     assert not restarted.reserve_submission(next_round)
     restarted.update_submission("one", {"status": "submitted"})
     assert restarted.reserve_submission(next_round)
+
+
+@pytest.mark.parametrize(
+    ("case", "status"),
+    [
+        ("exact", "verified-reveal"),
+        ("quantized", "verified-reveal"),
+        ("pending", "commit-finalized-pending-reveal"),
+        ("wrong-digest", "commit-event-mismatch"),
+        ("different-ciphertext", "commit-queue-mismatch"),
+        ("two-candidates", "ambiguous-reveal"),
+        ("missing-event", "reveal-events-unverified"),
+        ("later-write", "reveal-events-unverified"),
+        ("different-signer", "reveal-events-unverified"),
+        ("wrong-epoch", "reveal-epoch-mismatch"),
+        ("reassigned", "reveal-identity-mismatch"),
+        ("wrong-values", "weight-mismatch"),
+    ],
+)
+def test_timelock_reveal_proof(case, status):
+    proof, chain = fixture("commit_timelocked_mechanism_weights")
+    block = asyncio.run(chain.block_info(100))
+    block.extrinsics[1]["call"]["call_args"].append({"name": "commit", "value": "0x01"})
+    success = asyncio.run(chain.query())[0]
+    digest = "0x" + hashlib.blake2b(b"\x01", digest_size=32).hexdigest()
+    committed = {
+        **success,
+        "module_id": "SubtensorModule",
+        "event_id": "TimelockedWeightsCommitted",
+        "attributes": ("validator", 2, BLOCK_HASH if case == "wrong-digest" else digest, 7),
+    }
+    update = {
+        "module_id": "SubtensorModule",
+        "event_id": "WeightsSet",
+        "attributes": (2, 0),
+        "phase": "Initialization",
+        "extrinsic_idx": None,
+    }
+    reveal = {
+        **update,
+        "event_id": "TimelockedWeightsRevealed",
+        "attributes": (2, "other" if case == "different-signer" else "validator"),
+    }
+    entry = {
+        "hotkey": "validator",
+        "commit_block": 100,
+        "reveal_round": 7,
+        "ciphertext": "0x02" if case == "different-ciphertext" else "0x01",
+    }
+
+    async def block_info(height):
+        assert height in (100, 104)
+        return block if height == 100 else SimpleNamespace(number=height, hash="0x" + "c" * 64)
+
+    async def query(key, args=None, *, block):
+        if block == 100:
+            return [success, committed]
+        assert block == 104
+        if key == ("System", "Events"):
+            if case == "missing-event":
+                return [update]
+            if case == "later-write":
+                return [update, reveal, {**update, "phase": "ApplyExtrinsic"}]
+            return [update, reveal]
+        return {
+            "SubnetEpochIndex": 101 if case == "wrong-epoch" else 12,
+            "RevealPeriodEpochs": 1,
+            "Uids": 1 if case == "reassigned" else 0,
+        }[key[1]]
+
+    async def queue(netuid, *, block):
+        assert netuid == 2 and 100 <= block <= 105
+        if block >= 104 and case != "pending":
+            return {}
+        extra = [{**entry, "commit_block": 102}] if case == "two-candidates" and block >= 102 else []
+        return {11: [entry, {**entry, "hotkey": "other"}, *extra]}
+
+    async def weights(netuid, *, block):
+        assert block == 104
+        w = {"wrong-values": 0.39, "quantized": 0.400008}.get(case, 0.4)
+        return {0: {1: w, 2: 1 - w}}
+
+    chain.block_info, chain.query = block_info, query
+    chain.weights = SimpleNamespace(timelocked_weight_commits=queue, weights=weights)
+    report = asyncio.run(verify_weight_evidence(chain, proof))
+    assert report["status"] == status
+    assert report["verified"] == (status == "verified-reveal")
+    if report["verified"]:
+        assert report["verification_block"] == 104 and report["receipt_block"] == 100
+
+
+@pytest.mark.parametrize("scenario", ["ok", "warning", "fee", "bad-signer", "no-estimate", "duplicate"])
+def test_weight_policy_and_no_automatic_retry(monkeypatch, scenario):
+    client = SimpleNamespace(network="test")
+    wallet = SimpleNamespace(hotkey=SimpleNamespace(ss58_address="validator"))
+    sdk = SimpleNamespace(CommitWeights=lambda netuid, **kw: kw, Policy=SimpleNamespace)
+    monkeypatch.setitem(sys.modules, "bittensor", sdk)
+    calls = []
+
+    async def snapshot(*args):
+        return dict(
+            block=90,
+            commit_reveal=True,
+            network="test",
+            weights=[],
+            participants=[
+                dict(uid=0, hotkey="validator", permit=True),
+                dict(uid=1, hotkey="miner", permit=False),
+            ],
+        )
+
+    async def query(*args, **kwargs):
+        return 0
+
+    async def plan(intent, wallet):
+        return SimpleNamespace(
+            ok=True,
+            signer_address="other" if scenario == "bad-signer" else "validator",
+            warnings=["clip"] if scenario == "warning" else [],
+            fee=None if scenario == "no-estimate" else SimpleNamespace(rao=int(scenario == "fee")),
+            extras={"reveal_round": 90},
+        )
+
+    def reserve():
+        calls.append("reserve")
+        return scenario != "duplicate"
+
+    async def execute(intent, wallet, *, retries, wait_for_finalization, policy):
+        calls.append("execute")
+        assert retries == 0 and wait_for_finalization and policy.allowed_netuids == [2]
+        assert policy.max_spend_tao == 0 and policy.max_fee_tao.rao == 0
+        return SimpleNamespace(
+            success=True, message="ok", block_hash=BLOCK_HASH, extrinsic_id="100-0001", data={}
+        )
+
+    client.query, client.plan, client.execute = query, plan, execute
+    monkeypatch.setattr("gridflex.chain.snapshot", snapshot)
+    result = asyncio.run(
+        settle(
+            client,
+            "public-testnet",
+            2,
+            wallet,
+            {1: 1},
+            True,
+            expected_hotkeys={1: "miner"},
+            reserve=reserve,
+            max_fee_rao=0,
+        )
+    )
+    if scenario == "ok":
+        assert result["verification"] == "pending-reveal" and calls == ["reserve", "execute"]
+    elif scenario == "duplicate":
+        assert result["status"] == "blocked-pending-reconciliation" and calls == ["reserve"]
+    else:
+        assert result["status"] == "blocked-preflight" and calls == []

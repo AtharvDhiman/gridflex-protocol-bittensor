@@ -6,14 +6,19 @@ See the [final engineering report](FINAL_DEVELOPMENT_REPORT.md), [implementation
 
 GridFlex compares competing energy dispatch strategies. A validator independently verifies constraint compliance and recomputes cost, emissions, peak import, battery wear and operating resilience. The application is a decision-support sandbox for modeled buildings and microgrids.
 
+**HackQuest Track 1 scope.** The repository history starts on 13 December 2026 with the dispatch prototype and a console adapted from the supplied Energy Fibres design brief. The December subnet work added signed competition, validator checks, replay and the public deployment described below. The separate Gno.land audit experiment is outside the Bittensor entry. See the [change log](CHANGELOG.md) and [third-party notices](docs/THIRD_PARTY.md).
+
 ## Public testnet and demo
 
 GridFlex registered and activated **NetUID 721** on the official Bittensor testnet on 15 December 2026 IST. The [finalized registration receipt](benchmarks/testnet/registration-721.json) records `SubtensorModule.NetworkAdded` at extrinsic `8660749-0006`. The [deployment record](benchmarks/testnet/deployment-721.json) verifies activation, the public profile and two free miner registrations through proof of work. The project received 2 free test TAO and spent ₹0 of personal funds.
 
-Use the [testnet evidence](hackathon/TESTNET_EVIDENCE.md) to check registration, miner connectivity and weight settlement separately. The [Render demo](https://gridflex-protocol.onrender.com/) runs simulations and offers historical localnet replay. For a read-only check of the public subnet with the pinned CLI, run this in the Linux or WSL subnet environment.
+Validator UID 0 submitted **one finalized weight commitment** at `8661150-0006`. The [automatic reveal](benchmarks/testnet/weights-721.json) at block 8,661,474 assigned 50.11% to UID 1 and 49.89% to UID 2. Both miners ran under one operator over temporary HTTPS tunnels, now closed. The data was synthetic.
+
+Open the [Render network explorer](https://gridflex-protocol.onrender.com/console/network/#registration) to compare the latest finalized testnet state with the receipt, replay either archived network and export the schedules. The scenario studio runs simulations. Follow the [testnet evidence guide](hackathon/TESTNET_EVIDENCE.md) or run these read-only checks in the Linux or WSL subnet environment.
 
 ```sh
 btcli subnet show 721 --network test --fallback-endpoints none --json
+python -m scripts.verify_round_721
 ```
 
 ## Run locally

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 · First testnet weight reveal
+
+- Verified one commitment and its automatic reveal for validator UID 0 on NetUID 721.
+- Added signature replay, fee and duplicate guards, historical queue and event checks, a mobile-friendly live readback and testnet round exports.
+
 ## 0.1.0
 
 Initial GridFlex protocol, five online strategy candidates, dispatch verification, benchmark and experiment tooling, FastAPI gateway, local queue, PostgreSQL schema, Energy Fibres experience, application console and Bittensor v11 adapter.

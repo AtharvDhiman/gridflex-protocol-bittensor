@@ -8,7 +8,7 @@
 | 01:02–01:19 | Attack Lab. Run checks and open energy imbalance and fake savings. Explain independent recomputation. |
 | 01:19–01:44 | Command Center and 3D twin. Compare grid import with baseline. Scrub through solar production, charging, and EV departure. |
 | 01:44–02:02 | Incentive Explorer. Adjust carbon weight and show a revealed challenge seed. Explain the robust tail metric. |
-| 02:02–02:23 | Show the [testnet receipt](../benchmarks/testnet/registration-721.json). “GridFlex registered NetUID 721 on Bittensor’s public testnet. The registration event is in block 8,660,749.” Label replayed localnet weights separately. |
+| 02:02–02:23 | Select **Check live testnet** and show the [weight receipt](../benchmarks/testnet/weights-721.json). “One validator checked two signed schedules on NetUID 721. The chain revealed their weights at block 8,661,474. One operator ran these miners.” |
 | 02:23–02:43 | Forecast and benchmark labs. Run a browser inference batch and display the measured benchmark and baselines. |
 | 02:43–03:00 | Close on the commercial read-only pilot and what a customer would measure. |
 

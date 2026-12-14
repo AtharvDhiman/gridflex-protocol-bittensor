@@ -36,6 +36,7 @@ async def round_scores(
     concurrency=8,
     scoring=None,
     campus_ac=False,
+    transcripts=None,
 ):
     state = state if state is not None else await snapshot(client, mode, netuid)
     validator = next(
@@ -108,11 +109,16 @@ async def round_scores(
             async with semaphore:
                 if time.monotonic() + challenge.budget_ms / 1000 >= stop_at:
                     return {"uid": uid, "hotkey": hotkey, "reward": 0, "error": "round-capacity"}
-                dispatch, delay, error = await query(http, wallet, address, hotkey, challenge)
+                record = {} if transcripts is not None else None
+                dispatch, delay, error = await query(
+                    http, wallet, address, hotkey, challenge, transcript=record
+                )
             if dispatch is None:
                 book.add(uid, state["block"], 0)
                 return {"uid": uid, "hotkey": hotkey, "reward": 0, "error": error, "latency_ms": delay}
             digest = fingerprint(dispatch)
+            if transcripts is not None:
+                transcripts[str(uid)] = record
             return {
                 "uid": uid,
                 "hotkey": hotkey,
@@ -235,7 +241,7 @@ async def main_async(args):
                                 expected_hotkeys=report["score_hotkeys"],
                                 reserve=lambda: ledger.reserve_submission(report),
                             )
-                            if report["submission"]["status"] != "blocked-pending-reconciliation":
+                            if report["submission"]["status"] in {"submitted", "failed"}:
                                 ledger.update_submission(
                                     report["challenge"]["challenge_id"], report["submission"]
                                 )

@@ -20,6 +20,7 @@ COPY workers workers
 COPY models/registry.json models/registry.json
 COPY apps/web/public/benchmarks.json apps/web/public/benchmarks.json
 COPY benchmarks/subnet-refresh/bittensor-local-round.json benchmarks/subnet-refresh/bittensor-local-round.json
+COPY benchmarks/testnet/ benchmarks/testnet/
 COPY --from=frontend /web/out ./site
 USER gridflex
 EXPOSE 10000

@@ -194,6 +194,23 @@
 .deployment-details span { font-size: 12px; color: var(--muted); }
 .deployment-details strong { font-size: 14px; color: var(--light); font-weight: 540; }
 .registration-hash { flex: 1 1 100%; min-width: 0; gap: 8px; }
+.weight-proof {
+  flex: 1 1 100%; min-width: 0; display: grid; align-items: center; gap: 16px 26px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(215px, .75fr) auto;
+  border-top: 1px solid var(--line); padding-top: 18px;
+}
+.weight-proof h3 { font-size: 16px; font-weight: 540; color: var(--light); margin: 0 0 6px; }
+.weight-proof p { font-size: 12px; color: var(--muted); line-height: 1.6; margin: 0; }
+.weight-allocation { display: grid; gap: 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.weight-allocation > div { display: grid; gap: 12px; grid-template-columns: auto 1fr 55px; align-items: center; }
+.weight-allocation strong { font-weight: 550; text-align: right; }
+.weight-allocation meter { height: 12px; width: 100%; min-width: 0; color: var(--gold); }
+.weight-allocation meter::-webkit-meter-bar { background: var(--surface-hover); border: 0; }
+.weight-allocation meter::-webkit-meter-optimum-value { background: var(--gold); }
+.weight-allocation meter::-moz-meter-bar { background: var(--gold); }
+.weight-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.live-readback { grid-column: 1 / -1; }
+@media(max-width: 1150px){.weight-proof { grid-template-columns: minmax(0,1fr); }}
 .registration-hash input {
   flex: 1;
   width: 0;
