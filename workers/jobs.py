@@ -18,7 +18,7 @@ def execute(job, heavy=True):
     if job["kind"] == "adversarial":
         from gridflex.adversarial import suite
 
-        return suite(heavy=heavy)
+        return suite(heavy=heavy, case=job["data"].get("case"))
     if job["kind"] == "benchmark":
         from scripts.benchmark import benchmark
 

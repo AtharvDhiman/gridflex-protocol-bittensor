@@ -125,5 +125,5 @@ def realized_step(challenge: Challenge, secret: int, h: int):
     sigma = challenge.uncertainty
     return (
         challenge.load_kw[h] * (1 + rng.uniform(-sigma, sigma)),
-        challenge.solar_kw[h] * (1 + rng.uniform(-sigma, sigma)),
+        challenge.renewable_at(h) * (1 + rng.uniform(-sigma, sigma)),
     )

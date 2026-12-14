@@ -9,6 +9,8 @@ flowchart LR
   Miners["Hotkey-signed miner HTTP services"]
   Validator["Validator · feasibility · reward"]
   Chain["Bittensor localnet / testnet"]
+  Ledger["SQLite · validator round evidence"]
+  Audit["Gno.land · optional evidence commitment"]
   Browser --> Gateway
   Gateway --> Db
   Worker --> Gateway
@@ -16,6 +18,9 @@ flowchart LR
   Validator <--> Miners
   Validator <--> Chain
   Gateway -. snapshot .-> Chain
+  Validator --> Ledger
+  Ledger --> Gateway
+  Ledger -. operator hashes record .-> Audit
 ```
 
 | Mode | Evidence | Execution |
@@ -26,3 +31,21 @@ flowchart LR
 | Public demo | Recorded simulation and optional chain snapshot | Static Next.js assets, optional hosted API |
 
 The FastAPI deployment can serve health, benchmark and discovery requests without training libraries. A worker claims jobs with a renewable-by-retry lease and a unique completion token. An interrupted claim is eligible again after expiry. An optional Supabase instance stores tenant data and queue records. The browser inference worker reads checksum-verified model assets and uses one WASM thread.
+
+```mermaid
+sequenceDiagram
+    participant V as Validator
+    participant B as Bittensor
+    participant M as Independent miners
+    participant L as Evidence ledger
+    V->>B: Read metagraph and permit
+    V->>M: Sign expiring challenge with forecast digest
+    M-->>V: Sign dispatch and challenge digest
+    V->>V: Recompute balances, metrics and gated reward
+    V->>L: Record round and normalized proposals
+    opt Owner-approved test-network write
+        V->>B: Submit eligible weights
+        B-->>V: Receipt and readback
+        V->>L: Record submission evidence
+    end
+```

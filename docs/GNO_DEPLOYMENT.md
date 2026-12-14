@@ -1,0 +1,23 @@
+# GridFlex on Gno.land
+
+The Dispatch Audit realm publishes the SHA-256 of an evaluated GridFlex round. A reader checks the original JSON against the digest and sees the Bittensor environment, NetUID and block. GridFlex validators do the scoring, and Bittensor remains the settlement network. The Gno publisher is the deploying account. The realm keeps one latest commitment per Bittensor environment. History remains in transaction inputs, and full dispatches and scores stay off-chain. The realm attests to the publisher's commitment and has no independent Bittensor light client.
+
+## Gnome Tavern rules checked on 14 December 2026
+
+The organizer's December update requires a mainnet deployment for judging and prizes. The second and final sponsored GNOT screening closes **16 December at 06:30 IST**. Distribution is expected by **16 December at 18:30 IST**, with one payment per eligible testnet deployment address. Final submissions close **18 December at 06:30 IST**. For rescreening, submit the improved compiling, GPAS-enabled and live testnet build on DoraHacks. The organizer considers the latest build and asks funded teams to use the same testnet key on mainnet. [DoraHacks event](https://dorahacks.io/hackathon/gnome-tavern/detail) · [Organizer's rule update](https://teapaw.org/_gnoland/article/2131425976332730521)
+
+## Local test and Onyx
+
+1. Install Gno v1.8.1 and set GNOROOT to its matching source tree. Run `gno test -v .` and `gno lint .` inside `gno/dispatch_audit`. [Official release](https://github.com/gnolang/gno/releases/tag/v1.8.1)
+2. Choose an owner-controlled gnokey wallet and request free Onyx tokens for its g1 address. Save the recovery phrase offline. Read the test balance with `gnokey query bank/balances/ADDRESS -remote https://rpc.onyx.testnets.gno.land:443`. Use the wallet's address-based namespace. [Onyx networks](https://docs.gno.land/resources/gnoland-networks/) · [Official test faucet](https://faucet.gno.land/)
+3. Run `bash scripts/gno_realm.sh simulate onyx ADDRESS KEY_ALIAS`. Set GRIDFLEX_GNO_GAS_WANTED, GRIDFLEX_GNO_GAS_FEE and GRIDFLEX_GNO_MAX_DEPOSIT using the dry-run output and available test funds.
+4. For an approved testnet write, run `GRIDFLEX_CONFIRM_GNO=onyx-1:ADDRESS bash scripts/gno_realm.sh apply onyx ADDRESS KEY_ALIAS`. Keep the actual add-package hash. If parked, look up the exact package path in Onyx GPAS and check its reported review status before retrying. Verify enablement with `gnokey query vm/qrender -remote https://rpc.onyx.testnets.gno.land:443 -data gno.land/r/ADDRESS/dispatch_audit:`. [Onyx GPAS](https://gpas.onyx.testnets.gno.land/) · [Deployment guide](https://docs.gno.land/builders/getting-started/)
+5. Run `python -m scripts.gno_round_digest PATH_TO_EVALUATED_JSON` for the four arguments to Publish. For the owner-approved test write, use `gnokey maketx call -pkgpath REALM_PATH -func Publish`, those arguments in order, the Onyx RPC and chain ID, and caps from a dry run. Query REALM_PATH:bittensor-localnet or REALM_PATH:bittensor-testnet via vm/qrender. Share the exact evidence file so readers can reproduce its digest.
+
+## Mainnet estimate and sponsorship
+
+The local v1.8.1 deploy simulation measured **6,134,496 gas** and **8,303 bytes**. Read-only gnoland-1 queries reported **1 ugnot per 1,000 gas** and **100 ugnot per byte**. With the tool's 5% margin and one ugnot for rounding, the preliminary estimate is **6,442 ugnot gas + 830,300 ugnot locked storage = 836,742 ugnot (0.836742 GNOT)**. The first Publish dry run consumed 2,351,530 gas and added 95 bytes, estimated at **11,970 ugnot** with the same margin and pricing. The mainnet VM, account, GPAS policy, path and gas rate can change the cost. Both simulations returned height zero and no transaction hash. [Gas](https://docs.gno.land/resources/gas-fees/) · [Storage](https://docs.gno.land/resources/storage-deposit/)
+
+The staging script excludes tests and the realm stores two fixed-size receipts. After Onyx enablement, submit the public repository, Onyx deployment link, exact path, GPAS status and short walkthrough for screening. Verify any organizer transfer to the same address and its available balance. Prepare the transaction via `bash scripts/gno_realm.sh plan mainnet ADDRESS KEY_ALIAS`. The workspace permits writes on localnet and testnet. Mainnet deployment requires an explicit change to that restriction, sufficient sponsored funds and transaction approval. After enablement, update the DoraHacks build with the mainnet Gnoweb URL and realm path. [Mainnet GPAS](https://gpas.gno.land/)
+
+No public Gno deployment, GPAS approval, grant or wallet balance has been observed for GridFlex. The public frontend uses Render Free.

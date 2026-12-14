@@ -8,6 +8,7 @@ import { asset, exportFile, initial, request, timeline, type Bench, type Entry, 
 import { sections,type Section } from "../lib/navigation";
 import { Overview, DispatchDetail, TwinPanel } from "./operations";
 import { DispatchSignal } from "./dispatch-signal";
+import { SubnetRounds } from "./subnet-rounds";
 import { ScenarioStudio, Workspace } from "./scenario-studio";
 import { Arena, Attack, Benchmark, Incentives, Network, Validator } from "./subnet-views";
 import { Developer, Economics, Forecast, Health, ModelRegistry, ROI, SettingsView } from "./tools-views";
@@ -101,5 +102,7 @@ export function ConsolePage({section}:{section:Section}){
       <div className="context"><span className="status-dot"/><strong>{liveRun?"Simulation run":"Recorded simulation"}</strong><i/> {run.scenario.name}
         <small>{run.challenge.load_kw.length} intervals · {run.challenge.interval_h} h per interval</small></div>}
     {content}
+    {["overview","arena","validators","incentives","network"].includes(section)&&
+      <SubnetRounds showEmpty={section==="validators"||section==="network"}/>}
   </>;
 }

@@ -1,0 +1,8 @@
+{
+  "mode": "public-testnet",
+  "sdk": "11.3.11",
+  "network": "test",
+  "endpoint": "wss://test.finney.opentensor.ai:443",
+  "block": 8656264,
+  "create_cost": "\u03c41.000000000"
+}

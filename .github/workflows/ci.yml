@@ -17,7 +17,7 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
       - run: uv sync --locked
-      - run: uv run --locked ruff check gridflex apps/api neurons workers scripts tests
+      - run: uv run --locked ruff check gridflex apps/api neurons workers scripts tests packages
       - run: uv run --locked pytest -q
       - run: uvx --from pip-audit pip-audit -r apps/api/requirements-lite.txt
       - run: npm ci --no-fund
@@ -41,3 +41,12 @@ jobs:
         if: github.event_name == 'pull_request'
         with:
           extra_args: --only-verified
+  subnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run --locked --group subnet python -m scripts.signed_http_smoke
+      - run: uv run --locked --group subnet python -m scripts.miner_competition
+      - run: uv run --locked --group grid python -m scripts.campus_ac

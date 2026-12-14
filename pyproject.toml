@@ -22,6 +22,7 @@ training = [
 dev = ["pytest==8.4.2", "hypothesis==6.138.15", "ruff==0.15.7"]
 subnet = ["bittensor==11.3.11", "cryptography==46.0.7"]
 rl = ["stable-baselines3==2.7.0", "gymnasium==1.2.0"]
+grid = ["pandapower==3.2.1"]
 
 [tool.uv]
 default-groups = ["dev", "optimizer", "training"]

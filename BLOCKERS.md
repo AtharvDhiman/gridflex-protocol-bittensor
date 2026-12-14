@@ -15,3 +15,7 @@ Ask the Federation/HackQuest organizers whether the missed proposal checkpoint p
 ## Validation environment
 
 The Docker CLI and daemon were absent. Native local and lightweight API setups were exercised. Docker image building and hosted data-plane validation remain pending. The landing shader ran in Chromium software-backed WebGL2 after the adaptive quality change. Canvas fallback, responsive layouts and the Three.js twin were also inspected. Hardware-backed performance outside this environment remains unmeasured.
+
+## Gnome Tavern
+
+The Gno realm compiles and renders locally. Onyx deployment and GPAS require an owner-controlled faucet-funded wallet. Organizer screening requires a public repo, enabled testnet deployment and demo. The published cutoff is 16 December 2026 at 06:30 IST. Mainnet is required for judging, and remains gated on organizer funds and owner authorization under the workspace's chain rules. [Gno deployment runbook](docs/GNO_DEPLOYMENT.md) · [Organizer's rule update](https://teapaw.org/_gnoland/article/2131425976332730521)

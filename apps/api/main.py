@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import secrets
+import sqlite3
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -10,7 +11,7 @@ from threading import BoundedSemaphore, Lock
 
 import httpx
 import psutil
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
@@ -18,8 +19,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
 from apps.api.store import Store
+from gridflex.adversarial import CASES
 from gridflex.economics import Assumptions, simulate
 from gridflex.forecasting import KINDS, metadata, predict
+from gridflex.ledger import RoundLedger, summarize_round
 from gridflex.protocol import Record, WEIGHTS
 from gridflex.scenarios import Kind, ScenarioSettings
 from workers.jobs import process
@@ -214,9 +217,23 @@ def resources():
 @app.get(API + "/network/status")
 def network_status():
     if snapshot := os.getenv("GRIDFLEX_CHAIN_SNAPSHOT"):
-        state = artifact(snapshot, {})
-        if state:
-            return {**state, "fresh": time.time() - state.get("snapshot_at", 0) < 180}
+        try:
+            state = artifact(snapshot, {})
+            if state and state["mode"] in ("localnet", "public-testnet"):
+                age = time.time() - state["snapshot_at"]
+                fresh = 0 <= age < 180
+                return {**state, "fresh": fresh, "status": "observed" if fresh else "stale"}
+        except (OSError, ValueError, TypeError, KeyError):
+            log.warning("Configured chain snapshot could not be read")
+        return {
+            "mode": "simulation" if INLINE else "public-demo",
+            "network": None,
+            "netuid": None,
+            "block": None,
+            "fresh": False,
+            "status": "disconnected",
+            "participants": [],
+        }
     return {
         "mode": "simulation" if INLINE else "public-demo",
         "network": None,
@@ -225,6 +242,27 @@ def network_status():
         "fresh": False,
         "status": "unconfigured",
         "participants": [],
+    }
+
+
+@app.get(API + "/network/rounds")
+def network_rounds(limit: int = Query(10, ge=1, le=20), offset: int = Query(0, ge=0)):
+    state = network_status()
+    mode, netuid = state["mode"], state["netuid"]
+    path = os.getenv("GRIDFLEX_ROUND_LEDGER")
+    if not path or mode not in ("localnet", "public-testnet") or netuid is None:
+        return {"status": "unconfigured", "mode": mode, "rounds": [], "next_offset": None}
+    try:
+        rows = RoundLedger(path, read_only=True).page(mode, netuid, limit + 1, offset)
+        records = [summarize_round(row) for row in rows[:limit]]
+    except (sqlite3.Error, ValueError, TypeError, KeyError):
+        log.warning("Configured validator ledger could not be read")
+        raise HTTPException(503, "Validator history is temporarily unavailable") from None
+    return {
+        "status": "observed" if state["fresh"] else "recorded",
+        "mode": mode,
+        "rounds": records,
+        "next_offset": offset + limit if len(rows) > limit else None,
     }
 
 
@@ -237,6 +275,8 @@ def network_section(section: str):
         return [p for p in state.get("participants", []) if p["permit"]]
     if section == "weights":
         return state.get("weights", [])
+    if section == "metagraph":
+        return state
     raise HTTPException(404, "Network view unavailable")
 
 
@@ -344,9 +384,26 @@ def benchmark_job(
     return enqueue(request, tasks, principal, "benchmark", data.model_dump(), None)
 
 
+class AttackRequest(Record):
+    case: str | None = Field(default=None, max_length=80)
+
+
+@app.get(API + "/adversarial-tests")
+def attack_cases():
+    return {"cases": CASES}
+
+
 @app.post(API + "/adversarial-tests", status_code=202)
-def attack_job(request: Request, tasks: BackgroundTasks, principal: str = Depends(job_owner)):
-    return enqueue(request, tasks, principal, "adversarial", {}, None)
+def attack_job(
+    request: Request,
+    tasks: BackgroundTasks,
+    data: AttackRequest | None = None,
+    principal: str = Depends(job_owner),
+):
+    case = data.case if data else None
+    if case and case not in CASES:
+        raise HTTPException(422, "Unknown validation case")
+    return enqueue(request, tasks, principal, "adversarial", {"case": case or None}, None)
 
 
 @app.get(API + "/adversarial-tests/{job}")

@@ -41,3 +41,13 @@ Updated 2026-12-14. The Energy Fibres landing has larger typography, chapter nav
 The production static export, lint and TypeScript checks passed. All nine Playwright flows passed locally, including keyboard search, verification, WASM inference, exports and the 320×568, 390×844 and 844×390 touch layouts.
 
 Render deploy `dep-dcflqtlg1s2s73b2fth0` is live on commit `6633eef`. Browser checks confirmed the refreshed landing and console at desktop and phone widths, workspace search on both layouts, and a fresh 24-interval mobile simulation. Browser ONNX inference and all 24 feasibility probes also passed on this release.
+
+## Subnet operations and Gno audit
+
+The 14 December refresh introduced signed challenge digests, recurring validator rounds, hotkey-aware weights, a paginated audit ledger, individual Attack Lab cases, benchmark exports and the GridFlex logo. The dashboard reads sanitized round summaries from the separate validator ledger. The Render demo uses its lightweight simulation profile.
+
+The extended synthetic benchmark compared seven strategies on 105 paired scenarios. Mean cost was $252.00 for business-as-usual, $208.27 for central HiGHS and $207.40 for verified competitive selection. All 24 feasibility probes passed. LinearDispatch verified on 105 scenarios and RollingReserve on 98. The separate CityLearn rerun verified seven slices. The one-host signed scale test verified all responses in samples of up to 100 simulated miners.
+
+Bittensor localnet returned signed, verified schedules from two registered hotkeys at NetUID 2, block 605. The current official Bittensor testnet preflight read block 8,656,264 and a 1 test TAO creation quote. Three independent OS processes competed in a separate off-chain signed test. No new chain mutation was submitted.
+
+The Gno.land Dispatch Audit realm passed local tests and rendering. Its local deployment simulation measured 6,134,496 gas and 8,303 storage bytes. No public Gno chain transaction or sponsorship is recorded. See [implementation status](IMPLEMENTATION_STATUS.md) and [Gno deployment](docs/GNO_DEPLOYMENT.md).

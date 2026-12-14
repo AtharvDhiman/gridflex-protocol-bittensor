@@ -1,3 +1,5 @@
+import json
+from hashlib import sha256
 from math import isfinite
 from typing import Annotated, Literal
 
@@ -16,6 +18,7 @@ Power = Annotated[float, Field(ge=0, le=100_000)]
 Signal = Annotated[list[Power], Field(min_length=4, max_length=72)]
 Price = Annotated[float, Field(ge=-10, le=20)]
 Key = Annotated[str, Field(min_length=1, max_length=96, pattern=r"^[a-zA-Z0-9_:.-]+$")]
+Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 
 
 class Record(BaseModel):
@@ -53,12 +56,16 @@ class Challenge(Record):
     version: Literal["1.0"] = PROTOCOL
     challenge_id: Key
     scenario_id: Key
+    created_at: Annotated[int, Field(ge=0)] = 0
     expires_at: Annotated[int, Field(ge=0)] = 0
+    integrity: Digest | None = None
     interval_h: Literal[0.25, 0.5, 1.0, 2.0] = 1.0
     load_kw: Signal
     solar_kw: Signal
+    wind_kw: Signal | None = None
     tariff: Annotated[list[Price], Field(min_length=4, max_length=72)]
     export_tariff: Annotated[Price, Field(le=2)] = 0.035
+    export_prices: Annotated[list[Price], Field(min_length=4, max_length=72)] | None = None
     carbon: Signal
     grid_kw: Signal
     export_limit_kw: Power = 60
@@ -75,8 +82,31 @@ class Challenge(Record):
     def n(self):
         return len(self.load_kw)
 
+    def renewable_at(self, interval):
+        return self.solar_kw[interval] + (self.wind_kw[interval] if self.wind_kw else 0)
+
+    def export_price_at(self, interval):
+        return self.export_prices[interval] if self.export_prices else self.export_tariff
+
+    def digest(self):
+        encoded = json.dumps(
+            self.model_dump(mode="json", exclude={"integrity"}),
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        return sha256(encoded.encode()).hexdigest()
+
+    def issued(self, now: int, lifetime: int = 40):
+        timed = self.model_copy(update={"created_at": now, "expires_at": now + lifetime})
+        return timed.model_copy(update={"integrity": timed.digest()})
+
     @model_validator(mode="after")
     def clocks(self):
+        if self.created_at and not self.created_at < self.expires_at <= self.created_at + 60:
+            raise ValueError("challenge lifetime must be between one and sixty seconds")
+        if self.integrity and (not self.created_at or self.integrity != self.digest()):
+            raise ValueError("challenge integrity check failed")
         zonal = list(self.buildings.values())
         series = [
             self.solar_kw,
@@ -86,9 +116,12 @@ class Challenge(Record):
             self.critical_kw,
             self.flex_kw,
             *zonal,
+            *(values for values in (self.wind_kw, self.export_prices) if values is not None),
         ]
         if any(len(values) != self.n for values in series):
             raise ValueError("forecast horizons differ")
+        if any(self.renewable_at(h) > 100_000 for h in range(self.n)):
+            raise ValueError("aggregate renewable generation exceeds the protocol power limit")
         if any(c + f > load + 1e-6 for c, f, load in zip(self.critical_kw, self.flex_kw, self.load_kw)):
             raise ValueError("critical and flexible load exceed total")
         if zonal and any(
@@ -118,6 +151,7 @@ class Interval(Record):
 class Dispatch(Record):
     version: Literal["1.0"] = PROTOCOL
     challenge_id: Key
+    challenge_hash: Digest | None = None
     miner: Key
     schedule: Annotated[list[Interval], Field(min_length=4, max_length=72)]
     adaptive_reserve: Annotated[float, Field(ge=0, le=1)] = 0

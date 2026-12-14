@@ -8,6 +8,7 @@ import uvicorn
 
 from gridflex.chain import client_for, save_json, settle, snapshot
 from gridflex.incentives import WeightBook
+from gridflex.ledger import RoundLedger
 from gridflex.optimization import optimize
 from gridflex.scenarios import ScenarioSettings, make_challenge
 from gridflex.transport import miner_service
@@ -43,8 +44,9 @@ async def run(args):
             async with asyncio.timeout(8):
                 while not all(server.started for server in servers):
                     await asyncio.sleep(0.05)
+            book = WeightBook()
             proof = await round_scores(
-                chain, "localnet", args.netuid, validator, WeightBook(), mapping, settings
+                chain, "localnet", args.netuid, validator, book, mapping, settings
             )
             if proof["status"] != "evaluated" or len(proof["proposed_weights"]) != len(mapping):
                 raise RuntimeError(f"Signed round failed: {proof}")
@@ -52,6 +54,9 @@ async def run(args):
                 proof["submission"] = await settle(
                     chain, "localnet", args.netuid, validator, proof["proposed_weights"], True
                 )
+            if args.ledger:
+                proof["history"] = dict(book.history)
+                RoundLedger(args.ledger).append(proof)
             save_json(args.output, proof)
             save_json(args.snapshot, await snapshot(chain, "localnet", args.netuid))
             print(
@@ -79,6 +84,7 @@ if __name__ == "__main__":
     parser.add_argument("--confirm")
     parser.add_argument("--output", default=".runtime/local-round.json")
     parser.add_argument("--snapshot", default=".runtime/local-snapshot.json")
+    parser.add_argument("--ledger", help="Persist a round for the local dashboard")
     arguments = parser.parse_args()
     if arguments.submit and arguments.confirm != f"localnet:{arguments.netuid}":
         parser.error("--submit requires --confirm localnet:NETUID")

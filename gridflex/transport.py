@@ -1,17 +1,20 @@
 import asyncio
+import logging
 import time
+from importlib import import_module
 
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 
-from gridflex.optimization import miners
+from gridflex.optimization import network_strategy
 from gridflex.protocol import Challenge, Dispatch
 
 PATH = "/v1/dispatch"
 RESPONSE_PATH = PATH + "/response"
 MAX_BODY = 64_000
+log = logging.getLogger("gridflex.miner")
 
 
 def miner_service(wallet, name, permitted):
@@ -21,19 +24,28 @@ def miner_service(wallet, name, permitted):
     hotkey = wallet.hotkey.ss58_address
     replay = bt.http_auth.InMemoryNonceStore()
     lock = asyncio.Lock()
+    custom = None
+    if ":" in name:
+        module, function = name.split(":", 1)
+        custom = getattr(import_module(module), function)
+        if not callable(custom):
+            raise ValueError("Custom solver must be callable")
 
     @app.get("/health/live")
     async def live():
-        return {"status": "live", "hotkey": hotkey, "strategy": name}
+        return {"status": "live", "hotkey": hotkey, "strategy": name, "busy": lock.locked()}
 
     @app.post(PATH)
     async def dispatch(request: Request):
         size = request.headers.get("content-length", "")
         if len(size) > 8 or not size.isascii() or not size.isdigit() or not 0 < int(size) <= MAX_BODY:
             return JSONResponse({"error": "invalid body size"}, status_code=413)
-        raw = await request.body()
-        if len(raw) > MAX_BODY:
-            return JSONResponse({"error": "invalid body size"}, status_code=413)
+        raw = bytearray()
+        async for chunk in request.stream():
+            raw.extend(chunk)
+            if len(raw) > MAX_BODY:
+                return JSONResponse({"error": "invalid body size"}, status_code=413)
+        raw = bytes(raw)
         try:
             caller = bt.http_auth.verify(
                 request.headers,
@@ -52,19 +64,29 @@ def miner_service(wallet, name, permitted):
             challenge = Challenge.model_validate_json(raw)
         except ValidationError:
             return JSONResponse({"error": "invalid challenge schema"}, status_code=422)
-        if not 0 < challenge.expires_at - time.time() <= 60:
+        now = time.time()
+        if challenge.created_at > now + 2 or not 0 < challenge.expires_at - now <= 60:
             return JSONResponse({"error": "challenge expired"}, status_code=410)
-        strategy = next((entry for entry in miners(challenge) if entry.name == name), None)
-        if strategy is None:
+        solver = custom or network_strategy(challenge, name)
+        if solver is None:
             return JSONResponse({"error": "strategy unavailable"}, status_code=503)
         if lock.locked():
             return JSONResponse({"error": "solver busy"}, status_code=429)
         async with lock:
             try:
-                result = await asyncio.to_thread(strategy.solve, challenge)
+                result = Dispatch.model_validate(await asyncio.to_thread(solver, challenge))
             except (ImportError, ValueError, RuntimeError):
+                log.warning("solver failed strategy=%s challenge=%s", name, challenge.challenge_id)
                 return JSONResponse({"error": "solver unavailable"}, status_code=503)
-        payload = result.model_copy(update={"miner": hotkey}).model_dump_json().encode()
+        if time.time() >= challenge.expires_at:
+            return JSONResponse({"error": "challenge expired"}, status_code=410)
+        payload = (
+            result.model_copy(
+                update={"miner": hotkey, "challenge_hash": challenge.integrity},
+            )
+            .model_dump_json()
+            .encode()
+        )
         headers = bt.http_auth.sign(
             wallet, method="POST", path=RESPONSE_PATH, body=payload, receiver_ss58=caller.hotkey_ss58
         )
@@ -104,6 +126,13 @@ async def query(client: httpx.AsyncClient, wallet, peer_url, peer_hotkey, challe
         dispatch = Dispatch.model_validate_json(body)
         if caller.hotkey_ss58 != peer_hotkey or dispatch.miner != peer_hotkey:
             raise ValueError("peer identity mismatch")
+        if (
+            dispatch.challenge_id != challenge.challenge_id
+            or dispatch.challenge_hash != challenge.integrity
+        ):
+            raise ValueError("dispatch does not refer to this challenge")
+        if time.time() >= challenge.expires_at:
+            raise ValueError("expired dispatch")
         return dispatch, latency, None
     except (TimeoutError, httpx.HTTPError, bt.http_auth.AuthError, ValueError) as error:
         return None, (time.perf_counter() - started) * 1000, type(error).__name__

@@ -14,14 +14,24 @@ export interface Entry {name:string;method:string;report:Metrics;reward:number;s
 export interface Run {provenance:string;status:string;scenario:Settings;challenge:Challenge;baseline:Metrics;
   baseline_dispatch?:{schedule:Interval[]};winner:string|null;miners:Entry[];commitment?:string;revealed_seed?:string;}
 export interface Bench {provenance:string;scenario_count:number;runtime_s:number;peak_rss_mib:number;
-  summary:{name:string;runs:number;valid:number;mean_reward:number;mean_cost?:number;latency_ms:number;mean_peak?:number;mean_emissions?:number}[];
-  aggregate:{paired_runs:number;baseline_cost:number;winner_cost:number;centralized_cost:number};adversarial:Probe[];}
-export interface Probe {case:string;passed:boolean;evidence:string;}
+  summary:{name:string;runs:number;valid:number;mean_reward:number;mean_cost?:number;latency_ms:number;p95_latency_ms?:number;mean_peak?:number;mean_emissions?:number}[];
+  aggregate:{paired_runs:number;baseline_cost:number|null;winner_cost:number|null;centralized_cost:number|null};adversarial:Probe[];}
+export interface Probe {case:string;passed:boolean;evidence:string;category?:string;expected?:string;
+  input?:Record<string,string|number>;reward_before?:number;reward_after?:number|null;executed_at?:string;challenge_id?:string;}
 export interface Model {id:string;version:string;dataset:string;format:string;provider:string;sha256:string;size_bytes:number;
   metrics:{mae:number;rmse:number;wape:number};persistence:{mae:number};seasonal:{mae:number};batch_ms:number;coverage:number;
   interval_kwh:number;example:{features:number[][];actual:number[];predicted:number[]};quantization:{accepted:boolean;reason?:string};}
 export interface State {mode:string;network:string|null;status:string;netuid:number|null;block:number|null;fresh:boolean;
-  participants:{uid:number;hotkey:string;permit:boolean;ip?:string;port?:number}[];weights?:{uid:number;weights:number[][]}[];}
+  snapshot_at?:number;participants:{uid:number;hotkey:string;permit:boolean;active?:boolean;ip?:string;port?:number}[];
+  weights?:{uid:number;weights:number[][]}[];}
+export interface SubnetRound {
+  challenge_id:string;mode:"localnet"|"public-testnet";netuid:number;block:number;validator:string;
+  observed_at:number;commitment:string;proposed_weights:Record<string,number>;
+  submission:{status:string;extrinsic_id?:string;block_hash?:string;verification?:string}|null;
+  ranking:{uid:number;hotkey:string;strategy:string|null;reward:number;verified:boolean;violations:string[];
+    latency_ms:number|null;error:string|null;contributions:Record<string,number>|null}[];
+}
+export interface RoundPage {status:string;mode:string;rounds:SubnetRound[];next_offset:number|null}
 export interface Job<T> {id:string;status:string;result:T|null;attempts:number;}
 export const initial:Settings={name:"North Campus",kind:"campus",seed:21,battery_kwh:120,ev_kwh:82,solar_scale:1,
   peak_price:.39,uncertainty:.12,outage_start:17,outage_hours:2,building:"campus"};

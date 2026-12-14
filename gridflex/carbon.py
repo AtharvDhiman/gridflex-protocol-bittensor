@@ -32,10 +32,10 @@ def carbon_descent(c):
         return report.emissions + 0.22 * report.cost + 0.8 * report.wear + 0.13 * report.peak
 
     best = objective(evaluate())
-    high = sorted(range(c.n), key=lambda h: (c.carbon[h], c.load_kw[h] - c.solar_kw[h]), reverse=True)[
-        :8
-    ]
-    low = sorted(range(c.n), key=lambda h: (c.carbon[h], c.load_kw[h] - c.solar_kw[h]))[:8]
+    high = sorted(
+        range(c.n), key=lambda h: (c.carbon[h], c.load_kw[h] - c.renewable_at(h)), reverse=True
+    )[:8]
+    low = sorted(range(c.n), key=lambda h: (c.carbon[h], c.load_kw[h] - c.renewable_at(h)))[:8]
     efficiency = b.charge_efficiency * b.discharge_efficiency
     for _ in range(2):
         for source in high:

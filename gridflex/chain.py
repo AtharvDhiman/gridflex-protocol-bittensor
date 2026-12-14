@@ -2,6 +2,7 @@
 
 import ipaddress
 import json
+import math
 import time
 from pathlib import Path
 
@@ -87,7 +88,7 @@ def wallet_for(name, hotkey, path=None):
     return bt.Wallet(name, hotkey, path) if path else bt.Wallet(name, hotkey)
 
 
-async def settle(client, mode, netuid, wallet, weights, confirm=False):
+async def settle(client, mode, netuid, wallet, weights, confirm=False, *, expected_hotkeys=None):
     import bittensor as bt
 
     expected = {"localnet": "local", "public-testnet": "test"}.get(mode)
@@ -98,8 +99,14 @@ async def settle(client, mode, netuid, wallet, weights, confirm=False):
     validator = next((x for x in state["participants"] if x["hotkey"] == hotkey and x["permit"]), None)
     if validator is None:
         raise ValueError("This hotkey has no current validator permit")
-    if not weights or any(uid not in {p["uid"] for p in state["participants"]} for uid in weights):
-        raise ValueError("Weight UID list does not match the metagraph")
+    hotkeys = {p["uid"]: p["hotkey"] for p in state["participants"]}
+    if not weights or any(
+        uid not in hotkeys or uid == validator["uid"] or not math.isfinite(weight) or weight <= 0
+        for uid, weight in weights.items()
+    ):
+        raise ValueError("Weights require positive finite values for registered non-self UIDs")
+    if expected_hotkeys and any(hotkeys[uid] != expected_hotkeys.get(uid) for uid in weights):
+        raise ValueError("A scored UID changed hotkey before submission")
     intent = bt.SetWeights(netuid, uids=list(weights), weights=list(weights.values()))
     evidence = {
         "network": state["network"],
@@ -137,12 +144,16 @@ async def settle(client, mode, netuid, wallet, weights, confirm=False):
         )
         evidence["verified_weights"] = weights_row
         evidence["verification_block"] = observed["block"]
-        observed_uids = {uid for uid, value in weights_row if value > 0}
+        observed_row = {uid: value for uid, value in weights_row if value > 0}
+        total = sum(weights.values())
+        values_match = observed_row.keys() == weights.keys() and all(
+            abs(observed_row[uid] - value / total) <= 0.0001 for uid, value in weights.items()
+        )
         evidence["verification"] = (
             "pending-reveal"
             if state["commit_reveal"]
-            else "matched-destinations"
-            if observed_uids == set(weights)
+            else "matched-values"
+            if values_match
             else "pending"
         )
     return evidence

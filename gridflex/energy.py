@@ -37,10 +37,11 @@ def check(c: Challenge, d: Dispatch, allowed_unserved=0.0) -> Report:
         )
         result.soc.append(soc)
         demand = c.load_kw[h] - c.flex_kw[h] + x.flex
+        generation = c.renewable_at(h)
         limits = {
             "energy-balance": abs(
                 x.grid_import
-                + c.solar_kw[h]
+                + generation
                 + x.discharge
                 + x.shed
                 - demand
@@ -58,11 +59,11 @@ def check(c: Challenge, d: Dispatch, allowed_unserved=0.0) -> Report:
             or x.grid_export > (c.export_limit_kw if c.grid_kw[h] else 0) + TOL,
             "ev-window": x.ev > (ev.rate_kw if ev.arrival <= h < ev.departure else 0) + TOL,
             "flex-power": x.flex > 2 * c.flex_kw[h] + TOL,
-            "pv-curtailment": x.curtail > c.solar_kw[h] + TOL,
+            "pv-curtailment": x.curtail > generation + TOL,
             "critical-load": x.shed > max(0, demand - c.critical_kw[h]) + TOL,
         }
         result.violations.extend(f"{h}:{name}" for name, failed in limits.items() if failed)
-        energy_cost += dt * (x.grid_import * c.tariff[h] - x.grid_export * c.export_tariff)
+        energy_cost += dt * (x.grid_import * c.tariff[h] - x.grid_export * c.export_price_at(h))
         result.peak = max(result.peak, x.grid_import)
         result.emissions += dt * x.grid_import * c.carbon[h]
         result.wear += dt * (x.charge + x.discharge) * b.cycling_cost
@@ -71,8 +72,8 @@ def check(c: Challenge, d: Dispatch, allowed_unserved=0.0) -> Report:
         result.exports_kwh += dt * x.grid_export
         result.shed_kwh += dt * x.shed
         flex += dt * x.flex
-        renewable += dt * max(0, c.solar_kw[h] - x.curtail)
-        available_pv += dt * c.solar_kw[h]
+        renewable += dt * max(0, generation - x.curtail)
+        available_pv += dt * generation
     if abs(result.soc[-1] - b.terminal_kwh) > TOL:
         result.violations.append("terminal-soc")
     if abs(result.ev_kwh - ev.energy_kwh) > TOL:
@@ -91,7 +92,7 @@ def check(c: Challenge, d: Dispatch, allowed_unserved=0.0) -> Report:
 def balance(c: Challenge, h: int, charge=0.0, discharge=0.0, ev=0.0, flex=None, load=None, pv=None):
     flex = c.flex_kw[h] if flex is None else flex
     load = c.load_kw[h] if load is None else load
-    pv = c.solar_kw[h] if pv is None else pv
+    pv = c.renewable_at(h) if pv is None else pv
     net = load - c.flex_kw[h] + flex + ev + charge - discharge - pv
     if net >= 0:
         grid = min(net, c.grid_kw[h])

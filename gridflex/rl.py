@@ -87,7 +87,7 @@ class GridEnv(gym.Env):
             -(
                 (
                     x.grid_import * c.tariff[h]
-                    - x.grid_export * c.export_tariff
+                    - x.grid_export * c.export_price_at(h)
                     + x.grid_import * c.carbon[h] * 0.06
                     + (charge + discharge) * b.cycling_cost
                     + x.shed * 15

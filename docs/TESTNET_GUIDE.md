@@ -10,4 +10,6 @@
 
 Mainnet is excluded by the adapter. The public testnet connection and registration-cost read are verified. Subnet registration and funding require owner action.
 
+For v11, the owner can preview creation with `btcli subnet create --network test --wallet OWNER --wallet-hotkey VALIDATOR --dry-run`. After explicit approval, run the same command without dry-run and record its actual NetUID. Preview participant registration with `btcli subnet register --network test --netuid NETUID --wallet WALLET --wallet-hotkey HOTKEY --dry-run`. Use the current CLI help for the cooldown and activation schedule. Read-only smoke tests use `python -m scripts.testnet_preflight --netuid NETUID --coldkey-address PUBLIC_ADDRESS`. Configure a validator evidence directory and API chain snapshot after registration.
+
 Sources: [Bittensor SDK v11 migration](https://www.bittensor.com/docs/migration) · [SetWeights](https://www.bittensor.com/docs/tx/set-weights) · [Test TAO](https://learnbittensor.org/concepts/tokenomics/tao)

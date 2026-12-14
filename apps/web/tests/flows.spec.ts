@@ -4,6 +4,8 @@ test("scroll story and console navigation",async({page})=>{
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/");
   await expect(page.getByRole("heading",{name:"Next-generation energy networks"})).toBeVisible();
+  await expect(page.locator(".story-nav .brand img")).toHaveAttribute("src","/gridflex-mark.svg");
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href","/gridflex-mark.svg");
   await page.getByRole("button",{name:"Platform",exact:true}).click();
   await expect(page.getByRole("heading",{name:"One platform. A more flexible grid."})).toBeVisible();
   await page.getByRole("button",{name:"Solution",exact:false}).click();
@@ -37,6 +39,11 @@ test("attack suite, benchmark and blockchain provenance",async({page})=>{
   await page.goto("/console/attack");
   await page.getByRole("button",{name:"Run checks"}).click();
   await expect(page.getByRole("status")).toContainText("24 of 24",{timeout:20000});
+  await page.getByLabel("Validation case").selectOption("Energy imbalance");
+  await page.getByRole("button",{name:"Run checks"}).click();
+  await expect(page.getByRole("status")).toContainText("1 of 1");
+  await page.getByText("Energy imbalance",{exact:true}).last().click();
+  await expect(page.getByText("Reward before → after")).toBeVisible();
   await page.goto("/console/benchmarks");
   await expect(page.getByRole("heading",{name:"Paired comparison"})).toBeVisible();
   await page.getByLabel("Algorithm").selectOption("PowerX");

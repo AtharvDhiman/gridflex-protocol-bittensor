@@ -21,6 +21,23 @@ def normalized(value, reference, minimum_band):
     return bounded(0.5 + 0.5 * (reference - value) / band)
 
 
+def reward_weights(values):
+    if not isinstance(values, dict) or set(values) != set(WEIGHTS):
+        raise ValueError("Configure each of the six reward metrics")
+    if any(
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not isfinite(value)
+        or not 0 <= value <= 100
+        for value in values.values()
+    ):
+        raise ValueError("Reward weights must be finite numbers from 0 to 100")
+    total = sum(values.values())
+    if total <= 0 or values["latency"] / total > 0.15:
+        raise ValueError("Reward weights must have a positive total and at most 15% latency")
+    return {key: values[key] / total for key in WEIGHTS}
+
+
 def replay(c: Challenge, d: Dispatch, secret: int):
     # The recourse policy sees only the current interval's demand and generation.
     soc = c.battery.initial_kwh
@@ -47,7 +64,14 @@ def replay(c: Challenge, d: Dispatch, secret: int):
 
 
 def evaluate(
-    c: Challenge, d: Dispatch, reference, latency_ms: float, seeds: list[int], allowed_unserved=0.0
+    c: Challenge,
+    d: Dispatch,
+    reference,
+    latency_ms: float,
+    seeds: list[int],
+    allowed_unserved=0.0,
+    *,
+    weights=None,
 ):
     report = check(c, d, allowed_unserved)
     if not isfinite(latency_ms) or not 0 <= latency_ms <= c.budget_ms:
@@ -63,7 +87,10 @@ def evaluate(
         "battery": 1 / (1 + report.wear / max(1, c.battery.capacity_kwh * 0.035)),
         "latency": bounded(1 - latency_ms / c.budget_ms) if isfinite(latency_ms) else 0,
     }
-    contributions = {key: scores[key] * value if report.valid else 0 for key, value in WEIGHTS.items()}
+    contributions = {
+        key: scores[key] * value if report.valid else 0
+        for key, value in (weights if weights is not None else WEIGHTS).items()
+    }
     return {
         "report": report.json(),
         "scores": scores,
@@ -92,10 +119,12 @@ class WeightBook:
         history.append((block, bounded(score) if isfinite(score) else 0, digest))
         del history[:-64]
 
-    def weights(self, block):
+    def weights(self, block, *, eligible=None):
         scores = {}
         duplicates = defaultdict(list)
         for uid, history in self.history.items():
+            if eligible is not None and uid not in eligible:
+                continue
             samples = [item for item in history if 0 <= block - item[0] <= self.freshness]
             if not samples or samples[-1][1] == 0:
                 continue

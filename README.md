@@ -1,5 +1,7 @@
 # GridFlex Protocol
 
+See the [implementation checklist](IMPLEMENTATION_STATUS.md) for tested features, evidence and open work. The [Bittensor testnet guide](docs/TESTNET_GUIDE.md) covers subnet registration and verification. The [Gno.land runbook](docs/GNO_DEPLOYMENT.md) covers the separate Dispatch Audit realm and zero-personal-cost sponsorship workflow.
+
 **Every Watt Optimized. Every Decision Verified.**
 
 GridFlex compares competing energy dispatch strategies. A validator independently verifies constraint compliance and recomputes cost, emissions, peak import, battery wear and operating resilience. The application is a decision-support sandbox for modeled buildings and microgrids.

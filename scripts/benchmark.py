@@ -1,9 +1,10 @@
 import argparse
+import csv
 import json
 import time
 from collections import defaultdict
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median, pstdev, quantiles
 
 import psutil
 
@@ -12,7 +13,7 @@ from gridflex.scenarios import Kind, ScenarioSettings
 from gridflex.simulation import run
 
 
-def benchmark(count=105):
+def benchmark(count=105, *, extended=False):
     from gridflex.forecasting import metadata
 
     started = time.perf_counter()
@@ -23,7 +24,7 @@ def benchmark(count=105):
     for i in range(count):
         kind = categories[i % len(categories)]
         settings = ScenarioSettings(kind=kind, seed=10000 + i, uncertainty=[0.05, 0.12, 0.24][i % 3])
-        result = run(settings, seed=65000 + i * 8)
+        result = run(settings, seed=65000 + i * 8, extended=extended)
         row = {
             "kind": kind,
             "seed": settings.seed,
@@ -53,9 +54,12 @@ def benchmark(count=105):
                 name=miner["name"],
                 reward=miner["reward"],
                 latency_ms=miner["verified_latency_ms"],
+                validator_ms=miner.get("validator_ms"),
                 robustness=miner["scores"]["robustness"],
                 stress=miner["stress"],
                 response_bytes=len(json.dumps(miner["dispatch"], separators=(",", ":"))),
+                cost_delta_vs_baseline=miner["report"]["cost"] - result["baseline"]["cost"],
+                peak_delta_vs_baseline=miner["report"]["peak"] - result["baseline"]["peak"],
             )
             samples[miner["name"]].append(record)
             row["entries"].append(record)
@@ -72,8 +76,19 @@ def benchmark(count=105):
             "valid": len(valid),
             "mean_reward": mean(v["reward"] for v in values),
             "latency_ms": mean(v["latency_ms"] for v in values),
+            "failure_rate": 1 - len(valid) / len(values),
+            "median_latency_ms": median(v["latency_ms"] for v in values),
         }
+        if len(values) > 1:
+            item["p95_latency_ms"] = quantiles(
+                [v["latency_ms"] for v in values], n=20, method="inclusive"
+            )[-1]
         if valid:
+            costs = [v["cost"] for v in valid]
+            item.update(median_cost=median(costs), worst_cost=max(costs), cost_stddev=pstdev(costs))
+            timings = [v["validator_ms"] for v in valid if v["validator_ms"] is not None]
+            if timings:
+                item["mean_validator_ms"] = mean(timings)
             item.update(
                 {
                     f"mean_{key}": mean(v[key] for v in valid)
@@ -137,13 +152,30 @@ def dump(path, data):
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument("--count", type=int, default=105)
+    cli.add_argument(
+        "--extended", action="store_true", help="Include the LP and rolling-horizon strategies"
+    )
+    cli.add_argument("--output", type=Path, help="Write JSON and CSV without refreshing public assets")
     args = cli.parse_args()
-    demo = run(ScenarioSettings(), seed=4492)
-    dump(Path("apps/web/public/demo.json"), demo)
-    results = benchmark(args.count)
-    dump(Path("benchmarks/measured.json"), results)
+    if not 1 <= args.count <= 10000:
+        cli.error("--count must be between 1 and 10000")
+    results = benchmark(args.count, extended=args.extended)
+    dump(args.output or Path("benchmarks/measured.json"), results)
     public = {k: v for k, v in results.items() if k != "cases"}
-    dump(Path("apps/web/public/benchmarks.json"), public)
+    if args.output:
+        rows = [
+            {"scenario": row["kind"], "seed": row["seed"], **entry}
+            for row in results["cases"]
+            for entry in row["entries"]
+        ]
+        if rows:
+            with args.output.with_suffix(".csv").open("w", newline="", encoding="utf-8") as file:
+                writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+                writer.writeheader()
+                writer.writerows(rows)
+    else:
+        dump(Path("apps/web/public/demo.json"), run(ScenarioSettings(), seed=4492))
+        dump(Path("apps/web/public/benchmarks.json"), public)
     print(
         json.dumps(
             {k: v for k, v in public.items() if k not in ("adversarial", "forecast_ablation")}, indent=2

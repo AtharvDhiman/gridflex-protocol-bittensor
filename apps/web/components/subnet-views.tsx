@@ -1,8 +1,9 @@
 "use client";
 
 import { Check, FlaskConical, RefreshCw, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { exportFile, labels, money, number, post, type Bench, type Entry, type Job, type Probe, type Run, type State } from "../lib/api";
+import { exportFile, labels, money, number, post, request, type Bench, type Entry, type Job, type Probe, type Run, type State } from "../lib/api";
 import { waitForJob } from "./scenario-studio";
 import { Card, KPI } from "./visuals";
 
@@ -41,10 +42,13 @@ export function Incentives({entry}:{entry?:Entry}){
   const scores=entry?.scores??{};
   const base:Record<string,number>={cost:35,peak:20,robustness:15,carbon,battery:10,latency:5};
   const total=Object.values(base).reduce((a,b)=>a+b,0);
-  const result=Object.keys(base).reduce((sum,k)=>sum+(scores[k]??0)*base[k]/total,0)*(entry?.report.valid?1:0);
+  const otherTotal=total-base.carbon;
+  const result=(carbon*(scores.carbon??0)+Object.keys(base).filter(key=>key!=="carbon").reduce(
+    (sum,key)=>sum+(scores[key]??0)*base[key]*(100-carbon)/otherTotal,0))/100*(entry?.report.valid?1:0);
+  const verified=entry?.contributions??{};
   return <Card title="Reward composition" detail={entry?`${entry.name} · Verified reward ${number(entry.reward,3)}`:"No active score"}>
     <div className="contributions">{Object.entries(base).map(([key,weight])=><div key={key}>
-      <span>{labels[key]??key}</span><progress value={(scores[key]??0)*weight/total} max={.55}/><b>{number((scores[key]??0)*weight/total,3)}</b></div>)}</div>
+      <span>{labels[key]??key}</span><progress value={verified[key]??0} max={weight/100}/><b>{number(verified[key]??0,3)}</b></div>)}</div>
     <div className="form-actions"><label className="inline-label">Carbon weight <input type="range" min={0} max={45} step={1} value={carbon} onChange={e=>setCarbon(Number(e.target.value))}/><b>{carbon}</b></label>
       <span className="mode">Sensitivity {number(result,3)}</span></div>
     <p className="muted">The feasibility gate sets the entire reward to zero on a material violation.</p>
@@ -52,7 +56,8 @@ export function Incentives({entry}:{entry?:Entry}){
 }
 
 export function Network({chain,reload}:{chain?:State;reload:()=>void}){
-  return <><div className="kpis kpis-three"><KPI label="Chain" value={chain?.network??"Unconfigured"} detail={chain?.fresh?"Fresh snapshot":"No fresh chain snapshot"}/>
+  return <><div className="kpis kpis-three"><KPI label="Chain" value={chain?.network??"Unconfigured"} detail={chain?.snapshot_at?
+    `${chain.fresh?"Synced":"Last observed"} ${new Date(chain.snapshot_at*1000).toLocaleString()}`:"No chain snapshot"}/>
     <KPI label="NetUID" value={chain?.netuid?.toString()??"—"}/><KPI label="Block" value={chain?.block?.toLocaleString()??"—"}/></div>
     <Card title="Registered participants" detail={chain?.status??"Network API unavailable"}
       extra={<button className="action" onClick={reload}><RefreshCw size={14}/> Refresh</button>}>
@@ -63,24 +68,49 @@ export function Network({chain,reload}:{chain?:State;reload:()=>void}){
 }
 
 export function Attack({baseline}:{baseline?:Probe[]}){
-  const [value,setValue]=useState<Probe[]>(),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
-  const rows=value??baseline??[];
-  return <Card title="Validator test cases" detail={value?"Executed this session":baseline?"Recorded synthetic benchmark":"Loading recorded tests"}
+  const [history,setHistory]=useState<{id:string;result:Probe[]}[]>([]),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
+  const [selected,setSelected]=useState(""),[active,setActive]=useState("");
+  const run=history.find(item=>item.id===active);
+  const rows=run?.result??baseline??[];
+  const catalogue=useQuery({queryKey:["attack-cases"],queryFn:({signal})=>
+    request<{cases:string[]}>("/api/v1/adversarial-tests",{},signal)});
+  return <Card title="Validator test cases" detail={run?"Executed this session":baseline?"Recorded synthetic benchmark":"Recorded checks unavailable"}
     extra={<button className="pill gold" disabled={busy} onClick={async()=>{
-      setStatus("Running the validator suite…");setBusy(true);
-      try{const job=await post<Job<Probe[]>>("/api/v1/adversarial-tests",{});
-        const result=await waitForJob<Probe[]>(job.id);setValue(result);setStatus(`${result.filter(x=>x.passed).length} of ${result.length} checks passed.`);
+      setStatus(selected?"Running the selected check…":"Running the validator suite…");setBusy(true);
+      try{const job=await post<Job<Probe[]>>("/api/v1/adversarial-tests",selected?{case:selected}:{});
+        const result=await waitForJob<Probe[]>(job.id);setHistory(previous=>[{id:job.id,result},...previous].slice(0,10));setActive(job.id);
+        setStatus(`${result.filter(x=>x.passed).length} of ${result.length} checks passed.`);
       }catch(error){setStatus((error as Error).message);}finally{setBusy(false);}
     }}><FlaskConical size={15}/> Run checks</button>}>
+    <div className="form-actions">
+      <select aria-label="Validation case" value={selected} onChange={event=>setSelected(event.target.value)}>
+        <option value="">All checks</option>
+        {(catalogue.data?.cases??baseline?.map(row=>row.case)??[]).map(name=><option key={name}>{name}</option>)}
+      </select>
+      {!!history.length&&<select aria-label="Check history" value={active} onChange={event=>setActive(event.target.value)}>
+        <option value="">Recorded checks</option>
+        {history.map(({id,result},index)=><option key={id} value={id}>Run {history.length-index} · {result.length} checks</option>)}
+      </select>}
+      {!!rows.length&&<button className="action" onClick={()=>exportFile("gridflex-validation-report.json",
+        JSON.stringify({provenance:run?"session-simulation":"recorded-synthetic-benchmark",job:run?.id,checks:rows},null,2),"application/json")}>Export report</button>}
+    </div>
     <p role="status" className="feedback">{status}</p>
-    <div className="probes">{rows.map(row=><div className="probe" key={row.case}>{row.passed?<Check className="pass" size={16}/>:<X className="fail" size={16}/>}
-      <strong>{row.case}</strong><span>{row.evidence}</span></div>)}</div>
+    <div className="probes">{rows.map(row=><details className="subnet-round" key={row.case}>
+      <summary>{row.passed?<Check className="pass inline" size={16}/>:<X className="fail inline" size={16}/>} <strong>{row.case}</strong><span>{row.evidence}</span></summary>
+      {row.category&&<dl className="data-list">
+        <div><dt>Category</dt><dd>{row.category}</dd></div><div><dt>Input</dt><dd>{JSON.stringify(row.input)}</dd></div>
+        <div><dt>Expected behavior</dt><dd>{row.expected}</dd></div>
+        <div><dt>Reward before → after</dt><dd>{row.reward_before?.toFixed(3)} → {row.reward_after?.toFixed(3)??"—"}</dd></div>
+        <div><dt>Executed</dt><dd>{row.executed_at}</dd></div><div><dt>Audit record</dt><dd>{run?.id??row.challenge_id}</dd></div>
+      </dl>}
+    </details>)}</div>
   </Card>;
 }
 
 export function Benchmark({recorded}:{recorded?:Bench}){
   const [latest,setLatest]=useState<Bench>(),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[filter,setFilter]=useState("");
   const bench=latest??recorded;
+  const cost=(value:number|null)=>value===null?"—":money(value);
   return <><div className="kpis kpis-three"><KPI label="Scenarios" value={String(bench?.scenario_count??"—")}/>
     <KPI label="Wall clock" value={bench?number(bench.runtime_s,2):"—"} unit="s"/><KPI label="Peak process RSS" value={bench?number(bench.peak_rss_mib):"—"} unit="MiB"/></div>
     <Card title="Strategy results" detail={latest?"Executed this session":"Recorded synthetic benchmark"} extra={
@@ -92,13 +122,21 @@ export function Benchmark({recorded}:{recorded?:Bench}){
       }}>Run benchmark</button>}>
       <div className="form-actions"><label className="inline-label">Algorithm<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All</option>
         {bench?.summary.map(x=><option key={x.name} value={x.name}>{x.name}</option>)}</select></label>
-        {bench&&<button className="action" onClick={()=>exportFile("gridflex-benchmark.json",JSON.stringify(bench,null,2),"application/json")}>Export JSON</button>}</div>
+        {bench&&<>
+          <button className="action" onClick={()=>exportFile("gridflex-benchmark.json",JSON.stringify(bench,null,2),"application/json")}>Export JSON</button>
+          <button className="action" onClick={()=>{
+            const names=["name","runs","valid","mean_reward","mean_cost","latency_ms","p95_latency_ms"] as const;
+            const rows=bench.summary.map(row=>names.map(key=>row[key]??"").join(","));
+            exportFile("gridflex-benchmark.csv",[names.join(","),...rows].join("\n"),"text/csv");
+          }}>Export CSV</button>
+        </>}</div>
       <p role="status" className="feedback">{status}</p>
       <div className="table-wrap" role="region" aria-label="Benchmark results" tabIndex={0}><table><thead><tr><th>Strategy</th><th>Valid runs</th><th>Mean reward</th><th>Mean cost</th><th>Latency</th></tr></thead>
         <tbody>{bench?.summary.filter(x=>!filter||x.name===filter).map(x=><tr key={x.name}><td>{x.name}</td><td>{x.valid}/{x.runs}</td>
-          <td>{number(x.mean_reward,3)}</td><td>{x.mean_cost===undefined?"—":money(x.mean_cost)}</td><td>{number(x.latency_ms,2)} ms</td></tr>)}</tbody></table></div>
+          <td>{number(x.mean_reward,3)}</td><td>{x.mean_cost===undefined?"—":money(x.mean_cost)}</td><td>{number(x.latency_ms,2)} ms
+          {x.p95_latency_ms!==undefined&&<small>p95 {number(x.p95_latency_ms,2)} ms</small>}</td></tr>)}</tbody></table></div>
     </Card>{bench?.aggregate&&<Card title="Paired comparison" detail={`${bench.aggregate.paired_runs} scenarios with a valid central optimizer and selected miner`}>
-      <dl className="data-list"><div><dt>Business-as-usual</dt><dd>{money(bench.aggregate.baseline_cost)}</dd></div>
-        <div><dt>Central optimizer</dt><dd>{money(bench.aggregate.centralized_cost)}</dd></div>
-        <div><dt>Selected network strategy</dt><dd>{money(bench.aggregate.winner_cost)}</dd></div></dl></Card>}</>;
+      <dl className="data-list"><div><dt>Business-as-usual</dt><dd>{cost(bench.aggregate.baseline_cost)}</dd></div>
+        <div><dt>Central optimizer</dt><dd>{cost(bench.aggregate.centralized_cost)}</dd></div>
+        <div><dt>Selected verified strategy</dt><dd>{cost(bench.aggregate.winner_cost)}</dd></div></dl></Card>}</>;
 }

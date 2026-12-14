@@ -1,6 +1,9 @@
 import argparse
 import asyncio
 import json
+import logging
+import os
+import random
 import secrets
 import time
 import uuid
@@ -9,14 +12,31 @@ from pathlib import Path
 import httpx
 
 from gridflex.chain import client_for, peer_url, save_json, settle, snapshot, wallet_for
-from gridflex.incentives import WeightBook, audit_commitment, evaluate, fingerprint
+from gridflex.incentives import WeightBook, audit_commitment, evaluate, fingerprint, reward_weights
+from gridflex.ledger import RoundLedger
+from gridflex.protocol import WEIGHTS
 from gridflex.optimization import reference
 from gridflex.scenarios import Kind, ScenarioSettings, make_challenge
 from gridflex.transport import query
 
 
-async def round_scores(client, mode, netuid, wallet, book, peers=None, settings=None):
-    state = await snapshot(client, mode, netuid)
+log = logging.getLogger("gridflex.validator")
+
+
+async def round_scores(
+    client,
+    mode,
+    netuid,
+    wallet,
+    book,
+    peers=None,
+    settings=None,
+    *,
+    state=None,
+    concurrency=8,
+    scoring=None,
+):
+    state = state if state is not None else await snapshot(client, mode, netuid)
     validator = next(
         (p for p in state["participants"] if p["hotkey"] == wallet.hotkey.ss58_address and p["permit"]),
         None,
@@ -24,10 +44,18 @@ async def round_scores(client, mode, netuid, wallet, book, peers=None, settings=
     if validator is None:
         raise ValueError("Validator is not permitted at the current metagraph")
     run_seed = secrets.randbits(32)
-    settings = settings or ScenarioSettings(kind=list(Kind)[run_seed % len(Kind)], seed=run_seed)
-    challenge = make_challenge(
-        settings, "network", nonce=uuid.uuid4().hex[:14], expires=int(time.time()) + 40
-    )
+    if settings is None:
+        rng = random.Random(run_seed)
+        settings = ScenarioSettings(
+            kind=rng.choice(list(Kind)),
+            seed=run_seed,
+            building=rng.choice(("campus", "commercial", "industrial", "residential")),
+            battery_kwh=rng.uniform(90, 230),
+            ev_kwh=rng.uniform(45, 120),
+            solar_scale=rng.uniform(0.65, 1.4),
+            uncertainty=rng.uniform(0.05, 0.24),
+        )
+    challenge = make_challenge(settings, "network", nonce=uuid.uuid4().hex)
     secret = secrets.randbits(64)
     commitment = audit_commitment(challenge.challenge_id, secret)
     ref, feasible, optimal = await asyncio.to_thread(reference, challenge)
@@ -54,31 +82,57 @@ async def round_scores(client, mode, netuid, wallet, book, peers=None, settings=
             "status": "no-reachable-miner-endpoints",
             "challenge": challenge.challenge_id,
         }
-    semaphore = asyncio.Semaphore(8)
-    async with httpx.AsyncClient(timeout=2, follow_redirects=False, trust_env=False) as http:
+    allowed = {peer["uid"]: peer["hotkey"] for peer, _ in candidates}
+    challenge = challenge.issued(int(time.time()))
+    stop_at = time.monotonic() + 38
+    semaphore = asyncio.Semaphore(concurrency)
+    limits = httpx.Limits(max_connections=concurrency, max_keepalive_connections=concurrency)
+    async with httpx.AsyncClient(
+        timeout=2,
+        limits=limits,
+        follow_redirects=False,
+        trust_env=False,
+    ) as http:
 
         async def ask(peer, address):
+            uid, hotkey = peer["uid"], peer["hotkey"]
             async with semaphore:
-                dispatch, delay, error = await query(http, wallet, address, peer["hotkey"], challenge)
+                if time.monotonic() + challenge.budget_ms / 1000 >= stop_at:
+                    return {"uid": uid, "hotkey": hotkey, "reward": 0, "error": "round-capacity"}
+                dispatch, delay, error = await query(http, wallet, address, hotkey, challenge)
             if dispatch is None:
-                book.add(peer["uid"], state["block"], 0)
-                return {"uid": peer["uid"], "reward": 0, "error": error, "latency_ms": delay}
-            result = evaluate(challenge, dispatch, ref, delay, [secret + i for i in range(4)], unserved)
-            book.add(peer["uid"], state["block"], result["reward"], fingerprint(dispatch))
-            return {"uid": peer["uid"], "dispatch": dispatch.model_dump(), **result}
+                book.add(uid, state["block"], 0)
+                return {"uid": uid, "hotkey": hotkey, "reward": 0, "error": error, "latency_ms": delay}
+            result = evaluate(
+                challenge,
+                dispatch,
+                ref,
+                delay,
+                [secret + i for i in range(4)],
+                unserved,
+                weights=scoring,
+            )
+            book.add(uid, state["block"], result["reward"], fingerprint(dispatch))
+            return {"uid": uid, "hotkey": hotkey, "dispatch": dispatch.model_dump(), **result}
 
         ranking = await asyncio.gather(*(ask(peer, address) for peer, address in candidates))
+    eligible = {row["uid"] for row in ranking if row.get("report", {}).get("valid")}
     return {
         "mode": mode,
         "status": "evaluated",
         "network": state["network"],
         "netuid": netuid,
         "block": state["block"],
+        "observed_at": time.time(),
+        "hotkey": validator["hotkey"],
         "challenge": challenge.model_dump(),
+        "settings": settings.model_dump(),
         "commitment": commitment,
         "revealed_seed": str(secret),
         "ranking": ranking,
-        "proposed_weights": book.weights(state["block"]),
+        "score_hotkeys": allowed,
+        "reward_weights": scoring if scoring is not None else WEIGHTS,
+        "proposed_weights": book.weights(state["block"], eligible=eligible),
     }
 
 
@@ -101,55 +155,131 @@ def read_peers(mode, values):
 
 
 async def main_async(args):
+    import bittensor as bt
+
     wallet = wallet_for(args.wallet, args.hotkey, args.wallet_path)
-    book = WeightBook()
+    identity = wallet.hotkey.ss58_address
+    ledger = RoundLedger(args.ledger)
     target = Path(args.evidence)
-    if target.exists():
-        data = json.loads(target.read_text(encoding="utf8"))
-        if (
-            data.get("mode") != args.mode
-            or data.get("hotkey") != wallet.hotkey.ss58_address
-            or data.get("netuid") != args.netuid
-        ):
-            raise ValueError("Score history belongs to a different validator or subnet")
-        book.history.update(
-            {int(uid): [tuple(row) for row in rows] for uid, rows in data.get("history", {}).items()}
-        )
+    scoring = (
+        reward_weights(json.loads(Path(args.scoring).read_text(encoding="utf-8")))
+        if args.scoring
+        else None
+    )
     peers = read_peers(args.mode, args.peer)
-    async with client_for(args.mode, args.rpc) as chain:
-        report = await round_scores(chain, args.mode, args.netuid, wallet, book, peers)
-        if args.submit and report.get("proposed_weights"):
-            report["submission"] = await settle(
-                chain, args.mode, args.netuid, wallet, report["proposed_weights"], True
-            )
-        report.update(netuid=args.netuid, hotkey=wallet.hotkey.ss58_address, history=dict(book.history))
-        save_json(args.evidence, report)
-        print(
-            json.dumps(
-                {
-                    key: report.get(key)
-                    for key in ("mode", "status", "block", "proposed_weights", "submission")
-                },
-                default=str,
-            )
-        )
+    delay = args.interval
+    while True:
+        try:
+            async with client_for(args.mode, args.rpc) as chain:
+                state = await snapshot(chain, args.mode, args.netuid)
+                previous = ledger.latest(args.mode, args.netuid, identity)
+                if previous and previous["block"] >= state["block"]:
+                    if not args.interval:
+                        print(json.dumps({"status": "already-evaluated", "block": previous["block"]}))
+                        return
+                else:
+                    book = restore_scores(previous, state, scoring)
+                    report = await round_scores(
+                        chain,
+                        args.mode,
+                        args.netuid,
+                        wallet,
+                        book,
+                        peers,
+                        state=state,
+                        concurrency=args.concurrency,
+                        scoring=scoring,
+                    )
+                    report.update(netuid=args.netuid, hotkey=identity, history=dict(book.history))
+                    if report["status"] != "evaluated" or ledger.append(report):
+                        save_json(target, report)
+                        if args.submit and report.get("proposed_weights"):
+                            report["submission"] = await settle(
+                                chain,
+                                args.mode,
+                                args.netuid,
+                                wallet,
+                                report["proposed_weights"],
+                                True,
+                                expected_hotkeys=report["score_hotkeys"],
+                            )
+                            ledger.record_submission(
+                                report["challenge"]["challenge_id"], report["submission"]
+                            )
+                            save_json(target, report)
+                        log.info("round status=%s block=%s", report["status"], report["block"])
+                        print(
+                            json.dumps(
+                                {
+                                    key: report.get(key)
+                                    for key in (
+                                        "mode",
+                                        "status",
+                                        "block",
+                                        "proposed_weights",
+                                        "submission",
+                                    )
+                                },
+                                default=str,
+                            ),
+                            flush=True,
+                        )
+            delay = args.interval
+        except (bt.BittensorError, OSError, TimeoutError) as error:
+            if not args.interval:
+                raise
+            delay = min(300, delay * 2)
+            log.warning("network operation failed type=%s retry_s=%s", type(error).__name__, delay)
+        if not args.interval:
+            return
+        await asyncio.sleep(delay)
+
+
+def restore_scores(previous, state, scoring=None):
+    book = WeightBook()
+    if previous and previous.get("reward_weights", WEIGHTS) == (
+        scoring if scoring is not None else WEIGHTS
+    ):
+        hotkeys = {p["uid"]: p["hotkey"] for p in state["participants"]}
+        historical_hotkeys = previous.get("score_hotkeys", {})
+        for uid, rows in previous["history"].items():
+            if historical_hotkeys.get(uid) == hotkeys.get(int(uid)) and uid in historical_hotkeys:
+                book.history[int(uid)] = [tuple(row) for row in rows]
+    return book
 
 
 def main():
-    cli = argparse.ArgumentParser(description="Run one GridFlex validator round")
-    cli.add_argument("--mode", choices=["localnet", "public-testnet"], default="localnet")
-    cli.add_argument("--rpc")
-    cli.add_argument("--netuid", type=int, required=True)
-    cli.add_argument("--wallet", required=True)
-    cli.add_argument("--hotkey", required=True)
-    cli.add_argument("--wallet-path")
+    cli = argparse.ArgumentParser(description="Run GridFlex validator rounds")
+    cli.add_argument(
+        "--mode",
+        choices=["localnet", "public-testnet"],
+        default=os.getenv("BITTENSOR_NETWORK") or "localnet",
+    )
+    cli.add_argument("--rpc", default=os.getenv("BITTENSOR_CHAIN_ENDPOINT") or None)
+    cli.add_argument("--netuid", type=int, default=os.getenv("BITTENSOR_NETUID") or None)
+    cli.add_argument("--wallet", default=os.getenv("BITTENSOR_WALLET_NAME"))
+    cli.add_argument("--hotkey", default=os.getenv("BITTENSOR_WALLET_HOTKEY"))
+    cli.add_argument("--wallet-path", default=os.getenv("BITTENSOR_WALLET_PATH") or None)
     cli.add_argument("--peer", action="append", default=[], help="UID=HTTP_ORIGIN")
     cli.add_argument("--evidence", default=".runtime/validator.json")
+    cli.add_argument("--ledger", default=os.getenv("GRIDFLEX_ROUND_LEDGER") or ".runtime/rounds.db")
+    cli.add_argument("--interval", type=int, default=os.getenv("BITTENSOR_VALIDATOR_INTERVAL") or 0)
+    cli.add_argument("--concurrency", type=int, default=8)
+    cli.add_argument("--scoring", help="JSON file with the six reward weights")
     cli.add_argument("--submit", action="store_true", help="Owner-approved on-chain weight mutation")
     cli.add_argument("--confirm")
     args = cli.parse_args()
+    if args.mode not in ("localnet", "public-testnet") or args.netuid is None or args.netuid < 1:
+        cli.error("Set a positive NetUID and use localnet or public-testnet")
+    if not args.wallet or not args.hotkey:
+        cli.error("Set the wallet name and hotkey")
+    if args.interval != 0 and not 15 <= args.interval <= 3600:
+        cli.error("--interval must be 0 for a single round or 15–3600 seconds")
+    if not 1 <= args.concurrency <= 32:
+        cli.error("--concurrency must be between 1 and 32")
     if args.submit and args.confirm != f"{args.mode}:{args.netuid}":
         cli.error("--submit requires exact --confirm MODE:NETUID")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     asyncio.run(main_async(args))
 
 

@@ -65,8 +65,8 @@ def paired_dispatch(c: Challenge, name: str, rank, ev_rank):
             previous += dt * (charge[h] * b.charge_efficiency - discharge[h] / b.discharge_efficiency)
             if i <= h < j:
                 ceiling = min(ceiling, b.capacity_kwh - previous)
-        room = c.grid_kw[i] + c.solar_kw[i] - c.load_kw[i] - ev[i] - charge[i]
-        sink = c.load_kw[j] + ev[j] - c.solar_kw[j] - discharge[j]
+        room = c.grid_kw[i] + c.renewable_at(i) - c.load_kw[i] - ev[i] - charge[i]
+        sink = c.load_kw[j] + ev[j] - c.renewable_at(j) - discharge[j]
         efficiency = b.charge_efficiency * b.discharge_efficiency
         power = max(
             0.0,
@@ -95,7 +95,7 @@ def eco(c: Challenge):
     return carbon_descent(c)
 
 
-def optimize(c: Challenge, name="PowerX", mode="cost"):
+def optimize(c: Challenge, name="PowerX", mode="cost", *, discrete=True):
     import numpy as np
     from scipy.optimize import Bounds, LinearConstraint, milp
     from scipy.sparse import lil_matrix
@@ -148,7 +148,7 @@ def optimize(c: Challenge, name="PowerX", mode="cost"):
             b.rate_kw,
             e.rate_kw if e.arrival <= h < e.departure else 0,
             2 * c.flex_kw[h],
-            c.solar_kw[h],
+            c.renewable_at(h),
             c.load_kw[h] - c.flex_kw[h] - c.critical_kw[h],
             b.capacity_kwh,
             1,
@@ -160,17 +160,19 @@ def optimize(c: Challenge, name="PowerX", mode="cost"):
         if forecast is not None:
             # Use next-interval predicted net pressure as a soft objective, with physical balance fixed.
             carbon_premium = 0.003 * max(-18, min(18, forecast[h] - c.load_kw[h]))
+        elif mode == "linear":
+            carbon_premium = 0.045 * c.carbon[h]
         cost[[i, o, a, d, p, s, r]] = [
             (c.tariff[h] + carbon_premium) * dt,
-            -c.export_tariff * dt,
+            -c.export_price_at(h) * dt,
             b.cycling_cost * dt,
             b.cycling_cost * dt,
             0.00001,
             10_000 * dt,
             0.11 if mode == "robust" else 0,
         ]
-        integer[[y, z]] = 1
-        net_load = c.load_kw[h] - c.flex_kw[h] - c.solar_kw[h]
+        integer[[y, z]] = int(discrete)
+        net_load = c.load_kw[h] - c.flex_kw[h] - c.renewable_at(h)
         row({i: 1, o: -1, a: -1, d: 1, v: -1, f: -1, p: -1, s: 1}, net_load, net_load)
         transition = {q: 1, a: -dt * b.charge_efficiency, d: dt / b.discharge_efficiency}
         if h:
@@ -184,7 +186,7 @@ def optimize(c: Challenge, name="PowerX", mode="cost"):
         row({i: 1, peak: -1}, -np.inf, 0)
         if mode == "robust":
             stop = min(h + 4, n)
-            error_reserve = sum(c.load_kw[t] + c.solar_kw[t] for t in range(h + 1, stop))
+            error_reserve = sum(c.load_kw[t] + c.renewable_at(t) for t in range(h + 1, stop))
             reserve = min(b.capacity_kwh * 0.72, b.minimum_kwh + c.uncertainty * dt * error_reserve)
             row({q: 1, r: 1}, reserve, np.inf)
     lower[at("soc", n - 1)] = upper[at("soc", n - 1)] = b.terminal_kwh
@@ -207,7 +209,7 @@ def optimize(c: Challenge, name="PowerX", mode="cost"):
     schedule = [
         Interval(**{key: max(0, float(result.x[at(key, h)])) for key in kinds[:8]}) for h in range(n)
     ]
-    return submission(
+    candidate = submission(
         c,
         name,
         schedule,
@@ -215,6 +217,13 @@ def optimize(c: Challenge, name="PowerX", mode="cost"):
         "optimal" if result.status == 0 else "feasible",
         0.85 if mode == "robust" else 0.35,
     )
+    if not discrete and not check(c, candidate, allowed_unserved=1e10).valid:
+        # Negative prices can make cycling in the LP relaxation attractive.
+        # Repair with the integral model before offering a dispatch.
+        remaining = c.budget_ms - int((perf_counter() - start) * 1000)
+        if remaining >= 100:
+            return optimize(c.model_copy(update={"budget_ms": remaining}), name, mode)
+    return candidate
 
 
 def fallback(c: Challenge):
@@ -247,6 +256,76 @@ def miners(c: Challenge, heavy=True):
                 )
             )
     return methods
+
+
+def network_strategy(c: Challenge, name: str):
+    if name == "LinearDispatch":
+        return lambda challenge: optimize(challenge, name, "linear", discrete=False)
+    if name == "RollingReserve":
+        return rolling_dispatch
+    return next((miner.solve for miner in miners(c) if miner.name == name), None)
+
+
+def rolling_dispatch(challenge: Challenge):
+    """Replan from committed storage and service state on each six-step boundary."""
+    started = perf_counter()
+    plan, pending = [], []
+    battery, ev, step_hours = challenge.battery, challenge.ev, challenge.interval_h
+    soc, remaining_ev = battery.initial_kwh, ev.energy_kwh
+    fields = (
+        "load_kw",
+        "solar_kw",
+        "wind_kw",
+        "tariff",
+        "export_prices",
+        "carbon",
+        "grid_kw",
+        "critical_kw",
+    )
+    for offset in range(0, challenge.n, 6):
+        horizon = challenge.n - offset
+        budget = challenge.budget_ms - int((perf_counter() - started) * 1000)
+        if horizon >= 4 and budget >= 100:
+            # Flexible loads stay at original demand in this policy. Storage and EVs are reoptimized.
+            window = challenge.model_dump()
+            for key in fields:
+                if window[key] is not None:
+                    window[key] = window[key][offset:]
+            arrival = max(0, ev.arrival - offset)
+            departure = max(arrival + 1, ev.departure - offset)
+            limit = ev.rate_kw * (departure - arrival) * step_hours
+            window.update(
+                buildings={},
+                created_at=0,
+                expires_at=0,
+                integrity=None,
+                flex_kw=[0] * horizon,
+                budget_ms=budget,
+                battery={**window["battery"], "initial_kwh": soc},
+                ev={
+                    **window["ev"],
+                    "arrival": arrival,
+                    "departure": departure,
+                    "energy_kwh": min(remaining_ev, limit),
+                },
+            )
+            problem = Challenge.model_validate(window)
+            candidate = optimize(problem, "RollingReserve", "robust")
+            if check(problem, candidate, allowed_unserved=1e10).valid:
+                pending = candidate.schedule
+        if not pending:
+            return submission(
+                challenge, "RollingReserve", baseline(challenge).schedule, started, "infeasible"
+            )
+        segment, pending = pending[:6], pending[6:]
+        for interval, item in enumerate(segment, offset):
+            soc += step_hours * (
+                item.charge * battery.charge_efficiency - item.discharge / battery.discharge_efficiency
+            )
+            soc = min(battery.capacity_kwh, max(battery.minimum_kwh, soc))
+            remaining_ev = max(0.0, remaining_ev - item.ev * step_hours)
+            plan.append(item.model_copy(update={"flex": challenge.flex_kw[interval]}))
+    return submission(challenge, "RollingReserve", plan, started, "feasible", 0.85)
 
 
 def reference(c: Challenge, heavy=True):

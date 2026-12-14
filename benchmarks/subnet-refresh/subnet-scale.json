@@ -1,0 +1,39 @@
+{
+  "provenance": "in-process-signed-asgi-simulation",
+  "concurrency": 8,
+  "strategy": "GridAlpha",
+  "samples": [
+    {
+      "peers": 10,
+      "verified": 10,
+      "median_ms": 23.816351000050417,
+      "p95_ms": 53.537617100005264,
+      "wall_seconds": 0.09179474699999446,
+      "errors": []
+    },
+    {
+      "peers": 25,
+      "verified": 25,
+      "median_ms": 31.006518000026517,
+      "p95_ms": 43.18527599994013,
+      "wall_seconds": 0.14288134200000968,
+      "errors": []
+    },
+    {
+      "peers": 50,
+      "verified": 50,
+      "median_ms": 31.594274000042333,
+      "p95_ms": 43.45804975004057,
+      "wall_seconds": 0.26365558999998484,
+      "errors": []
+    },
+    {
+      "peers": 100,
+      "verified": 100,
+      "median_ms": 39.849658499974794,
+      "p95_ms": 57.26089855001533,
+      "wall_seconds": 0.6612721589999637,
+      "errors": []
+    }
+  ]
+}

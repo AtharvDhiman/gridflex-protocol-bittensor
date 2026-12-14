@@ -2,7 +2,7 @@ import secrets
 from time import perf_counter
 
 from gridflex.incentives import audit_commitment, evaluate
-from gridflex.optimization import baseline, miners, reference
+from gridflex.optimization import Miner, baseline, miners, network_strategy, reference
 from gridflex.scenarios import ScenarioSettings, make_challenge
 
 
@@ -32,7 +32,7 @@ def explain(c, dispatch, metrics, before):
     return notes
 
 
-def run(settings: ScenarioSettings, *, heavy=True, seed=None):
+def run(settings: ScenarioSettings, *, heavy=True, seed=None, extended=False):
     c = make_challenge(settings)
     secret = secrets.randbits(64) if seed is None else seed
     commitment = audit_commitment(c.challenge_id, secret)
@@ -50,11 +50,27 @@ def run(settings: ScenarioSettings, *, heavy=True, seed=None):
         }
     cap = feasible.shed_kwh if outage else 0
     submissions = []
-    for strategy in miners(c, heavy):
+    strategies = miners(c, heavy)
+    if heavy and extended:
+        strategies += [
+            Miner(
+                "LinearDispatch",
+                "HiGHS continuous carbon-aware dispatch",
+                network_strategy(c, "LinearDispatch"),
+            ),
+            Miner(
+                "RollingReserve",
+                "Rolling-horizon reserve dispatch",
+                network_strategy(c, "RollingReserve"),
+            ),
+        ]
+    for strategy in strategies:
         started = perf_counter()
         dispatch = optimal if strategy.name == "PowerX" else strategy.solve(c)
         elapsed = dispatch.runtime_ms if strategy.name == "PowerX" else (perf_counter() - started) * 1000
+        verify_started = perf_counter()
         result = evaluate(c, dispatch, ref, elapsed, [secret + i for i in range(4)], cap)
+        result["validator_ms"] = (perf_counter() - verify_started) * 1000
         submissions.append(
             {
                 "name": strategy.name,
