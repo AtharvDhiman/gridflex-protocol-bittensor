@@ -3,11 +3,11 @@
 | Surface | State |
 | --- | --- |
 | GitHub | Owner authorized public visibility. The unauthenticated GitHub metadata read confirmed the repository is public on main. |
-| Render Free | Deploy `dep-dcg3iudbedkc73b7sj7g` served commit `c83acbb` with the lightweight simulation profile. Desktop and phone checks verified both registration and deployment downloads. Earlier tests replayed localnet block 605 through 24 intervals, exported CSV and passed all 24 feasibility probes. |
+| Render Free | Deploy `dep-dcg5jn2vcj2c73d1qip0` verified commit `cc6d19a` with the lightweight simulation profile. [Network explorer](https://gridflex-protocol.onrender.com/console/network/#registration) checks at four viewport sizes verified every public receipt, direct chain comparison, signed round replay and 48-row CSV export. |
 | Subtensor localnet | NetUID 2 signed round at block 1321. Previous weight extrinsic 104-0010 was recorded in the local evidence set. Independent historical recheck is unavailable through the pruned endpoint. |
 | Official Bittensor testnet | [NetUID 721](benchmarks/testnet/deployment-721.json) registered and activated. The public profile and proof-of-work admission are verified. Miner UIDs 1 and 2 registered for free. UID 0 gained its permit and verified two signed miners via temporary HTTPS. [Commit `8661150-0006` and reveal block 8,661,474](benchmarks/testnet/weights-721.json) are independently verified. Both temporary endpoints are closed. |
 | Hosted Supabase | Schema and tenant access were exercised locally in PostgreSQL 18. Hosted activation depends on owner configuration. |
-| GitHub Actions | Backend, frontend, subnet and container jobs passed. The Docker preview was started and checked on the runner. [Passing run](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49364214129) |
+| GitHub Actions | Backend, frontend, subnet and container jobs passed. The Docker preview was started and checked on the runner. [Passing run](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49392387356) |
 | Gno.land | Existing realm tested locally. Public-chain deployment state remains in the separate runbook. |
 
 [Public repository](https://github.com/AtharvDhiman/gridflex-protocol-bittensor) · [Render preview](https://gridflex-protocol.onrender.com/) · [Owner actions](REMAINING_OWNER_ACTIONS.md)

@@ -99,3 +99,11 @@ The new historical verifier binds a timelocked commit to its ciphertext digest, 
 The chain granted UID 0 a permit. The validator checked both registered miners at block 8,661,145. All four signatures and both dispatch scores replayed successfully. Both temporary HTTPS tunnels closed after the signed round. The approved single commit `8661150-0006` cost 0 RAO. The first read encountered a separate System.NewAccount event. The verifier now requires exactly one successful execution outcome while allowing unrelated system events.
 
 The [independent historical check](benchmarks/testnet/weights-721.json) confirmed automatic reveal at block 8,661,474. The maximum absolute weight difference was below 0.000001. The test suite passed 82 Python tests. The console now includes separate local and public round replays, the historical reveal and an optional direct check against a finalized testnet block. No continuing miner service or additional settlement was authorized.
+
+## Render verification of the weight reveal
+
+Release `cc6d19a` ran on Render Free as `dep-dcg5jn2vcj2c73d1qip0`. [All four CI jobs](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49392387356) and all 12 Playwright flows passed. Eight hosted probes returned HTTP 200. Fresh browser contexts at 320, 390, 768 and 1440 pixels verified the registration, activation and weight downloads, checked live finalized blocks 8,661,528 through 8,661,530, replayed both testnet strategies through hour 24 and exported 48 CSV rows. Owner, participants, receipt hashes and weights matched at every width. No page error or horizontal document overflow was observed.
+
+## Captioned testnet walkthrough
+
+Recorded the [three-minute demo](apps/web/public/gridflex-testnet-721.mp4) from the Render site in two browser sessions. It covers a fresh public simulation, scoring sensitivity, 24 validator checks, live RPC comparison at finalized block 8,661,563, a recorded round replay and CSV export. It includes English captions, no audio and 4,500 frames at 25 fps. The [timeline](hackathon/DEMO_VIDEO_SCRIPT.md) distinguishes the simulation from the public chain read. The original 48-second video is preserved.

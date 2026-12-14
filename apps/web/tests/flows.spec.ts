@@ -15,6 +15,11 @@ test("scroll story and console navigation",async({page})=>{
   await page.locator(".preview-head").getByRole("link",{name:"Open console"}).click();
   await expect(page.getByRole("heading",{name:"Command center"})).toBeVisible();
   await expect(page.getByRole("heading",{name:"Energy dispatch"})).toBeVisible();
+  const video=page.getByRole("link",{name:"Watch 3-minute demo"});
+  await expect(video).toHaveAttribute("href","/gridflex-testnet-721.mp4");
+  const media=await page.request.head("/gridflex-testnet-721.mp4");
+  expect(media.ok()).toBeTruthy();
+  expect(media.headers()["content-type"]).toContain("video/mp4");
 });
 
 test("save and verify custom scenario, compare and export",async({page})=>{

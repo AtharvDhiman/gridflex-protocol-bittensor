@@ -1,0 +1,69 @@
+{
+  "checked_at": "2026-12-14T21:08:48.513951+00:00",
+  "api_origin": "https://gridflex-protocol.onrender.com",
+  "web_origin": "https://gridflex-protocol.onrender.com",
+  "method": "read-only HTTP",
+  "observed": {
+    "profile": "render-preview",
+    "persistent_storage": false,
+    "network": {
+      "mode": "public-demo",
+      "status": "unconfigured",
+      "network": null,
+      "netuid": null,
+      "block": null,
+      "fresh": false
+    },
+    "benchmark_cases": 105
+  },
+  "checks": [
+    {
+      "check": "Liveness",
+      "status": "PASS",
+      "http_status": 200,
+      "elapsed_ms": 734.0
+    },
+    {
+      "check": "Readiness",
+      "status": "PASS",
+      "http_status": 200,
+      "elapsed_ms": 188.0
+    },
+    {
+      "check": "Network provenance",
+      "status": "PASS",
+      "http_status": 200,
+      "elapsed_ms": 203.0
+    },
+    {
+      "check": "Round index",
+      "status": "PASS",
+      "http_status": 200,
+      "elapsed_ms": 218.0
+    },
+    {
+      "check": "Recorded benchmarks",
+      "status": "PASS",
+      "http_status": 200,
+      "elapsed_ms": 204.0
+    },
+    {
+      "check": "Landing",
+      "status": "PASS",
+      "http_status": 200,
+      "elapsed_ms": 203.0
+    },
+    {
+      "check": "GridFlex mark",
+      "status": "PASS",
+      "http_status": 200,
+      "elapsed_ms": 187.0
+    },
+    {
+      "check": "Bundled scenario",
+      "status": "PASS",
+      "http_status": 200,
+      "elapsed_ms": 203.0
+    }
+  ]
+}

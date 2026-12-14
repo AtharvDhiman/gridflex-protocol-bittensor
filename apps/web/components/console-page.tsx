@@ -56,7 +56,10 @@ function JudgeWalkthrough(){
         <li><Link href="/console/validators"><strong>Inspect verification and rewards</strong><span>Open a subnet round to review the forecast, checks and reward breakdown.</span></Link></li>
         <li><Link href="/console/network"><strong>Review Bittensor evidence</strong><span>Check the source and open available subnet rounds to export the audit.</span></Link></li>
       </ol>
-      <Link className="pill gold" href="/console/scenarios"><Play size={15}/> Start with a scenario</Link>
+      <div className="form-actions">
+        <Link className="pill gold" href="/console/scenarios"><Play size={15}/> Start with a scenario</Link>
+        <a className="pill subdued" href="/gridflex-testnet-721.mp4">Watch 3-minute demo <ArrowRight size={15}/></a>
+      </div>
     </Card>
   </div>;
 }
