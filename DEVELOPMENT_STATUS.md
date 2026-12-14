@@ -107,3 +107,5 @@ Release `cc6d19a` ran on Render Free as `dep-dcg5jn2vcj2c73d1qip0`. [All four CI
 ## Captioned testnet walkthrough
 
 Recorded the [three-minute demo](apps/web/public/gridflex-testnet-721.mp4) from the Render site in two browser sessions. It covers a fresh public simulation, scoring sensitivity, 24 validator checks, live RPC comparison at finalized block 8,661,563, a recorded round replay and CSV export. It includes English captions, no audio and 4,500 frames at 25 fps. The [timeline](hackathon/DEMO_VIDEO_SCRIPT.md) distinguishes the simulation from the public chain read. The original 48-second video is preserved.
+
+The [release checks](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49395374056) passed on `0d2d19c`. Render deployment `dep-dcg5qj2vcj2c73d2gk70` passed [eight HTTP probes](benchmarks/testnet/render-video-721.json) and the four-width readback checks again at finalized blocks 8,661,585 and 8,661,586. The [hosted MP4](https://gridflex-protocol.onrender.com/gridflex-testnet-721.mp4) matched the local SHA-256 digest and supported partial requests. Phone and desktop browsers loaded its 180-second timeline and sought to 02:15.

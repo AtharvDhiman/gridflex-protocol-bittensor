@@ -9,6 +9,6 @@
 - [ ] Obtain organizer eligibility confirmation.
 - [x] Capture the [finalized public testnet registration of NetUID 721](../benchmarks/testnet/registration-721.json).
 - [x] Verify [public weight evidence](TESTNET_EVIDENCE.md) and label the one-operator historical replay.
-- [ ] Verify final walkthrough links and uploaded video access.
+- [x] Open the final hosted MP4 from the judge walkthrough at 390 and 1440 pixels. Confirm playback metadata, byte ranges and seeking to the testnet segment.
 
 The [updated demo](https://gridflex-protocol.onrender.com/gridflex-testnet-721.mp4) shows the hosted simulation, physical checks, a public testnet read and replay of the signed schedules. The [original local recording](../artifacts/gridflex-walkthrough.webm) predates the testnet round.
