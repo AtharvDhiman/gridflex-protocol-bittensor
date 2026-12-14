@@ -1,11 +1,11 @@
 # Hackathon readiness
 
-GridFlex has a public repository, a working simulation preview and reproducible local subnet and research evidence. **Track 1 is blocked on the live public Testnet NetUID.** A read-only testnet connection and a localnet receipt are separate evidence and do not establish public subnet operation. [Official HackQuest requirements](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
+GridFlex has a public repository, a working simulation preview and **verified Bittensor public testnet NetUID 721**. The [registration receipt](benchmarks/testnet/registration-721.json) records extrinsic `8660749-0006` on 15 December 2026 IST. The project received 2 free test TAO and spent ₹0 of personal funds. Review [live operation evidence](hackathon/TESTNET_EVIDENCE.md) and [official HackQuest requirements](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) before submission.
 
 | Criterion | Evidence and demo | Remaining verification |
 | --- | --- | --- |
 | Incentive mechanism, 30% | Show feasibility gating, reward sensitivity, replay and the [incentive experiments](docs/ANTI_GAMING_ANALYSIS.md). | Observe independently operated validators on public testnet and measure resistance to attribution abuse. |
-| Technical execution, 25% | Run Scenario Studio, replay signed localnet results, reject an invalid fixture and export audit evidence. See the [test report](FINAL_TEST_REPORT.md). | Verify a live public subnet, publicly reachable miners and finalized public weights. |
+| Technical execution, 25% | Show registration of NetUID 721, run Scenario Studio, replay signed localnet results and export an audit. See the [test report](FINAL_TEST_REPORT.md). | Demonstrate independent public miner reachability and finalized public weights. |
 | Market relevance, 15% | Show commercial load templates, CityLearn comparison and the illustrative ROI calculator. | Confirm value through a consented pilot with meter data. |
 | Suitability for Bittensor, 10% | Show hotkey-signed competition and independently recalculated optimization quality. | Measure sustained participation outside the local operator. |
 | Scale and sustainability, 10% | Show the signed scale and soak evidence, separate worker and API, and [economic estimates](docs/ECONOMIC_MODEL.md). | Measure WAN and hosted workloads and validate participation cost. |

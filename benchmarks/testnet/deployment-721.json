@@ -1,0 +1,107 @@
+{
+  "mode": "public-testnet",
+  "network": "test",
+  "endpoint": "wss://test.finney.opentensor.ai:443",
+  "netuid": 721,
+  "finalized_block": 8660804,
+  "profile": {
+    "subnet_name": "GridFlex Protocol",
+    "github_repo": "https://github.com/AtharvDhiman/gridflex-protocol-bittensor",
+    "subnet_url": "https://gridflex-protocol.onrender.com/"
+  },
+  "first_emission_block": 8660780,
+  "pow_enabled": true,
+  "owner_uid": 0,
+  "owner_validator_permit": false,
+  "miners": [
+    {
+      "uid": 1,
+      "hotkey": "5FvRuRB7PmZZm4wpqf9PtY4Edvjzw523w6GR9pTScvkcyDiP"
+    },
+    {
+      "uid": 2,
+      "hotkey": "5ChtJrzvoGVZDYVfkL63rw6A7ggyMyM9wcoWcdgz4v3efzcy"
+    }
+  ],
+  "funded_rao": 2000000000,
+  "registration_cost_rao": 1000000000,
+  "total_fees_rao": 2067100,
+  "balance_after_deployment_rao": 997932900,
+  "balance_block": 8660800,
+  "transactions": [
+    {
+      "id": "8660261-0009",
+      "block_hash": "0x3fe305b7c2928c8b9a785db5c8ac6228b23648af297adf134a024477ec267be1",
+      "extrinsic_hash": "0x40072d15993d5d76245c269338bdca26a515397a6e89ed537a47391354923f92",
+      "timestamp_utc": "2026-12-14T16:55:00+00:00",
+      "call": "transfer_keep_alive",
+      "event": "Transfer",
+      "received_rao": 1000000000
+    },
+    {
+      "id": "8660288-0008",
+      "block_hash": "0xec46f6aa45f6ef4d907f633a0362d5a5cad17a333183e1518ea2199639508de1",
+      "extrinsic_hash": "0x99e6e1a6b2a94d852040adccdd477f62971294b44f48912e3459ac6b47b971a8",
+      "timestamp_utc": "2026-12-14T17:00:24+00:00",
+      "call": "transfer_keep_alive",
+      "event": "Transfer",
+      "received_rao": 1000000000
+    },
+    {
+      "id": "8660749-0006",
+      "block_hash": "0x88f46ae6a3e387893365d15b4060b887f6ea337cb2456a82e10ee7a0478d9fdd",
+      "extrinsic_hash": "0x0f3ddedabb0f469f89d81488e14b3a104241863acdf530124f03d3f8c0b46438",
+      "timestamp_utc": "2026-12-14T18:32:36+00:00",
+      "call": "register_network",
+      "event": "NetworkAdded",
+      "fee_rao": 1731779
+    },
+    {
+      "id": "8660779-0006",
+      "block_hash": "0x15b90078195a1303e8eaecbd24e2b518d41a4bee50f503fddf7ff006fc3a0dc1",
+      "extrinsic_hash": "0x40553f9989cf9e8ec9f7c6e8e613cda36c6d32c415a8cc274ed3c2e7db088bed",
+      "timestamp_utc": "2026-12-14T18:38:36+00:00",
+      "call": "start_call",
+      "event": "FirstEmissionBlockNumberSet",
+      "fee_rao": 172344
+    },
+    {
+      "id": "8660785-0005",
+      "block_hash": "0x1c586c97554bd30558e313ccbdf9c22db153b32cd12b54ee1c113d256cdef875",
+      "extrinsic_hash": "0x862cea1d7c2a2b7f9cb451d6c415df8ec5f03e72de34ef87454b26f016bd3100",
+      "timestamp_utc": "2026-12-14T18:39:48+00:00",
+      "call": "set_subnet_identity",
+      "event": "SubnetIdentitySet",
+      "fee_rao": 101655
+    },
+    {
+      "id": "8660790-0007",
+      "block_hash": "0x8b575501e9f41ea4dc2f64ea16d7d1d5c32722da0915cbf1d125ecedfbbc4637",
+      "extrinsic_hash": "0x8edf5f7dc4dc0f4022c26353bd6d1a34cd86f54e73326bff29dfb3bbcb1ac386",
+      "timestamp_utc": "2026-12-14T18:40:48+00:00",
+      "call": "sudo_set_network_pow_registration_allowed",
+      "event": "PowRegistrationAllowed",
+      "fee_rao": 61322
+    },
+    {
+      "id": "8660795-0009",
+      "block_hash": "0x1daa41ffd8770c86cf6226cb68aeb92de184b8db308cd9551d97b313dbe3a19e",
+      "extrinsic_hash": "0xb59edb3ab0bb0e102f6f11e5257d4f60310f2bb11671887d3942db87748ecf07",
+      "timestamp_utc": "2026-12-14T18:41:48+00:00",
+      "call": "pow_register",
+      "event": "NeuronRegistered",
+      "fee_rao": 0,
+      "uid": 1
+    },
+    {
+      "id": "8660800-0007",
+      "block_hash": "0x4405d8d39893e1b1a87c7935326aa9d9da9cc29a3becd74968c51bd4efd4f9ef",
+      "extrinsic_hash": "0xe3a0ebaaede88ae944e7d02cf253b1db63d182dc0e52d8d056fa0534cab3e0d8",
+      "timestamp_utc": "2026-12-14T18:42:48+00:00",
+      "call": "pow_register",
+      "event": "NeuronRegistered",
+      "fee_rao": 0,
+      "uid": 2
+    }
+  ]
+}

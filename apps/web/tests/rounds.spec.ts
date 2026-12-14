@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const challengeId="round-ui-fixture";
 const schedule=Array.from({length:4},()=>({grid_import:38,grid_export:0,charge:0,discharge:0,ev:2,shed:0,curtail:0,flex:0}));
@@ -10,6 +12,32 @@ const rejected={...baseline,uid:2,hotkey:"fixture-rejected",strategy:null,verifi
 const round={challenge_id:challengeId,mode:"localnet",netuid:2,block:605,validator:"fixture-validator",
   observed_at:1797219516,provenance:"recorded",commitment:"fixture-commitment",ranking:[baseline,rejected],
   proposed_weights:{"1":1},submission:null};
+
+test("testnet registration stays separate from the demo snapshot on mobile",async({page})=>{
+  const proof=JSON.parse(readFileSync(resolve("../../benchmarks/testnet/registration-721.json"),"utf8"));
+  await page.setViewportSize({width:360,height:800});
+  await page.route("**/api/v1/network/status",route=>route.fulfill({json:{
+    mode:"public-demo",network:null,status:"unconfigured",netuid:null,block:null,fresh:false,participants:[],
+  }}));
+  await page.route("**/api/v1/network/rounds?*",route=>route.fulfill({json:{
+    mode:"localnet",status:"recorded",rounds:[round],next_offset:null,
+  }}));
+  await page.goto("/console");
+  await page.getByRole("link",{name:`View Bittensor testnet registration for NetUID ${proof.netuid}`}).click();
+  const registration=page.getByRole("region",{name:"Bittensor public testnet"});
+  await expect(registration).toContainText(`NetUID ${proof.netuid}`);
+  await expect(registration).toContainText(proof.extrinsic_id);
+  await expect(registration.locator("time")).toHaveAttribute("datetime",proof.timestamp_utc);
+  await expect(registration.getByLabel("Registration extrinsic hash")).toHaveValue(proof.extrinsic_hash);
+  await expect(page.locator(".kpi").filter({hasText:"Chain snapshot"})).toContainText("Unavailable");
+  await expect(page.getByRole("paragraph").filter({hasText:"Localnet · Recorded round"})).toBeVisible();
+  const receipt=await page.request.get("/registration-721.json");
+  expect(await receipt.json()).toEqual(proof);
+  const deployment=JSON.parse(readFileSync(resolve("../../benchmarks/testnet/deployment-721.json"),"utf8"));
+  await expect(registration).toContainText("Registered miner UIDs");
+  expect(await (await page.request.get("/deployment-721.json")).json()).toEqual(deployment);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
 
 test("recorded round replay preserves provenance and exports the selected audit",async({page})=>{
   await page.setViewportSize({width:390,height:844});

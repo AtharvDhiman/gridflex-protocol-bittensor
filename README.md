@@ -6,6 +6,16 @@ See the [final engineering report](FINAL_DEVELOPMENT_REPORT.md), [implementation
 
 GridFlex compares competing energy dispatch strategies. A validator independently verifies constraint compliance and recomputes cost, emissions, peak import, battery wear and operating resilience. The application is a decision-support sandbox for modeled buildings and microgrids.
 
+## Public testnet and demo
+
+GridFlex registered and activated **NetUID 721** on the official Bittensor testnet on 15 December 2026 IST. The [finalized registration receipt](benchmarks/testnet/registration-721.json) records `SubtensorModule.NetworkAdded` at extrinsic `8660749-0006`. The [deployment record](benchmarks/testnet/deployment-721.json) verifies activation, the public profile and two free miner registrations through proof of work. The project received 2 free test TAO and spent ₹0 of personal funds.
+
+Use the [testnet evidence](hackathon/TESTNET_EVIDENCE.md) to check registration, miner connectivity and weight settlement separately. The [Render demo](https://gridflex-protocol.onrender.com/) runs simulations and offers historical localnet replay. For a read-only check of the public subnet with the pinned CLI, run this in the Linux or WSL subnet environment.
+
+```sh
+btcli subnet show 721 --network test --fallback-endpoints none --json
+```
+
 ## Run locally
 
 Requires Node.js 22, Python 3.12 and [uv](https://docs.astral.sh/uv/).

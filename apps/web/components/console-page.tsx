@@ -8,6 +8,7 @@ import { asset, exportFile, initial, request, timeline, type Bench, type Entry, 
 import { sections,type Section } from "../lib/navigation";
 import { Overview, DispatchDetail, TwinPanel } from "./operations";
 import { DispatchSignal } from "./dispatch-signal";
+import { RegistrationLink, RegistrationProof } from "./registration-proof";
 import { SubnetRounds } from "./subnet-rounds";
 import { ScenarioStudio, Workspace } from "./scenario-studio";
 import { Arena, Attack, Benchmark, Incentives, Network, Validator } from "./subnet-views";
@@ -107,7 +108,8 @@ export function ConsolePage({section}:{section:Section}){
     }
   })();
   return <>
-    <div className={section==="overview"?"page-intro overview-intro":"page-intro"}><div><div className="eyebrow"><span/> GridFlex Protocol</div>
+    <div className={section==="overview"?"page-intro overview-intro":"page-intro"}><div><div className="intro-brand">
+      <div className="eyebrow"><span/> GridFlex Protocol</div>{section==="overview"&&<RegistrationLink/>}</div>
       <h1>{title}</h1><p>{blurbs[section]}</p></div>
       <div className="actions">
         {section==="overview"&&<><Link className="pill gold" href="/console/scenarios"><Plus size={16}/> New simulation</Link>
@@ -123,6 +125,7 @@ export function ConsolePage({section}:{section:Section}){
     {run&&["overview","twin","arena","validators","battery","ev","carbon","incentives"].includes(section)&&
       <div className="context"><span className="status-dot"/><strong>{liveRun?"Simulation run":"Recorded simulation"}</strong><i/> {run.scenario.name}
         <small>{run.challenge.load_kw.length} intervals · {run.challenge.interval_h} h per interval</small></div>}
+    {section==="network"&&<RegistrationProof/>}
     {content}
     {["overview","arena","validators","incentives","network"].includes(section)&&
       <SubnetRounds showEmpty={["validators","network"].includes(section)} rankings={section==="arena"}

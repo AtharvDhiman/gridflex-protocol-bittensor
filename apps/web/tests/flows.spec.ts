@@ -49,7 +49,7 @@ test("attack suite, benchmark and blockchain provenance",async({page})=>{
   await page.getByLabel("Algorithm").selectOption("PowerX");
   await expect(page.getByRole("cell",{name:"PowerX"})).toBeVisible();
   await page.goto("/console/network");
-  await expect(page.getByText("NetUID")).toBeVisible();
+  await expect(page.getByText("NetUID",{exact:true})).toBeVisible();
   await expect(page.getByRole("heading",{name:"Registered participants"})).toBeVisible();
 });
 

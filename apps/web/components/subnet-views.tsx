@@ -93,7 +93,7 @@ export function Incentives({entry,candidates=[]}:{entry?:Entry;candidates?:Entry
 
 export function Network({chain,reload,unavailable=false,loading=false}:{chain?:State;reload:()=>void;unavailable?:boolean;loading?:boolean}){
   const status=loading?"Loading network status…":networkLabel(chain,unavailable);
-  return <><div className="kpis kpis-three"><KPI label="Chain" value={chain?.network??"Unconfigured"} detail={chain?.snapshot_at?
+  return <><div className="kpis kpis-three"><KPI label="Chain snapshot" value={chain?.network??"Unavailable"} detail={chain?.snapshot_at?
     `${chain.fresh&&!unavailable?"Synced":"Last observed"} ${new Date(chain.snapshot_at*1000).toLocaleString()}`:status}/>
     <KPI label="NetUID" value={chain?.netuid?.toString()??"—"}/><KPI label="Block" value={chain?.block?.toLocaleString()??"—"}/></div>
     <Card title="Registered participants" detail={status}

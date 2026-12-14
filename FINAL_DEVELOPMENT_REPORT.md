@@ -1,6 +1,8 @@
 # GridFlex final development report
 
-The GridFlex repository is public and the product can demonstrate independently checked energy dispatch, signed miner responses and labeled historical replay. Public-chain registration and active testnet settlement remain outstanding. See the [release status](FINAL_DEPLOYMENT_STATUS.md) and [owner actions](REMAINING_OWNER_ACTIONS.md).
+The GridFlex repository is public and the product can demonstrate independently checked energy dispatch, signed miner responses and labeled historical replay. **GridFlex registered NetUID 721** on the official Bittensor testnet on 15 December 2026 IST. The [finalized registration](benchmarks/testnet/registration-721.json) records `8660749-0006` and a creation cost of 1 test TAO. The project received 2 free test TAO and spent ₹0 of personal funds. The updated Python suite passed 57 tests.
+
+See [public testnet evidence](hackathon/TESTNET_EVIDENCE.md) for independent checks of activation, miner connectivity and weights, [release status](FINAL_DEPLOYMENT_STATUS.md) for the hosted demo and [owner actions](REMAINING_OWNER_ACTIONS.md) for submission.
 
 ## Engineering changes
 
@@ -18,7 +20,7 @@ bash scripts/start_demo.sh
 uv run --locked python -m scripts.run_all_checks
 uv run --locked --group subnet python -m scripts.miner_competition
 uv run --locked --group subnet python -m scripts.signed_http_smoke
-uv run --locked --group subnet python -m scripts.testnet_preflight
+uv run --locked --group subnet python -m scripts.subnet_lifecycle inspect --mode public-testnet --netuid 721
 uv run --locked --group grid pytest -q
 ```
 

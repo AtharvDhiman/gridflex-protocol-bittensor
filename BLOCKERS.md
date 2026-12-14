@@ -6,7 +6,7 @@ The public demo is deployed on [Render Free](https://gridflex-protocol.onrender.
 
 ## Official testnet
 
-The official test network responded to SDK reads. A public GridFlex subnet requires a funded owner-controlled test wallet, explicitly approved testnet registration and fees, a permitted validator, and an externally reachable signed miner origin. Request test TAO in the official Bittensor Discord and provide public hotkey/NetUID details after registration. Keep wallet seed phrases and signing keys private. No public NetUID or public weight transaction has been recorded.
+Funding and registration are complete. GridFlex received 2 free test TAO and [registered NetUID 721](benchmarks/testnet/registration-721.json) at `8660749-0006` on 15 December 2026 IST. Personal spend was ₹0. Check [testnet evidence](hackathon/TESTNET_EVIDENCE.md) for the activation state, externally reachable signed miner services, validator permit and verified public weights. Keep signing keys and recovery material private.
 
 ## Competition eligibility
 

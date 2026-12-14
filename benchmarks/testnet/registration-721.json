@@ -1,0 +1,18 @@
+{
+  "mode": "public-testnet",
+  "network": "test",
+  "endpoint": "wss://test.finney.opentensor.ai:443",
+  "netuid": 721,
+  "registration_verified": true,
+  "extrinsic_id": "8660749-0006",
+  "extrinsic_hash": "0x0f3ddedabb0f469f89d81488e14b3a104241863acdf530124f03d3f8c0b46438",
+  "block_hash": "0x88f46ae6a3e387893365d15b4060b887f6ea337cb2456a82e10ee7a0478d9fdd",
+  "registered_at_block": 8660749,
+  "timestamp_utc": "2026-12-14T18:32:36+00:00",
+  "finalized_block": 8660751,
+  "registration_cost_rao": 1000000000,
+  "owner": "5EFLv7RMqC1Q1W5kScdQe7GUrczsjAYoYnBwKBXkT2dRH3Rt",
+  "owner_hotkey": "5HQvmKP9eYSdGJWGbfdaXQVoWBmD9qc6dLnbdNYDVW2UzpHq",
+  "call": "SubtensorModule.register_network",
+  "event": "SubtensorModule.NetworkAdded"
+}

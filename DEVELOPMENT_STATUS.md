@@ -77,3 +77,11 @@ The testnet preflight reports the shortfall in integer RAO. The subnet inspectio
 Two free community faucet transfers finalized at `8660261-0009` and `8660288-0008`. The testnet account received 2 test TAO in total. The initial registration returned a pre-inclusion rate limit with no receipt ID. A separate chain read confirmed nonce 0, full balance and no assigned subnet. The chain's global registration interval was 720 blocks following block 8,660,028. At finalized block 8,660,305 the next eligible block was 8,660,748. This observation is historical and does not reserve a slot.
 
 Preflight now reports the global window separately from the funds check. The direct registration verifier checks finalized inclusion and matching ownership. The expanded Python suite passed 57 tests.
+
+## NetUID 721 activated · 15 December 2026 IST
+
+GridFlex registered on the official Bittensor testnet in block 8,660,749. The early read after inclusion did not confirm ownership. Independent RPC reads at the registration block and at finalized block 8,660,751 matched both public owner keys and the creation event. Activation finalized in block 8,660,779 and the first emission block was 8,660,780. The on-chain profile contains the project name, public GitHub repository and Render link.
+
+After owner approval, the subnet enabled proof-of-work admission and registered two locally operated miner keys as UIDs 1 and 2. Both registrations cost zero. The owner used 1 test TAO for creation and 0.002067100 test TAO for fees. The balance at block 8,660,800 was 0.997932900 test TAO. Personal spending was ₹0.
+
+The [deployment record](benchmarks/testnet/deployment-721.json) links all eight finalized transactions. The console separates these recorded facts from the live snapshot and simulation. At finalized block 8,660,804 UID 0 had no validator permit. Public miner reachability and weight submission remain unverified. The temporary localnet test nodes were stopped after the local runs. Their ledger and original receipts are preserved.
