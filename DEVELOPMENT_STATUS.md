@@ -28,8 +28,14 @@ Production build and all eight Playwright tests passed. Touch layouts were teste
 
 ## Render Free deployment
 
-The [GridFlex public demo](https://gridflex-protocol.onrender.com/) is live on a Render Free Docker web service in Singapore. Deploy `dep-dcf51bt6e07s73bjoel0` runs commit `f6a39ab` from the private GitHub source repository. Render health checks returned HTTP 200. A mobile browser loaded the live frontend, ran a fresh scenario, and displayed the verified EcoMind result. The network endpoint identified the deployment as `public-demo`.
+The [GridFlex public demo](https://gridflex-protocol.onrender.com/) is hosted on a Render Free Docker web service in Singapore. The initial deploy `dep-dcf51bt6e07s73bjoel0` ran commit `f6a39ab` from the private GitHub source repository. Render health checks returned HTTP 200. A mobile browser loaded the live frontend, ran a fresh scenario, and displayed the verified EcoMind result. The network endpoint identified the deployment as `public-demo`.
 
 The `render-preview` profile uses ephemeral, browser-isolated jobs. It serves recorded benchmarks and the model registry, with ONNX inference available in the browser. The full optimizer, saved workspaces and public testnet registration remain separate. No paid services were provisioned for this deployment.
 
 Live desktop browser checks verified ONNX WebAssembly inference and passed 24 of 24 feasibility probes. The Render process reported 55.51 MiB RSS after the smoke tests.
+
+## Interface refresh
+
+Updated 2026-12-14. The Energy Fibres landing has larger typography, chapter navigation and a dispatch profile drawn from the recorded simulation. The console adds a baseline comparison for cost, peak import and emissions, a validator reward gauge and workspace search with Ctrl+K or Command+K. The mobile console keeps its bottom navigation and uses a compact header and search.
+
+The production static export, lint and TypeScript checks passed. All nine Playwright flows passed locally, including keyboard search, verification, WASM inference, exports and the 320×568, 390×844 and 844×390 touch layouts.

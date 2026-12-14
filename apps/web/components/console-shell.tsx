@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "./brand";
+import { ConsoleSearch } from "./console-search";
 import { request, type State } from "../lib/api";
 import { groups, route, sections } from "../lib/navigation";
 
@@ -16,7 +17,7 @@ const quickLinks = [
 ];
 
 function Shell({children}:{children:React.ReactNode}){
-  const path=usePathname();
+  const path=usePathname().replace(/\/+$/,"")||"/";
   const [open,setOpen]=useState(false);
   const drawer=useRef<HTMLElement>(null);
   const closeButton=useRef<HTMLButtonElement>(null);
@@ -79,8 +80,10 @@ function Shell({children}:{children:React.ReactNode}){
         <button className="mobile-menu" aria-label="Open navigation" aria-controls="console-navigation"
           aria-expanded={open} onClick={showMenu}><Menu size={21}/></button>
         <span className="workspace-crumb">Workspace</span><i className="workspace-crumb">/</i><strong>{item?.[1]??"Console"}</strong></div>
-        <Link href="/console/network" className="mode"><Radio size={13}/> {mode==="simulation"?"Simulation":mode==="localnet"?"Localnet":
-          mode==="public-testnet"?"Public testnet":"Public demo"}</Link>
+        <div className="console-toolbar"><ConsoleSearch disabled={open}/>
+          <Link href="/console/network" className="mode"><Radio size={13}/> {mode==="simulation"?"Simulation":mode==="localnet"?"Localnet":
+            mode==="public-testnet"?"Public testnet":"Public demo"}</Link>
+        </div>
       </header>
       <main className="work-area">{children}</main>
       <nav className="mobile-dock" aria-label="Quick navigation">

@@ -71,6 +71,23 @@ test("mobile navigation and ROI respond",async({page})=>{
   await expect(page.getByText("$18.00",{exact:true})).toBeVisible();
 });
 
+test("workspace search filters and navigates by keyboard",async({page})=>{
+  await page.goto("/console/");
+  await expect(page.getByRole("link",{name:"Command center"})).toHaveAttribute("aria-current","page");
+  await page.keyboard.press("Control+k");
+  const search=page.getByRole("dialog",{name:"Search workspace"});
+  const field=search.getByRole("textbox",{name:"Find a page"});
+  await expect(field).toBeFocused();
+  await field.fill("missing destination");
+  await expect(search.getByRole("status")).toHaveText("No pages match your search.");
+  await field.fill("model registry");
+  await field.press("ArrowDown");
+  await expect(search.getByRole("link",{name:/Model registry/})).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading",{name:"Model registry",exact:true})).toBeVisible();
+  await expect(search).toBeHidden();
+});
+
 for(const viewport of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]){
   test.describe(`touch layout ${viewport.width}×${viewport.height}`,()=>{
     test.use({viewport,isMobile:true,hasTouch:true});

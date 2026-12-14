@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, BatteryCharging, CirclePlus, Cpu, Gauge, ShieldCheck, Sun, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "./brand";
+import { DispatchSignal } from "./dispatch-signal";
 import { createFibres } from "../lib/fibres";
 import { fade, storyTime } from "../lib/story";
 import { createFibreFallback } from "../lib/fibre-fallback";
@@ -29,13 +30,15 @@ export function Landing() {
   const canvas=useRef<HTMLCanvasElement>(null);
   const backup=useRef<HTMLCanvasElement>(null);
   const panels=useRef<(HTMLElement|null)[]>([]);
+  const readout=useRef<HTMLDivElement>(null);
+  const chapters=useRef<HTMLElement>(null);
   const scrollControl=useRef<HTMLButtonElement>(null);
   useEffect(()=>{
     const media=matchMedia("(prefers-reduced-motion: reduce)");
     let engine:ReturnType<typeof createFibres>;
     try{if(canvas.current)engine=createFibres(canvas.current);}catch(error){console.warn("Fibre renderer unavailable",error);}
     let travel=storyScrollLength();
-    let previous=performance.now(),smoothed=scrollY/travel*18,frame=0,lastPaint=0,lastT=-1;
+    let previous=performance.now(),smoothed=scrollY/travel*18,frame=0,lastPaint=0,lastT=-1,lastChapter=-1;
     function resize(){travel=storyScrollLength();lastT=-1;}
     window.addEventListener("resize",resize);
     const start=previous;
@@ -65,6 +68,20 @@ export function Landing() {
             : `translateY(${-slide*(i===0?71:18)}vh)`;
         });
         if(scrollControl.current){scrollControl.current.style.opacity=String(1-fade(t,3.45,3.9));scrollControl.current.inert=t>3.85;}
+        if(readout.current){
+          const visible=opacity[0]>.08;
+          readout.current.inert=!visible;
+          readout.current.style.opacity=String(opacity[0]);
+          readout.current.style.visibility=visible?"visible":"hidden";
+        }
+        const chapter=t<3.95?0:t<10?1:t<18?2:3;
+        if(chapter!==lastChapter){
+          chapters.current?.querySelectorAll("button").forEach((button,index)=>{
+            if(chapter===index)button.setAttribute("aria-current","step");
+            else button.removeAttribute("aria-current");
+          });
+          lastChapter=chapter;
+        }
       }
       for(const row of words){
         const i=Number(row.element.dataset.scramble);
@@ -101,11 +118,14 @@ export function Landing() {
       </nav><Link href="/console" className="pill subdued">Open console <ArrowRight size={14}/></Link></header>
       <section className="story-copy hero-copy" ref={el=>{panels.current[0]=el;}}>
         <div className="eyebrow"><span aria-hidden="true"/>Grid intelligence</div>
-        <h1 aria-label="Next-generation energy networks"><span data-scramble="0" aria-hidden="true">Next-generation</span><br/><span data-scramble="0" aria-hidden="true">energy networks.</span></h1>
+        <h1 aria-label="Next-generation energy networks"><span data-scramble="0" aria-hidden="true">Next-generation</span><br/><span className="hero-accent" data-scramble="0" aria-hidden="true">energy networks.</span></h1>
         <p>Competing algorithms find better ways to route and store power. Independent validators check every dispatch against the physics of the grid.</p>
         <div className="hero-actions"><Link href="/console" className="pill primary">Launch GridFlex <CirclePlus size={24}/></Link>
           <button className="pill subdued" onClick={()=>go(18)}>View platform <ArrowRight size={15}/></button></div>
       </section>
+      <div className="hero-readout" ref={readout}>
+        {demo&&winner&&<DispatchSignal run={demo} entry={winner} source="Recorded simulation"/>}
+      </div>
       <section className="story-copy platform-copy" ref={el=>{panels.current[1]=el;}}>
         <div className="eyebrow"><span aria-hidden="true"/>About the platform</div>
         <h2 aria-label="One platform. A more flexible grid."><span data-scramble="1" aria-hidden="true">One platform.</span><br/><span data-scramble="1" aria-hidden="true">A more flexible grid.</span></h2>
@@ -131,7 +151,12 @@ export function Landing() {
           </div></div>
       </section>
       <button ref={scrollControl} onClick={()=>go(2)} className="story-scroll"><span><ArrowDown size={16}/></span>Explore the platform</button>
-      <div className="stage-caption" aria-hidden="true"><span/>GRIDFLEX ENERGY NETWORK</div>
+      <nav className="story-chapters" aria-label="Story chapters" ref={chapters}>
+        <button onClick={()=>go(0)}>Intro</button>
+        <button onClick={()=>go(2)}>Coordination</button>
+        <button onClick={()=>go(10.5)}>Verification</button>
+        <button onClick={()=>go(18)}>Preview</button>
+      </nav>
     </main>
   </>;
 }

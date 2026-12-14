@@ -7,6 +7,7 @@ import { useState } from "react";
 import { asset, exportFile, initial, request, timeline, type Bench, type Entry, type Model, type Run, type State } from "../lib/api";
 import { sections,type Section } from "../lib/navigation";
 import { Overview, DispatchDetail, TwinPanel } from "./operations";
+import { DispatchSignal } from "./dispatch-signal";
 import { ScenarioStudio, Workspace } from "./scenario-studio";
 import { Arena, Attack, Benchmark, Incentives, Network, Validator } from "./subnet-views";
 import { Developer, Economics, Forecast, Health, ModelRegistry, ROI, SettingsView } from "./tools-views";
@@ -84,7 +85,7 @@ export function ConsolePage({section}:{section:Section}){
     }
   })();
   return <>
-    <div className="page-intro"><div><div className="eyebrow"><span/> GridFlex Protocol</div>
+    <div className={section==="overview"?"page-intro overview-intro":"page-intro"}><div><div className="eyebrow"><span/> GridFlex Protocol</div>
       <h1>{title}</h1><p>{blurbs[section]}</p></div>
       <div className="actions">
         {section==="overview"&&<><Link className="pill gold" href="/console/scenarios"><Plus size={16}/> New simulation</Link>
@@ -94,6 +95,7 @@ export function ConsolePage({section}:{section:Section}){
           <button className="action" onClick={()=>exportFile("gridflex-run.json",JSON.stringify(run,null,2),"application/json")}><FileJson size={14}/> JSON</button>
         </>}
       </div>
+      {section==="overview"&&run&&best&&<DispatchSignal run={run} entry={best} source={liveRun?"Simulation run":"Recorded simulation"}/>}
     </div>
     {run&&["overview","twin","arena","validators","battery","ev","carbon","incentives"].includes(section)&&
       <div className="context"><span className="status-dot"/><strong>{liveRun?"Simulation run":"Recorded simulation"}</strong><i/> {run.scenario.name}

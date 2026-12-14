@@ -1,15 +1,19 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Activity, ArrowUpRight, Battery, ChartNoAxesCombined, Cloud, Network as NetworkIcon, Pause, Play, ShieldCheck, Sun, Zap } from "lucide-react";
+import { Activity, ArrowUpRight, Battery, ChartNoAxesCombined, Cloud, Network as NetworkIcon, Pause, Play, Sun, Zap } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { hour, money, number, timeline, type Entry, type Run, type State } from "../lib/api";
 import { Card, KPI, Plot } from "./visuals";
 
 const TwinScene=dynamic(()=>import("./twin-scene").then(m=>m.TwinScene),{ssr:false,loading:()=> <div className="twin-loading">Loading 3D scene…</div>});
 const energySeries=[{key:"grid",label:"Optimized import",area:true},{key:"solar",label:"Solar generation"},{key:"load",label:"Building load"},
   {key:"baseline",label:"Baseline import"}];
+
+function changeFromBaseline(value:number|undefined,baseline:number){
+  return value===undefined||baseline<=0?undefined:Math.round((value-baseline)/baseline*1000)/10;
+}
 
 export function Overview({run,entry,chain}:{run:Run;entry?:Entry;chain?:State}){
   const c=run.challenge,m=entry?.report;
@@ -19,18 +23,23 @@ export function Overview({run,entry,chain}:{run:Run;entry?:Entry;chain?:State}){
   const rows=timeline(run,entry).slice(range==="12"?12:0);
   return <>
     <div className="kpis">
-      <KPI label="Operating cost" value={m?money(m.cost):"—"} detail={`Baseline ${money(run.baseline.cost)} per modeled day`} icon={<ChartNoAxesCombined size={17}/>}/>
-      <KPI label="Peak grid import" value={m?number(m.peak):"—"} unit="kW" detail={`Baseline ${number(run.baseline.peak)} kW`} icon={<Zap size={17}/>}/>
-      <KPI label="Grid emissions" value={m?number(m.emissions):"—"} unit="kg CO₂" detail={`Baseline ${number(run.baseline.emissions)} kg CO₂`} icon={<Cloud size={17}/>}/>
+      <KPI label="Operating cost" value={m?money(m.cost):"—"} detail={`Baseline ${money(run.baseline.cost)} per modeled day`} icon={<ChartNoAxesCombined size={17}/>} change={changeFromBaseline(m?.cost,run.baseline.cost)}/>
+      <KPI label="Peak grid import" value={m?number(m.peak):"—"} unit="kW" detail={`Baseline ${number(run.baseline.peak)} kW`} icon={<Zap size={17}/>} change={changeFromBaseline(m?.peak,run.baseline.peak)}/>
+      <KPI label="Grid emissions" value={m?number(m.emissions):"—"} unit="kg CO₂" detail={`Baseline ${number(run.baseline.emissions)} kg CO₂`} icon={<Cloud size={17}/>} change={changeFromBaseline(m?.emissions,run.baseline.emissions)}/>
       <KPI label="Solar generation" value={number(renewable)} unit="kWh" detail={`Building demand ${number(total,0)} kWh`} icon={<Sun size={17}/>}/>
     </div>
-    <div className="detail-grid"><Card title="Energy dispatch" detail="Power by interval" extra={<select aria-label="Time range" value={range} onChange={e=>setRange(e.target.value)}>
+    <div className="detail-grid"><Card className="dispatch-card" title="Energy dispatch" detail="Power by interval (kW)" extra={<select aria-label="Time range" value={range} onChange={e=>setRange(e.target.value)}>
       <option value="24">Full day</option><option value="12">Hours 12–23</option></select>}>
-      <Plot rows={rows} series={energySeries} yUnit=" kW"/></Card>
-      <Card title="Validator result" detail="Selected strategy"><div className="winner-tile"><span><ShieldCheck size={19}/></span>
-        <div><strong>{entry?.name??"No feasible dispatch"}</strong><small>{entry?.method??run.status}</small></div></div>
-        <dl className="data-list"><div><dt>Reward</dt><dd>{entry?number(entry.reward,3):"—"}</dd></div>
-          <div><dt>Physical checks</dt><dd>{m?.valid?"Passed":"Unavailable"}</dd></div><div><dt>Verified candidates</dt><dd>{run.miners.filter(x=>x.report.valid).length}/{run.miners.length}</dd></div>
+      <Plot rows={rows} series={energySeries}/></Card>
+      <Card className="validator-card" title="Validator result" detail="Selected strategy">
+        <div className="verification-tile">
+          <div className="verification-score" style={{"--reward": `${Math.max(0,Math.min(1,entry?.reward??0))*100}%`} as CSSProperties}>
+            <div><strong>{entry?number(entry.reward,3):"—"}</strong><small>Reward</small></div>
+          </div>
+          <div><strong>{entry?.name??"No feasible dispatch"}</strong><small>{entry?.method??run.status}</small></div>
+        </div>
+        <dl className="data-list">
+          <div><dt>Physical checks</dt><dd className={m?.valid?"pass":undefined}>{m?.valid?"Passed":"Unavailable"}</dd></div><div><dt>Verified candidates</dt><dd>{run.miners.filter(x=>x.report.valid).length}/{run.miners.length}</dd></div>
           <div><dt>Chain</dt><dd>{chain?.network??"Unconfigured"}</dd></div></dl>
         <Link href="/console/validators" className="small-link">Open validator center <ArrowUpRight size={15}/></Link></Card></div>
     <div className="detail-grid"><Card title="Dispatch decisions" detail="Derived from the verified schedule">
