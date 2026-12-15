@@ -15,11 +15,71 @@ from types import SimpleNamespace
 import psutil
 
 from gridflex.chain import save_json
+from gridflex.scenarios import ScenarioSettings
 from gridflex.transport import miner_service
 from neurons.validator import restore_scores, round_scores
 from scripts.hosted_721 import IDENTITIES, INTERVAL, STRATEGIES, observe, pinned_state, signed_pair
 
 PROFILE = "offchain-delegated"
+RETRY_SECONDS = 12
+TRANSIENT_ERRORS = frozenset(
+    {
+        "ConnectError",
+        "ConnectTimeout",
+        "ReadTimeout",
+        "ReadError",
+        "WriteTimeout",
+        "WriteError",
+        "RemoteProtocolError",
+        "TimeoutError",
+        "HTTP408",
+        "HTTP502",
+        "HTTP503",
+        "HTTP504",
+    }
+)
+
+
+def transient_peers(report, sessions):
+    """Only retry when every missing reply is a known transport failure."""
+    rows = report.get("ranking", [])
+    if (
+        report.get("status") != "evaluated"
+        or report.get("hotkey") != sessions[0]
+        or len(rows) != len(STRATEGIES)
+        or {r["uid"] for r in rows} != set(STRATEGIES)
+    ):
+        return []
+    failed = []
+    for row in rows:
+        uid = row["uid"]
+        if row.get("hotkey") != sessions[uid]:
+            return []
+        if row.get("error") in TRANSIENT_ERRORS and "dispatch" not in row:
+            failed.append(f"{uid}-{row['error']}")
+        elif (
+            row.get("error")
+            or row.get("response_signature_verified") is not True
+            or row.get("dispatch", {}).get("strategy") != STRATEGIES[uid]
+        ):
+            return []
+    return failed
+
+
+class IncompleteRound(RuntimeError):
+    """Bounded diagnostics only. Never log raw peer payloads or exceptions."""
+
+    def __init__(self, report, sessions):
+        self.reason = "unverified-pair"
+        self.settings = None
+        if "submission" in report:
+            self.reason = "unexpected-submission"
+        elif report.get("status") in ("infeasible-reference", "no-reachable-miner-endpoints"):
+            self.reason = report["status"]
+        elif failed := transient_peers(report, sessions):
+            self.reason = "transport-" + "-".join(failed)
+            self.settings = ScenarioSettings.model_validate(report["settings"])
+        super().__init__(self.reason)
 
 
 def session_wallets(folder):
@@ -108,7 +168,7 @@ async def evaluate(
     )
     verify_authority(certificate, request)
     if not signed_pair(result, sessions) or "submission" in result:
-        raise RuntimeError("Expected both signed proposals")
+        raise IncompleteRound(result, sessions)
     result.update(
         deployment=request["deployment"],
         history=dict(book.history),
@@ -174,36 +234,62 @@ async def run(folder, *, public=False, origin=None):
 async def run_cycles(target, request, cert, wallets, apps, monitor, origin):
     # Store a single recoverable checkpoint. Settlements and public archives
     # remain entirely separate from this private worker.
+    retrying = False
+    retry_settings = None
     while True:
+        delay = INTERVAL
+        settings, retry_settings = retry_settings, None
+        stage = "authorization"
         try:
             verify_authority(cert, request)
+            stage = "observation"
             observed = await observe()
             if monitor:
                 monitor.observed(pinned_state(observed))
+            stage = "checkpoint"
             prior = json.loads(target.read_text(encoding="utf-8")) if target.exists() else None
+            stage = "evaluation"
             async with asyncio.timeout(50):
-                report = await evaluate(observed, request, cert, wallets, apps, prior, origin=origin)
+                report = await evaluate(
+                    observed, request, cert, wallets, apps, prior, settings, origin=origin
+                )
             if report is not None:
+                stage = "recording"
                 save_json(target, report)
                 if monitor:
                     await asyncio.to_thread(monitor.status.record, report)
+                    monitor.recorded()
                 print(json.dumps(summary(report)), flush=True)
             else:
                 print(json.dumps({"status": "waiting-for-next-block"}), flush=True)
         except Exception as exc:
             if monitor:
                 monitor.pause()
+            expired = time.time() >= cert["expires_at"]
+            transient = stage == "observation" and isinstance(exc, OSError)
+            if stage == "evaluation" and isinstance(exc, IncompleteRound):
+                transient = exc.settings is not None
+            # Discard the failed attempt. Re-read the permit and the last
+            # committed scores, then issue a new synthetic challenge exactly once.
+            if transient and not retrying and not expired:
+                delay = RETRY_SECONDS
+                if isinstance(exc, IncompleteRound):
+                    retry_settings = exc.settings
             print(
                 json.dumps(
                     {
                         "status": "paused",
+                        "stage": stage,
                         "cause": type(exc).__name__,
-                        "authorization_expired": time.time() >= cert["expires_at"],
+                        "reason": exc.reason if isinstance(exc, IncompleteRound) else None,
+                        "authorization_expired": expired,
+                        "next_attempt_s": delay,
                     }
                 ),
                 flush=True,
             )
-        await asyncio.sleep(INTERVAL)
+        retrying = delay == RETRY_SECONDS
+        await asyncio.sleep(delay)
 
 
 def main():

@@ -190,5 +190,9 @@ async def query(
                 response_auth={key: response.headers[key] for key in headers},
             )
         return dispatch, latency, None
+    except httpx.HTTPStatusError as error:
+        # Keep only the numeric status. A signed round must distinguish a
+        # temporary gateway outage from a rejected request.
+        return None, (time.perf_counter() - started) * 1000, f"HTTP{error.response.status_code}"
     except (TimeoutError, httpx.HTTPError, bt.http_auth.AuthError, ValueError) as error:
         return None, (time.perf_counter() - started) * 1000, type(error).__name__

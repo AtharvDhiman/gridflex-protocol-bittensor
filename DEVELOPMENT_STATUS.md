@@ -4,6 +4,10 @@ Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet Net
 
 ## External timer verification · 15 December 2026 IST
 
+At 22:10 IST the [GitHub push check](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49592272115) and Supabase run 8 both detected a real worker readiness failure. Both individual miners remained ready. The validator logged a runtime error without enough detail to determine its cause. The next verified round was observed at testnet block 8,667,390. A manual check of the new timer workflow also succeeded. This manual run does not establish cron execution.
+
+The worker now distinguishes temporary transport problems from unverified replies. It pauses on failure, logs the stage and uses one early retry after 12 seconds for selected transport errors. It rechecks authorization and the roster, restores the last persisted scores and issues a fresh challenge for the same scenario after a transient reply failure. The monitor probes when the worker pauses or returns online and invalidates obsolete passing samples immediately. Tests passed with warnings treated as errors on Linux (223) and Windows (198 with four platform or optional skips).
+
 Supabase recorded seven consecutive successful executions of `gridflex-721-health` from 21:35 through 22:05 IST. The [verification query](scripts/verify_worker_monitor.sql) now includes the interval between runs and the first error line on failure. The GitHub workflow had only push and manual runs. A [dedicated scheduled workflow](.github/workflows/energy-schedule.yml) now invokes the existing read-only check on its own schedule. Only a GitHub run with the schedule event confirms that timer.
 
 ## Outage scheduling and health checks · 15 December 2026 IST

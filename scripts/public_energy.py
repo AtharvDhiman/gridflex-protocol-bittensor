@@ -56,6 +56,20 @@ class PublicMonitor:
         self.expires = certificate["expires_at"]
         self.authorized_until = 0
         self.transport = transport
+        self._phase = "starting"
+        self.changed = asyncio.Event()
+
+    def _transition(self, phase):
+        if self._phase != phase:
+            self._phase = phase
+            # A probe keeps the event for its own phase. Once set, it stays
+            # invalid even if pause and recovery occur during the same probe.
+            self.changed.set()
+            self.changed = asyncio.Event()
+
+    def recorded(self):
+        # Called on the event loop after the signed pair has been persisted.
+        self._transition(self.snapshot()["status"])
 
     def observed(self, observation):
         # Called only after pinned_state validates all three UIDs and the validator permit.
@@ -67,6 +81,7 @@ class PublicMonitor:
     def pause(self):
         self.authorized_until = 0
         self.status.pause()
+        self._transition("paused")
 
     def snapshot(self):
         data = self.status.snapshot()
@@ -110,19 +125,36 @@ async def probe(client, monitor):
     return {**result, "checked_at": int(time.time()), "status": "pass" if ok else "fail"}
 
 
+async def wait_for_probe(changed, deadline):
+    try:
+        async with asyncio.timeout_at(deadline):
+            await changed.wait()
+    except TimeoutError:
+        pass
+
+
 def public_app(solvers, monitor):
-    # Only the server's timer appends observations. Reading the endpoint does
-    # not trigger a check. External HTTPS is monitored separately by Actions.
+    # A single task samples periodically and on validator transitions. Reading
+    # the endpoint never starts a probe. External HTTPS is checked separately.
     samples = deque(maxlen=10)
+    sampled_phase = monitor.changed
     revision = os.getenv("GRIDFLEX_REVISION", "")
 
     async def watch(app):
+        nonlocal sampled_phase
+        loop = asyncio.get_running_loop()
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://worker.local", trust_env=False
         ) as client:
             while True:
-                samples.append(await probe(client, monitor))
-                await asyncio.sleep(PROBE_INTERVAL)
+                changed = monitor.changed
+                deadline = loop.time() + PROBE_INTERVAL
+                sample = await probe(client, monitor)
+                if changed.is_set():
+                    continue
+                samples.append(sample)
+                sampled_phase = changed
+                await wait_for_probe(changed, deadline)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -175,6 +207,9 @@ def public_app(solvers, monitor):
     async def health_monitor():
         state = samples[-1]["status"] if samples else "starting"
         if samples and not 0 <= time.time() - samples[-1]["checked_at"] < 2 * PROBE_INTERVAL:
+            state = "stale"
+        elif state == "pass" and (sampled_phase.is_set() or monitor.snapshot()["status"] != "online"):
+            # Retain the historical sample as measured until the new probe finishes.
             state = "stale"
         return JSONResponse(
             {
