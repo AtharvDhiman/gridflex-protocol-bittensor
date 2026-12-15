@@ -67,7 +67,7 @@ def test_public_projection_and_health(tmp_path, certificate, monkeypatch):
     first, second = current["last_round"]["miners"]
     assert first["uid"] == 2 and first["latency_ms"] == 25 and first["weight"] == 1
     assert second["uid"] == 1 and second["weight"] == 0 and not second["valid"]
-    assert "weight" not in current["history"][0]["miners"][0]
+    assert {m["uid"]: m["weight"] for m in current["history"][0]["miners"]} == {1: 0, 2: 1}
     for text in (json.dumps(current), (tmp_path / "live-history.json").read_text()):
         assert "private-sentinel" not in text
         assert certificate["deployment"] not in text
@@ -91,15 +91,101 @@ def test_public_projection_and_health(tmp_path, certificate, monkeypatch):
         live.record(report(certificate, 125))
 
 
+def detailed_report(cert, block=123):
+    sample = report(cert, block)
+    sample["challenge"] = {
+        "integrity": "ab" * 32,
+        "scenario_id": "private-sentinel",
+        "challenge_id": "private-sentinel",
+    }
+    sample["settings"] = {"seed": "private-sentinel"}
+    sample["revealed_seed"] = "private-sentinel"
+    parts = dict(cost=0.28, peak=0.17, robustness=0.1, carbon=0.09, battery=0.05, latency=0.04)
+    for row in sample["ranking"]:
+        if row["uid"] == 2:
+            row["contributions"] = {**parts, "debug": "private-sentinel"}
+            row["report"]["violations"] = []
+        else:
+            row["contributions"] = dict.fromkeys(parts, 0.0)
+            row["report"]["violations"] = [
+                "0:battery-soc",
+                "21:battery-soc",
+                "deadline",
+                "private-sentinel",
+                "1:private-sentinel:energy-balance",
+                {"debug": "private-sentinel"},
+            ]
+    return sample
+
+
+def test_diagnostics_only_in_latest_verified_round(tmp_path, certificate):
+    live = LiveStatus(tmp_path, certificate)
+    sample = detailed_report(certificate)
+    live.record(sample)
+    current = live.snapshot()
+    latest = current["last_round"]
+    assert latest["challenge_digest"] == "ab" * 32
+    first, second = latest["miners"]
+    assert first["valid"] and first["violations"] == []
+    assert first["contributions"] == dict(
+        cost=0.28, peak=0.17, robustness=0.1, carbon=0.09, battery=0.05, latency=0.04
+    )
+    assert second["violations"] == ["battery-soc", "deadline"]
+    assert not any(second["contributions"].values())
+    text = json.dumps(current, allow_nan=False)
+    for key in ("private-sentinel", "scenario_id", "challenge_id", "settings", "seed", "dispatch"):
+        assert key not in text
+    # A consumer cannot mutate the next response. A restored process only has aggregates.
+    first["contributions"]["cost"] = -1
+    second["violations"].clear()
+    assert json.dumps(live.snapshot()["last_round"]) == json.dumps(json.loads(text)["last_round"])
+    saved = (tmp_path / "live-history.json").read_text()
+    restored = LiveStatus(tmp_path, certificate).snapshot()
+    for source in (saved, json.dumps(current["history"]), json.dumps(restored)):
+        for forbidden in ("private-sentinel", "challenge_digest", "contributions", "violations"):
+            assert forbidden not in source
+    assert restored["history"] == current["history"]
+    live.record(report(certificate, 124))
+    assert "challenge_digest" not in live.snapshot()["last_round"]
+    assert all("contributions" not in m for m in live.snapshot()["last_round"]["miners"])
+
+
+@pytest.mark.parametrize("bad", [True, -0.1, 1.1, float("nan"), float("inf"), "private-sentinel", 0.03])
+def test_malformed_diagnostics_do_not_hide_round(tmp_path, certificate, bad):
+    live = LiveStatus(tmp_path, certificate)
+    sample = detailed_report(certificate)
+    sample["challenge"]["integrity"] = "A" * 64
+    for row in sample["ranking"]:
+        row["contributions"]["cost"] = bad
+        row["report"]["violations"] = ["private-sentinel"]
+    live.record(sample)
+    current = live.snapshot()
+    assert current["status"] == "online"
+    latest = current["last_round"]
+    assert "challenge_digest" not in latest
+    assert all("contributions" not in m and "violations" not in m for m in latest["miners"])
+    assert "private-sentinel" not in json.dumps(current, allow_nan=False)
+
+
 def test_history_survives_restart_and_rejects_malformed_storage(tmp_path, certificate):
     live = LiveStatus(tmp_path, certificate)
     for block in range(1, HISTORY_LIMIT + 4):
-        live.record(json.loads(json.dumps(report(certificate, block))))
+        sample = detailed_report(certificate, block)
+        sample["ranking"][0]["report"] = {"valid": True, "violations": []}
+        sample["ranking"][0]["reward"] = 0.73
+        sample["ranking"][0]["contributions"] = sample["ranking"][1]["contributions"]
+        weight = block / 100
+        sample["proposed_weights"] = {1: weight, 2: 1 - weight}
+        live.record(json.loads(json.dumps(sample)))
     live.record(report(certificate, 1))
+    assert len(json.dumps(live.snapshot(), allow_nan=False).encode()) < 65_536
     restored = LiveStatus(tmp_path, certificate).snapshot()
     assert restored["status"] == "starting"
     assert restored["validator"]["permit"] is None
-    assert restored["last_round"]["miners"][0]["weight"] == 1
+    for row in restored["history"]:
+        weight = row["block"] / 100
+        assert {m["uid"]: m["weight"] for m in row["miners"]} == {1: weight, 2: 1 - weight}
+    assert restored["last_round"]["miners"][0]["weight"] == (HISTORY_LIMIT + 3) / 100
     assert [r["block"] for r in restored["history"]] == list(range(4, HISTORY_LIMIT + 4))
     different = {**certificate, "deployment": "b" * 32}
     assert LiveStatus(tmp_path, different).snapshot()["history"] == []
@@ -173,3 +259,8 @@ def test_signed_round_with_disposable_keys(tmp_path, monkeypatch):
     assert latest["verified_replies"] == 2
     assert sum(m["weight"] for m in latest["miners"]) == pytest.approx(1)
     assert all(m["valid"] and m["latency_ms"] > 0 for m in latest["miners"])
+    assert latest["challenge_digest"] == actual["challenge"]["integrity"]
+    assert actual["challenge"]["challenge_id"] not in json.dumps(latest)
+    for miner in latest["miners"]:
+        assert sum(miner["contributions"].values()) == pytest.approx(miner["reward"])
+        assert miner["violations"] == []

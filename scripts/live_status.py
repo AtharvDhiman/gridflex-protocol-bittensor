@@ -2,16 +2,64 @@
 
 import hashlib
 import json
+import math
+import re
 import time
+from copy import deepcopy
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from gridflex.chain import save_json
 from scripts.hosted_721 import HEALTH_LIMIT, INTERVAL, NETUID, STRATEGIES, signed_pair
 
 HISTORY_LIMIT = 60
 PROFILE = "offchain-delegated"
+_METRICS = ("cost", "peak", "robustness", "carbon", "battery", "latency")
+_VIOLATIONS = frozenset(
+    {
+        "deadline",
+        "protocol/horizon/status",
+        "energy-balance",
+        "battery-soc",
+        "battery-power",
+        "battery-overlap",
+        "grid-overlap",
+        "grid-limit",
+        "ev-window",
+        "flex-power",
+        "pv-curtailment",
+        "critical-load",
+        "terminal-soc",
+        "ev-departure",
+        "terminal-flex",
+        "unjustified-load-shedding",
+    }
+)
+
+
+def _diagnostics(row: dict) -> dict:
+    """Optional, bounded details. An unknown diagnostic must not hide a scored round."""
+    result = {}
+    parts = row.get("contributions")
+    if isinstance(parts, dict):
+        values = {metric: parts.get(metric) for metric in _METRICS}
+        if all(type(v) in (int, float) and 0 <= v <= 1 for v in values.values()) and math.isclose(
+            sum(values.values()), row["reward"], abs_tol=1e-12
+        ):
+            result["contributions"] = values
+    violations = row["report"].get("violations")
+    if isinstance(violations, list):
+        # Strip interval numbers and expose only known constraints, never solver text.
+        codes = {
+            re.sub(r"^[0-9]{1,2}:", "", code)
+            for code in violations
+            if isinstance(code, str) and len(code) <= 32
+        }
+        safe = sorted(codes & _VIOLATIONS)
+        if (not violations and row["report"]["valid"]) or (safe and not row["report"]["valid"]):
+            result["violations"] = safe
+    return result
 
 
 class _Sample(BaseModel):
@@ -30,6 +78,9 @@ class _Round(BaseModel):
     block: int = Field(gt=0)
     evaluated_at: float = Field(gt=0)
     miners: list[_Sample] = Field(min_length=2, max_length=2)
+    # Private attributes never enter the checkpoint or the rolling history response.
+    _challenge_digest: str | None = PrivateAttr(default=None)
+    _details: dict[int, dict] = PrivateAttr(default_factory=dict)
 
     @model_validator(mode="after")
     def check_uids(self):
@@ -42,7 +93,7 @@ class _Round(BaseModel):
             "block": self.block,
             "evaluated_at": self.evaluated_at,
             "verified_replies": len(self.miners),
-            "miners": [m.model_dump(exclude={"weight"}) for m in self.miners],
+            "miners": [m.model_dump() for m in self.miners],
         }
 
 
@@ -123,6 +174,12 @@ class LiveStatus:
             or current.evaluated_at < self._history[-1].evaluated_at
         ):
             return
+        # The original challenge and scenario IDs embed the scenario seed.
+        challenge = report.get("challenge")
+        digest = challenge.get("integrity") if isinstance(challenge, dict) else None
+        if isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest):
+            current._challenge_digest = digest
+        current._details = {row["uid"]: _diagnostics(row) for row in report["ranking"]}
         history = [*self._history, current][-HISTORY_LIMIT:]
         save_json(self._path, {"binding": self._binding, "history": [r.model_dump() for r in history]})
         self._history = history
@@ -143,9 +200,12 @@ class LiveStatus:
         last_round = None
         if latest:
             last_round = latest.summary()
+            if latest._challenge_digest:
+                last_round["challenge_digest"] = latest._challenge_digest
             last_round["miners"] = [
                 {
                     **m.model_dump(),
+                    **deepcopy(latest._details.get(m.uid, {})),
                     "hotkey": self._hotkeys[m.uid],
                     "session": self._sessions[m.uid],
                     "strategy": STRATEGIES[m.uid],

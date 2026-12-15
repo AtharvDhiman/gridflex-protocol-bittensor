@@ -4,6 +4,8 @@ Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet Net
 
 ## Hosted dashboard and storage · 15 December 2026 IST
 
+The worker now includes stored proposed weights in history. The latest signed pair can also include a challenge digest, six reward contributions and allowlisted rejection reasons. The worker omits private inputs and raw exception text. A 93-test Linux run covered the hosted path, signing and the availability monitor. A separate read-only chain check at finalized head 8,664,619 confirmed the original commitment and reveal. The new [archive import](docs/SUPABASE.md#optional-public-evidence-import) preserved one copy of the original records across repeated imports in a disposable database.
+
 The [Hugging Face leaderboard](https://atharvdhiman-gridflex-protocol.static.hf.space/console/live/index.html) and [Render leaderboard](https://gridflex-protocol.onrender.com/console/live/) both displayed two verified replies over public HTTPS. The Render mobile check at 320 CSS pixels showed no horizontal overflow. Seven browser tests, [all four CI jobs](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49486101214), the [external read-only check](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49486101660) and eight Render smoke checks passed. The scheduled workflow checks availability twice per hour.
 
 The new [Supabase installation and access checks](docs/SUPABASE.md) cover the dedicated Free project. The temporary PostgreSQL 18 suite tested fresh, overprivileged and populated schemas. The dashboard reads directly from the worker. Public Render simulation jobs use temporary storage.

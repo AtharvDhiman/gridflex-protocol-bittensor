@@ -5,6 +5,25 @@ Use the SQL editor for the intended project and check its project reference
 before applying grants. This database stores authenticated workspace records.
 The public miner monitor reads the delegated worker independently.
 
+## Optional public evidence import
+
+After installing the schema, run the command below in the subnet environment.
+It checks all four archived signatures, replays the two schedules, cross-checks
+the saved testnet receipt and checksums the registered ONNX artifacts. The SQL
+contains only public repository data. Run it in the dedicated project's SQL
+editor. Repeating the same import keeps existing rows. Conflicting records
+abort the transaction. A separate read-only chain check is available through
+`python -m scripts.verify_round_721`.
+
+```sh
+python -m scripts.export_721_archive --output gridflex-archive.sql
+```
+
+The historical record goes into the snapshot, receipt, challenge, response
+and validation tables. Model records and the measured benchmark manifest
+remain unpublished in this database. The import leaves live validator
+publications and user workspaces untouched. No new chain transaction occurs.
+
 ## First installation
 
 Run each file separately in the order below. Stop at the first error.
