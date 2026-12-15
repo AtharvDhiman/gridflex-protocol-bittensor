@@ -32,6 +32,7 @@ export function Landing() {
   const backup=useRef<HTMLCanvasElement>(null);
   const panels=useRef<(HTMLElement|null)[]>([]);
   const readout=useRef<HTMLDivElement>(null);
+  const orbitLinks=useRef<HTMLDivElement>(null);
   const [chapter,setChapter]=useState(0);
   const fibres=useRef<HTMLDivElement>(null);
   const globe=useRef<HTMLCanvasElement>(null);
@@ -71,7 +72,8 @@ export function Landing() {
     media.addEventListener("change",syncMotion);
     const sphere=globe.current?createEnergyGlobe(globe.current):undefined;
     const scene=backup.current?createFibreScene(backup.current):undefined;
-    let pointerX=0,pointerY=0,x=0,y=0,seconds=0;
+    const links=orbitLinks.current;
+    let pointerX=0,pointerY=0,x=0,y=0,seconds=0,spin=0;
     let travel=storyScrollLength(),width=innerWidth,reflow=0;
     let previous=performance.now(),smoothed=scrollY/travel*18,frame=0,lastT=-1,lastChapter=-1;
     const states=[-1,-1,-1,-1];
@@ -165,10 +167,20 @@ export function Landing() {
       const t=storyTime(smoothed);
       if(!stopped.current){
         seconds+=dt/1000;
-        if(t<4.12)easeRotation(dt);
+        // Only the links accept pointer events. Hold their targets steady
+        // while the pointer or keyboard is on one, without stopping the light.
+        if(t<4.12&&!links?.matches(":hover, :focus-within")){
+          easeRotation(dt);
+          spin+=dt*.000029;
+        }
       }
       if(t!==lastT)updatePanels(t);
-      if(t<4.12)sphere?.paint(seconds,x,y);
+      if(t<4.12){
+        const tilt=y*.44;
+        const rotation=spin+x*1.8+tilt;
+        sphere?.paint(seconds,rotation,tilt);
+        links?.style.setProperty("--spin",rotation+"rad");
+      }
       if(t>3.34)scene?.paint(t,seconds,stopped.current);
       lastT=t;
       // Follow the display refresh rate. Idle, reduced-motion and hidden
@@ -248,9 +260,11 @@ export function Landing() {
           <path d="M-315 0h22M315 0h-22M0-315v22M0 315v-22"/>
           <circle r="268" strokeDasharray="120 50 2 10 9 18" strokeOpacity=".32"/>
         </svg>
-        <Link href="/console/forecast" aria-label="Solar energy forecasting" className="energy-node solar-node"><Sun/><span>Solar</span></Link>
-        <Link href="/console/battery" aria-label="Battery intelligence" className="energy-node battery-node"><BatteryCharging/><span>Storage</span></Link>
-        <Link href="/console/ev" aria-label="EV intelligence" className="energy-node ev-node"><PlugZap/><span>EV</span></Link>
+        <div className="orbit-links" ref={orbitLinks}>
+          <Link href="/console/forecast" aria-label="Solar energy forecasting" className="energy-node solar-node"><Sun/><span>Solar</span></Link>
+          <Link href="/console/battery" aria-label="Battery intelligence" className="energy-node battery-node"><BatteryCharging/><span>Storage</span></Link>
+          <Link href="/console/ev" aria-label="EV intelligence" className="energy-node ev-node"><PlugZap/><span>EV</span></Link>
+        </div>
       </div>
       <section className="story-copy platform-copy" ref={el=>{panels.current[1]=el;}}>
         <div className="eyebrow"><span aria-hidden="true"/>About the platform</div>

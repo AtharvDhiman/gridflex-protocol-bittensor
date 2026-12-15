@@ -136,21 +136,31 @@
 .hero-actions .subdued svg { color: #f4d497; }
 .orbital-scene {
   --sphere: min(34.5vw, 57svh);
+  --center-y: 49;
   position: absolute;
   width: var(--sphere);
   aspect-ratio: 1;
-  top: 49%;
+  top: calc(var(--center-y) * 1%);
   left: 74.5%;
   translate: -50% -50%;
   pointer-events: none;
 }
 .orbit-canvas { position: absolute; width: 200%; max-width: none; height: 160%; top: -30%; left: -50%; }
 .orbit-scale { position: absolute; width: 130%; height: 130%; top: -15%; left: -15%; color: #ffcc7499; }
+.orbit-links { position: absolute; inset: 0; }
 .energy-node {
   --size: clamp(38px, calc(var(--sphere) * .1), 62px);
+  --angle: calc(var(--start) + var(--spin, 0rad));
+  --room: calc(var(--center-y) * 1svh - var(--bar) - env(safe-area-inset-top) - var(--size) / 2 - 5px);
+  --radius: min(calc(var(--sphere) * .608), var(--room));
   pointer-events: auto;
   position: absolute;
+  top: 50%;
+  left: 50%;
   translate: -50% -50%;
+  /* Counter-rotate each target so the symbol stays upright all the way round. */
+  transform: rotate(var(--angle)) translateX(var(--radius)) rotate(calc(-1 * var(--angle)));
+  will-change: transform;
   width: var(--size);
   height: var(--size);
   display: grid;
@@ -165,7 +175,8 @@
 .energy-node svg { width: 47%; height: 47%; stroke-width: 1.55; }
 .energy-node span {
   position: absolute;
-  left: calc(100% + 14px);
+  /* Place the caption along the tangent to leave room at the screen edges. */
+  transform: rotate(calc(var(--angle) + 90deg)) translateX(calc(50% + var(--size) / 2 + 10px)) rotate(calc(-90deg - var(--angle)));
   font-size: clamp(10px, .8vw, 14px);
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -173,11 +184,9 @@
   color: #e5d7bf;
   text-shadow: 0 0 5px #060606;
 }
-.solar-node { left: 10%; top: 4%; }
-.solar-node span { left: auto; right: calc(100% + 14px); }
-.battery-node { left: 92%; top: 94%; }
-.ev-node { left: 9%; top: 95%; }
-.ev-node span { left: auto; right: calc(100% + 14px); }
+.solar-node { --start: -108deg; }
+.battery-node { --start: 12deg; }
+.ev-node { --start: 132deg; }
 .energy-node:is(:hover, :focus-visible) {
   color: #1a1007;
   background: #ffda94;
@@ -344,7 +353,7 @@
   .story-stage::before { mask-image: radial-gradient(ellipse at 50% 32%, black, transparent 61%); }
   .orbital-scene {
     --sphere: min(60vw, 29svh);
-    top: 28%;
+    --center-y: 28;
     left: 50%;
   }
   .energy-node { --size: clamp(30px, 8vw, 44px); }
@@ -410,7 +419,7 @@
   .preview-stats > div { padding: 8px; }
 }
 @media (max-height: 660px) and (orientation: portrait) {
-  .orbital-scene { --sphere: 26svh; top: 26%; }
+  .orbital-scene { --sphere: 26svh; --center-y: 26; }
   .story-copy { top: 66%; }
   .story-copy p { margin-top: 10px; line-height: 1.42; font-size: 12.5px; }
   .story-copy h1 { margin-top: 8px; font-size: min(10.75vw, 5.8svh); }

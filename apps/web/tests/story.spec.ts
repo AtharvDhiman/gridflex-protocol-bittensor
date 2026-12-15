@@ -21,17 +21,20 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
-const orbitCenters = (page: Page) => page.locator(".orbit-canvas, .energy-node").evaluateAll(nodes =>
-  nodes.map(node => {
+// Sample the canvas and links together, before the next frame can move them.
+const orbitState = (page: Page) => page.locator(".orbit-canvas, .energy-node").evaluateAll(nodes => ({
+  angle: Number(nodes[0].getAttribute("data-angle")),
+  centers: nodes.map(node => {
     const rect = node.getBoundingClientRect();
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-  }));
+  }),
+}));
 
 const severalFrames = (page: Page) => page.evaluate(async () => {
   for (let i = 0; i < 12; i++) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 });
 
-test("pointer rotation keeps the globe and all three links centered in place", async ({ page }) => {
+test("all three links orbit with the globe in both directions and stop for clicks", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   // Observe the projected shell's angle, ignoring the background and tiny glow sprites.
@@ -52,17 +55,24 @@ test("pointer rotation keeps the globe and all three links centered in place", a
   await page.goto("/");
   const canvas = page.locator(".orbit-canvas");
   await expect(canvas).toHaveAttribute("data-angle", /\d/);
-  const angle = async () => Number(await canvas.getAttribute("data-angle"));
   await page.mouse.move(720, 450);
   await severalFrames(page);
-  const initial = await angle();
-  const origin = await orbitCenters(page);
-  expect(origin).toHaveLength(4);
-  // Reversing the pointer must reverse the tilt, unlike the slow idle spin.
+  const initial = await orbitState(page);
+  const [center, ...links] = initial.centers;
+  expect(links).toHaveLength(3);
+  const angleOf = (point: typeof center) => Math.atan2(point.y - center.y, point.x - center.x);
   for (const direction of [1, -1]) {
-    await page.mouse.move(720 + direction * 660, 450);
-    await expect.poll(async () => direction * (await angle() - initial)).toBeGreaterThan(0.3);
-    expect(await orbitCenters(page)).toEqual(origin);
+    await page.mouse.move(720 + direction * 540, 450);
+    await expect.poll(async () => direction * ((await orbitState(page)).angle - initial.angle)).toBeGreaterThan(0.4);
+    await severalFrames(page);
+    const current = await orbitState(page);
+    expect(current.centers[0]).toEqual(center);
+    const turn = current.angle - initial.angle;
+    for (const [i, link] of links.entries()) {
+      const error = angleOf(current.centers[i + 1]) - angleOf(link) - turn;
+      // Compare modulo a full turn when a link crosses the negative x-axis.
+      expect(Math.abs(Math.atan2(Math.sin(error), Math.cos(error)))).toBeLessThan(0.03);
+    }
   }
   // Use the same physical point throughout, so automatic locator retargeting
   // cannot hide a button moving out from under the pointer.
@@ -73,6 +83,9 @@ test("pointer rotation keeps the globe and all three links centered in place", a
   });
   await page.mouse.move(x, y);
   await severalFrames(page);
+  const held = await orbitState(page);
+  await severalFrames(page);
+  expect(await orbitState(page)).toEqual(held);
   await page.mouse.click(x, y);
   await expect(page).toHaveURL(/\/console\/forecast\/?$/);
 });
@@ -106,7 +119,11 @@ test("the globe follows display frames and stops painting on pause", async ({ pa
   expect(await sample()).toBeGreaterThanOrEqual(11);
   await pause.click();
   await expect(play).toBeVisible();
+  await severalFrames(page);
+  const still = await orbitState(page);
+  await page.mouse.move(100, 200);
   expect(await sample()).toBe(0);
+  expect(await orbitState(page)).toEqual(still);
 });
 
 test("keyboard navigation advances every story chapter and returns to the intro", async ({ page }) => {
@@ -165,10 +182,11 @@ test("motion settings, energy links and compact navigation work by keyboard", as
   await page.setViewportSize({ width: 744, height: 670 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Play animation" })).toBeVisible();
-  const fixed = await orbitCenters(page);
+  await expect(page.locator(".orbit-canvas")).toHaveAttribute("width", /\d/);
+  const fixed = await orbitState(page);
   await page.mouse.move(50, 150);
   await severalFrames(page);
-  expect(await orbitCenters(page)).toEqual(fixed);
+  expect(await orbitState(page)).toEqual(fixed);
   await page.getByRole("button", { name: "Play animation" }).click();
   await page.getByRole("button", { name: "Pause animation" }).click();
   await expect(page.getByRole("button", { name: "Play animation" })).toBeVisible();

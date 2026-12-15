@@ -176,7 +176,7 @@ export function createEnergyGlobe(canvas: HTMLCanvasElement) {
   const glints=sparks.filter(s=>s.light>.977&&s.distance<380);
   return {
     destroy(){observer.disconnect();},
-    paint(time:number,pointerX:number,pointerY:number) {
+    paint(time:number,rotation:number,tilt:number) {
       // One slow startup frame or a pause shouldn't lower image quality. On
       // sustained misses, favor smooth motion. Keep the tier stable for this visit.
       const delta=time-previous;
@@ -215,18 +215,12 @@ export function createEnergyGlobe(canvas: HTMLCanvasElement) {
         flare(distance*Math.cos(a),distance*Math.sin(a),size*6);
       }
       ctx.globalAlpha=1;
-      // Rotate around the canvas origin. The scale and links stay anchored.
-      const turn=pointerX*1.8;
-      const tilt=pointerY*.44;
       const orbitAngle=-.43+tilt+Math.cos(time*.15)*.026;
       orbit(false,time,orbitAngle);
       ctx.save();
-      ctx.rotate(-.35+turn+tilt);
+      ctx.rotate(-.35+rotation);
       ctx.globalCompositeOperation="source-over";
-      ctx.save();
-      ctx.rotate(time*.029);
       ctx.drawImage(shell,-260,-260,520,520);
-      ctx.restore();
       ctx.globalCompositeOperation="lighter";
       currents(time);
       ctx.restore();

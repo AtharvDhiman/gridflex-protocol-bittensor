@@ -4,7 +4,7 @@ Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet Net
 
 ## Animation performance · 15 December 2026 IST
 
-The globe rotates in place. Horizontal pointer movement turns the surface, and vertical movement tilts the surface and orbit. The centre, orbital scale and Solar, Storage and EV links stay fixed. On pointer exit, the globe eases back to its idle rotation. Touch scrolling does not steer the globe, and Pause and reduced motion stop the animation.
+The globe rotates around a fixed centre. The Solar, Storage and EV links share the globe's rotation and stay 120° apart with upright symbols and captions. Hover or keyboard focus holds the rotation steady for selection. Horizontal pointer movement turns the surface, and vertical movement tilts the surface and orbit. On pointer exit, the globe eases back to its idle rotation. Touch scrolling does not steer the globe, and Pause and reduced motion stop the animation.
 
 The globe follows the display refresh cycle. It caches the projected shell and particle background at the current resolution and interpolates moving glints between samples. Pointer position adjusts the tilt independently of the animation clock. The scroll sequence compiles and paints WebGL in a worker where supported. It keeps only the latest pending frame and has a separate 2D fallback. Hidden tabs, paused scenes and stationary scroll-only chapters stop requesting frames.
 
