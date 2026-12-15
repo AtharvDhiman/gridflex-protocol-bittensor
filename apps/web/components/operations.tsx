@@ -92,8 +92,11 @@ export function TwinPanel({run,entry}:{run:Run;entry?:Entry}){
   const x=(showBaseline?baseline:entry?.dispatch.schedule)?.[index];
   if(!x)return <div className="empty">No dispatch is available for playback.</div>;
   const endingCharge=(showBaseline?run.baseline.soc:entry?.report.soc)?.[index+1];
-  const items=[["Substation",x.grid_import-x.grid_export,"kW net import"],["Commercial",c.buildings.Commercial?.[index]??c.load_kw[index],"kW demand"],
-    ["Residential",c.buildings.Residential?.[index]??0,"kW demand"],["Industrial",c.buildings.Industrial?.[index]??0,"kW demand"],
+  // A single-building scenario has no campus breakdown. Its full load
+  // belongs to the chosen profile in both the 3D and 2D views.
+  const demand=(label:string)=>c.buildings[label]?.[index]??(run.scenario.building===label.toLowerCase()?c.load_kw[index]:0);
+  const items=[["Substation",x.grid_import-x.grid_export,"kW net import"],["Commercial",demand("Commercial"),"kW demand"],
+    ["Residential",demand("Residential"),"kW demand"],["Industrial",demand("Industrial"),"kW demand"],
     ["Solar farm",c.solar_kw[index],"kW PV"],["Battery",x.charge-x.discharge,"kW net charge"],["EV charging",x.ev,"kW charging"]] as const;
   return <><div className="detail-grid twin-grid"><Card title="Microgrid topology" detail={c.grid_kw[index]===0?"Grid outage at this interval":"Simulated asset flows"}
     extra={<button className="action" onClick={()=>setFlat(v=>!v)}>{flat?"Show 3D":"Show 2D"}</button>}>

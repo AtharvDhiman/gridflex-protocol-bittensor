@@ -73,21 +73,30 @@ export function ModelRegistry({models}:{models:Model[]}){
 const defaults={miners:8,validators:3,jobs_per_month:5000,miner_watts:60,validator_watts:45,miner_hardware_usd:300,
   amortization_months:36,kwh_usd:.18,api_price_usd:.07,buildings:6,subscription_usd:25,infrastructure_usd:0,
   centralized_fixed_usd:70,centralized_job_usd:.018};
-const configNames:Record<keyof typeof defaults,string>={miners:"Miners",validators:"Validators",jobs_per_month:"Monthly optimizations",
-  miner_watts:"Watts per miner",validator_watts:"Watts per validator",miner_hardware_usd:"Miner hardware (USD)",
-  amortization_months:"Hardware lifetime (months)",kwh_usd:"Electricity (USD/kWh)",api_price_usd:"Price per job (USD)",
-  buildings:"Subscribed buildings",subscription_usd:"Subscription (USD/month)",infrastructure_usd:"Infrastructure (USD/month)",
-  centralized_fixed_usd:"Central fixed cost (USD)",centralized_job_usd:"Central variable cost (USD/job)"};
+// Keep native form validation aligned with gridflex.economics.Assumptions
+// for both the hosted API and the browser solver.
+const assumptions:Record<keyof typeof defaults,[label:string,min:number,max:number,step:1|"any"]>={
+  miners:["Miners",1,5000,1],validators:["Validators",1,1000,1],jobs_per_month:["Monthly optimizations",0,10_000_000,1],
+  miner_watts:["Watts per miner",0,5000,"any"],validator_watts:["Watts per validator",0,5000,"any"],
+  miner_hardware_usd:["Miner hardware (USD)",0,100_000,"any"],amortization_months:["Hardware lifetime (months)",1,120,1],
+  kwh_usd:["Electricity (USD/kWh)",0,5,"any"],api_price_usd:["Price per job (USD)",0,5000,"any"],
+  buildings:["Subscribed buildings",0,50_000,1],subscription_usd:["Subscription (USD/month)",0,50_000,"any"],
+  infrastructure_usd:["Infrastructure (USD/month)",0,100_000,"any"],centralized_fixed_usd:["Central fixed cost (USD)",0,100_000,"any"],
+  centralized_job_usd:["Central variable cost (USD/job)",0,5000,"any"],
+};
 type Economic={distributed_cost:number;centralized_cost:number;revenue:number;electricity:number;hardware_amortization:number;distributed_margin:number};
 
 export function Economics(){
   const [form,setForm]=useState(defaults),[result,setResult]=useState<Economic>(),[status,setStatus]=useState("");
+  const [busy,setBusy]=useState(false);
   return <><Card title="Operating assumptions" detail="Monthly scenario · USD"><form onSubmit={async e=>{e.preventDefault();
+    setBusy(true);setResult(undefined);setStatus("Calculating costs…");
     try{setResult(await post<Economic>("/api/v1/economics/simulate",form));setStatus("Scenario calculated.");}
-    catch(error){setStatus((error as Error).message);}}}><div className="form-grid">
-      {Object.entries(form).map(([field,value])=><label key={field}>{configNames[field as keyof typeof defaults]}
-        <input type="number" min={0} step="any" value={value} required onChange={e=>setForm({...form,[field]:Number(e.target.value)})}/></label>)}</div>
-      <div className="form-actions"><button className="pill gold" type="submit">Simulate costs</button></div><p role="status" className="feedback">{status}</p></form></Card>
+    catch(error){setStatus((error as Error).message);}finally{setBusy(false);}}}><div className="form-grid" inert={busy}>
+      {Object.entries(assumptions).map(([field,[label,min,max,step]])=><label key={field}>{label}
+        <input type="number" min={min} max={max} step={step} value={form[field as keyof typeof defaults]} required
+          onChange={e=>{setForm({...form,[field]:Number(e.target.value)});setResult(undefined);setStatus("");}}/></label>)}</div>
+      <div className="form-actions"><button className="pill gold" type="submit" disabled={busy}>Simulate costs</button></div><p role="status" className="feedback">{status}</p></form></Card>
     {result&&<div className="kpis kpis-three"><KPI label="Distributed cost" value={money(result.distributed_cost)}/>
       <KPI label="Centralized cost" value={money(result.centralized_cost)}/><KPI label="Modeled monthly revenue" value={money(result.revenue)}/></div>}</>;
 }

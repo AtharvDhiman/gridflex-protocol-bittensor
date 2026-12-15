@@ -224,6 +224,37 @@ def test_invalid_metrics_and_unverified_replies_rejected(tmp_path, certificate):
     assert live.snapshot()["history"] == []
 
 
+@pytest.mark.parametrize(
+    ("reward", "weights"),
+    [(0.99, {2: 1}), (0, {1: 0.6, 2: 0.4}), (0, {2: 0.7}), (0, {})],
+)
+def test_rejected_rewards_and_inconsistent_weights_cannot_enter_history(
+    tmp_path, certificate, reward, weights
+):
+    live = LiveStatus(tmp_path, certificate)
+    sample = report(certificate)
+    sample["ranking"][0]["reward"] = reward
+    sample["proposed_weights"] = weights
+    with pytest.raises(ValueError):
+        live.record(sample)
+    assert live.snapshot()["history"] == []
+
+
+def test_weight_roundoff_and_no_eligible_miners(tmp_path, certificate):
+    live = LiveStatus(tmp_path, certificate)
+    sample = report(certificate)
+    sample["proposed_weights"] = {2: 1 - 1e-10}
+    live.record(sample)
+    rejected = report(certificate, block=124)
+    rejected["ranking"][1]["report"]["valid"] = False
+    rejected["ranking"][1]["reward"] = 0
+    with pytest.raises(ValueError):
+        live.record(rejected)
+    rejected["proposed_weights"] = {}
+    live.record(rejected)
+    assert len(LiveStatus(tmp_path, certificate).snapshot()["history"]) == 2
+
+
 def test_signed_round_with_disposable_keys(tmp_path, monkeypatch):
     pytest.importorskip("bittensor")
     from gridflex.round_delegation import issue

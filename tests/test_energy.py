@@ -50,6 +50,16 @@ def test_no_winner_for_physically_impossible_outage():
     assert result["status"] == "reference-unavailable"
 
 
+@pytest.mark.parametrize("kind,kwh", [(Kind.ev_surge, 127), (Kind.normal, 180.1)])
+def test_ev_window_roundoff_does_not_reject_feasible_energy(kind, kwh):
+    c = make_challenge(ScenarioSettings(kind=kind, ev_kwh=kwh))
+    assert check(c, baseline(c)).valid
+    window = c.model_dump()
+    window["ev"]["energy_kwh"] += 0.001
+    with pytest.raises(ValueError, match="EV requirement cannot fit"):
+        type(c).model_validate(window)
+
+
 def test_reward_is_repeatable_given_measured_latency_and_seeds():
     c = make_challenge(ScenarioSettings())
     s = optimize(c)

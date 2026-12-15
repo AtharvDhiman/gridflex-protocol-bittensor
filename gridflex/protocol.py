@@ -1,6 +1,6 @@
 import json
 from hashlib import sha256
-from math import isfinite
+from math import isclose, isfinite
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -137,9 +137,9 @@ class Challenge(Record):
         ):
             raise ValueError("Campus AC mode requires the three campus zones and a grid connection")
         e = self.ev
-        if (
-            not e.arrival < e.departure <= self.n
-            or e.rate_kw * (e.departure - e.arrival) * self.interval_h < e.energy_kwh
+        deliverable = e.rate_kw * (e.departure - e.arrival) * self.interval_h
+        if not e.arrival < e.departure <= self.n or (
+            deliverable < e.energy_kwh and not isclose(deliverable, e.energy_kwh, rel_tol=1e-14)
         ):
             raise ValueError("EV requirement cannot fit its window")
         return self

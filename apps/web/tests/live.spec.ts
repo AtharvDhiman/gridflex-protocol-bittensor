@@ -219,12 +219,21 @@ test("malformed history cannot supply rankings or validator evidence", async ({ 
   duplicateViolation.last_round.miners[0].violations.push("terminal-soc");
   const invalidDigest = diagnosticSnapshot();
   invalidDigest.last_round.challenge_digest = "invalid";
+  const rejectedReward = snapshot();
+  rejectedReward.history[0].miners[0].valid = false;
+  const rejectedWeight = diagnosticSnapshot();
+  Object.assign(rejectedWeight.history[0].miners[0], {valid: false, reward: 0});
+  const badTotal = snapshot();
+  badTotal.last_round.miners[0].weight = 0.7;
+  const partialPair = snapshot();
+  Object.assign(partialPair.history[0].miners[0], {weight: 0.48});
   const cases = {
     oversized: snapshot(9000001, 5, 0.81, 61),
     future: snapshot(9000001, -1),
     missing: snapshot(9000001, 5, 0.81, 0),
     duplicate, regressed, mismatchedBlock, mismatchedScore,
     mismatchedWeight, mismatchedReward, duplicateViolation, invalidDigest,
+    rejectedReward, rejectedWeight, badTotal, partialPair,
   };
   let current = duplicate;
   await feed(page, () => current);

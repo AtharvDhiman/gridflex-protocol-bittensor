@@ -83,12 +83,18 @@ function scoredRound(value: unknown, full: boolean): value is ScoredRound {
       !/^[0-9a-f]{64}$/.test(value.challenge_digest))) ||
     !Array.isArray(value.miners) || value.miners.length !== 2) return false;
   const miners: unknown[] = value.miners;
-  return miners.every(miner => record(miner) && (miner.uid === 1 || miner.uid === 2) &&
+  if (!miners.every((miner): miner is MinerScore => record(miner) && (miner.uid === 1 || miner.uid === 2) &&
     typeof miner.valid === "boolean" && fraction(miner.reward) &&
     typeof miner.latency_ms === "number" && Number.isFinite(miner.latency_ms) && miner.latency_ms >= 0 &&
     ((miner.weight === undefined && !full) || fraction(miner.weight)) &&
-    (!full || (text(miner.strategy) && text(miner.hotkey) && text(miner.session) && validDiagnostics(miner)))) &&
-    new Set(value.miners.map(miner => miner.uid)).size === 2;
+    (miner.valid || (miner.reward === 0 && (miner.weight ?? 0) === 0)) &&
+    (!full || (text(miner.strategy) && text(miner.hotkey) && text(miner.session) && validDiagnostics(miner))))) return false;
+  const [a,b] = miners;
+  if (a.uid === b.uid) return false;
+  // Older history omitted both proposed weights. A partial pair is inconsistent.
+  if (a.weight === undefined || b.weight === undefined) return a.weight === b.weight;
+  const expected = a.reward > 0 || b.reward > 0 ? 1 : 0;
+  return Math.abs(a.weight + b.weight - expected) <= 1e-8;
 }
 
 function consistentHistory(history: unknown, latest: unknown, serverTime: number) {

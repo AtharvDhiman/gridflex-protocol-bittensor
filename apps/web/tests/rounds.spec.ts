@@ -9,8 +9,9 @@ const baseline={uid:1,hotkey:"fixture-miner",strategy:"ExampleStrategy",reward:0
   report:{valid:true,cost:123.45,peak:38,emissions:20,wear:0,soc:[30,30,30,30,30]}};
 const rejected={...baseline,uid:2,hotkey:"fixture-rejected",strategy:null,verified:false,violations:["grid-limit"],
   response_signature_verified:false,dispatch:null,report:null,reward:0,contributions:null};
+const legacy={...baseline,uid:3,hotkey:"fixture-legacy",response_signature_verified:undefined};
 const round={challenge_id:challengeId,mode:"localnet",netuid:2,block:605,validator:"fixture-validator",
-  observed_at:1797219516,provenance:"recorded",commitment:"fixture-commitment",ranking:[baseline,rejected],
+  observed_at:1797219516,provenance:"recorded",commitment:"fixture-commitment",ranking:[baseline,rejected,legacy],
   proposed_weights:{"1":1},submission:null};
 
 test("testnet registration stays separate from the demo snapshot on mobile",async({page})=>{
@@ -98,9 +99,13 @@ test("recorded round replay preserves provenance and exports the selected audit"
   const interval=page.getByRole("slider",{name:/Replay interval/});
   await interval.press("End");
   await expect(interval).toHaveAttribute("aria-valuetext","Interval 4, 01:30 elapsed");
+  const signature=page.locator(".round-replay .data-list div").filter({hasText:"Response signature"}).locator("dd");
+  await expect(signature).toHaveText("Verified");
   await page.getByLabel("Miner proposal").selectOption("2");
   await expect(page.getByRole("heading",{name:"Interval 4"})).toBeVisible();
-  await expect(page.getByText("Failed",{exact:true})).toBeVisible();
+  await expect(signature).toHaveText("Failed");
+  await page.getByLabel("Miner proposal").selectOption("3");
+  await expect(signature).toHaveText("Unavailable");
   const download=page.waitForEvent("download");
   await page.getByRole("button",{name:"Export round CSV"}).click();
   expect((await download).suggestedFilename()).toBe("gridflex-round-audit.csv");

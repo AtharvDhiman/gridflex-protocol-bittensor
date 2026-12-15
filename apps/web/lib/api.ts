@@ -54,7 +54,11 @@ export async function request<T>(route:string, init?:RequestInit, signal?:AbortS
     signal?.throwIfAborted();
     return result as T;
   }
-  const token=typeof window!=="undefined"?sessionStorage.getItem("gridflex-token"):null;
+  let token:string|null=null;
+  // Browsers can block storage even when public requests are allowed.
+  if(typeof window!=="undefined"){
+    try{token=sessionStorage.getItem("gridflex-token");}catch{/* Continue as a guest. */}
+  }
   const response=await fetch(apiBase+route,{...init,signal,headers:{...(typeof init?.body==="string"?{"Content-Type":"application/json"}:{}),
     ...(token?{Authorization:`Bearer ${token}`}:{}),...init?.headers}});
   if(!response.ok){

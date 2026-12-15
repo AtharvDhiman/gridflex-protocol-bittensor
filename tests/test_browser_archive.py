@@ -4,6 +4,7 @@ import sys
 import pytest
 
 from apps.api import main as api
+from gridflex.ledger import summarize_round
 from scripts import build_browser_archive as archive
 
 
@@ -22,10 +23,24 @@ def test_archive_matches_the_recorded_demo_api(monkeypatch):
     assert "offline" in public["archive_context"] and "archive_context" not in local
     assert public["submission"]["verification"] == "verified-reveal"
     assert local["submission"] is None
+    for miner in result["details"][local["challenge_id"]]["ranking"]:
+        assert "response_signature_verified" not in miner
+    for miner in result["details"][public["challenge_id"]]["ranking"]:
+        assert miner["response_signature_verified"] is True
     for row in (public, local):
         challenge_id = row["challenge_id"]
         assert row["provenance"] == "recorded"
         assert result["details"][challenge_id] == api.network_round_detail(None, challenge_id)
+
+
+def test_replay_preserves_explicit_signature_verdicts():
+    sample = archive._load(archive.ROOT / api.RECORDED_ROUND)
+    for row, verdict in zip(sample["ranking"], [False, True], strict=True):
+        row["response_signature_verified"] = verdict
+    details = summarize_round(sample, detail=True)
+    expected = {row["uid"]: row["response_signature_verified"] for row in sample["ranking"]}
+    for row in details["ranking"]:
+        assert row["response_signature_verified"] is expected[row["uid"]]
 
 
 def test_archive_cli_deterministic_and_independent_of_private_state(monkeypatch, tmp_path):

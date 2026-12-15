@@ -178,12 +178,17 @@ def summarize_round(report, provenance="recorded", *, detail=False):
                 "latency_ms": row.get("verified_latency_ms", row.get("latency_ms")),
                 "error": row.get("error"),
                 "contributions": row.get("contributions"),
+                # Legacy captures include a schedule but no signature verdict.
+                **(
+                    {"response_signature_verified": row["response_signature_verified"]}
+                    if detail and isinstance(row.get("response_signature_verified"), bool)
+                    else {}
+                ),
                 **(
                     {
                         "dispatch": row["dispatch"],
                         "report": row["report"],
                         "scores": row["scores"],
-                        "response_signature_verified": row.get("response_signature_verified", True),
                     }
                     if detail and "dispatch" in row
                     else {}

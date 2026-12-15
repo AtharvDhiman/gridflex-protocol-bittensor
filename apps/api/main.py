@@ -1,3 +1,4 @@
+import asyncio
 import csv
 import json
 import logging
@@ -7,11 +8,12 @@ import sqlite3
 import time
 import uuid
 from contextlib import asynccontextmanager
-from threading import BoundedSemaphore, Lock
+from threading import Lock
 
 import httpx
 import psutil
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Path, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
@@ -45,7 +47,6 @@ TESTNET_ARCHIVE_CONTEXT = (
 )
 LOCAL_TOKEN = os.getenv("GRIDFLEX_LOCAL_TOKEN", "")
 WORKER_TOKEN = os.getenv("GRIDFLEX_WORKER_TOKEN", "")
-work = BoundedSemaphore(1)
 rate_lock = Lock()
 counts = {}
 worker_seen = None
@@ -53,6 +54,7 @@ worker_seen = None
 
 @asynccontextmanager
 async def lifespan(app):
+    app.state.inline_work = asyncio.Lock()
     if RENDER_PREVIEW:
         app.state.store = Store(os.getenv("GRIDFLEX_DB", "/tmp/gridflex/preview.db"))
     elif SUPA_URL:
@@ -459,16 +461,19 @@ async def import_scenarios(request: Request, principal: str = Depends(owner)):
     return [db.save(principal, row.model_dump()) for row in settings]
 
 
-def do_job(db, job):
-    if work.acquire(blocking=False):
-        try:
-            process(db, db.claim(job=job), HEAVY)
-        finally:
-            work.release()
+async def do_job(state, job, *, retry=False):
+    # New submissions wait without tying up thread-pool workers. Polls only
+    # nudge an idle worker, and the atomic claim rejects any unexpired lease.
+    if retry and state.inline_work.locked():
+        return
+    async with state.inline_work:
+        claim = await run_in_threadpool(state.store.claim, job=job)
+        if claim:
+            await run_in_threadpool(process, state.store, claim, HEAVY)
 
 
 def enqueue(request, tasks, principal, kind, payload, key):
-    if key and (len(key) > 96 or not key.isascii()):
+    if key is not None and (not key.strip() or len(key) > 96 or not key.isascii()):
         raise HTTPException(422, "Invalid idempotency key")
     db = store(request)
     if RENDER_PREVIEW:
@@ -478,7 +483,7 @@ def enqueue(request, tasks, principal, kind, payload, key):
     except ValueError as error:
         raise HTTPException(409, str(error)) from error
     if INLINE or RENDER_PREVIEW:
-        tasks.add_task(do_job, db, job)
+        tasks.add_task(do_job, request.app.state, job)
     return {"id": job, "status": "queued"}
 
 
@@ -501,8 +506,8 @@ def job_status(
     data = db.get(principal, job.hex)
     if not data:
         raise HTTPException(404, "Job unavailable")
-    if (INLINE or RENDER_PREVIEW) and data["status"] == "queued":
-        tasks.add_task(do_job, db, job.hex)
+    if (INLINE or RENDER_PREVIEW) and data["status"] in ("queued", "running"):
+        tasks.add_task(do_job, request.app.state, job.hex, retry=True)
     return data
 
 

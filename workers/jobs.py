@@ -56,7 +56,15 @@ class Remote:
         return self.post("claim", {})
 
     def complete(self, job, token, result, success=True):
-        return self.post("complete", {"job": job, "token": token, "result": result, "success": success})
+        try:
+            return self.post(
+                "complete", {"job": job, "token": token, "result": result, "success": success}
+            )
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 409:
+                raise
+            log.warning("discarding result for stale or closed lease job=%s", job)
+            return False
 
 
 def run_worker(store, stop):

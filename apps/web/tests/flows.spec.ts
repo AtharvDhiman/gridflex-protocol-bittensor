@@ -40,6 +40,22 @@ test("save and verify custom scenario, compare and export",async({page})=>{
   expect((await download).suggestedFilename()).toEqual("gridflex-dispatch.csv");
 });
 
+test("a storage-disabled tab can run an EV surge and editing clears the previous result",async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,"sessionStorage",{get(){throw new DOMException("Storage disabled","SecurityError");}});
+  });
+  await page.goto("/console/scenarios");
+  await page.getByLabel("Scenario type").selectOption("ev-surge");
+  const energy=page.getByLabel("Required EV energy (kWh)");
+  await energy.fill("127");
+  await page.getByRole("button",{name:"Run simulation"}).click();
+  await expect(page.getByRole("status")).toContainText("Verified.",{timeout:25000});
+  await expect(page.getByRole("link",{name:"View result"})).toBeVisible();
+  await energy.fill("130");
+  await expect(page.getByRole("status",{includeHidden:true})).toBeEmpty();
+  await expect(page.getByRole("link",{name:"View result"})).toHaveCount(0);
+});
+
 test("attack suite, benchmark and blockchain provenance",async({page})=>{
   await page.goto("/console/attack");
   await page.getByRole("button",{name:"Run checks"}).click();
@@ -73,6 +89,48 @@ test("edge WASM inference and twin controls",async({page})=>{
   await page.getByLabel("Compare baseline dispatch").check();
 });
 
+for(const profile of ["Residential","Industrial"]){
+  test(`digital twin assigns single-building demand to ${profile}`,async({page})=>{
+    await page.goto("/console/scenarios");
+    await page.getByLabel("Building profile").selectOption(profile.toLowerCase());
+    await page.getByRole("button",{name:"Run simulation"}).click();
+    await expect(page.getByRole("status")).toContainText("Verified.",{timeout:25000});
+    await page.getByRole("navigation",{name:"Console navigation"}).getByRole("link",{name:"Digital twin"}).click();
+    const rows=page.locator(".twin-grid .data-list > div");
+    for(const building of ["Commercial","Residential","Industrial"]){
+      await expect(rows.filter({hasText:building}).locator("dd")).toHaveText(
+        building===profile?/^[1-9]\d*\.\d kW demand$/:"0.0 kW demand");
+    }
+  });
+}
+
+test("economics validates counts, durations and prices before calculation",async({page})=>{
+  await page.goto("/console/economics");
+  for(const [label,invalid,valid] of [
+    ["Miners","0","8"],["Validators","1001","3"],["Monthly optimizations","1.5","5000"],
+    ["Hardware lifetime (months)","0","36"],["Electricity (USD/kWh)","5.01","0.18"],
+  ]){
+    const field=page.getByLabel(label,{exact:true});
+    await field.fill(invalid);
+    expect(await field.evaluate(node=>(node as HTMLInputElement).validity.valid)).toBe(false);
+    await field.fill(valid);
+  }
+  await page.getByRole("button",{name:"Simulate costs"}).click();
+  await expect(page.getByRole("status")).toHaveText("Scenario calculated.");
+  await expect(page.getByText("Distributed cost",{exact:true})).toBeVisible();
+  await page.getByLabel("Miners",{exact:true}).fill("9");
+  await expect(page.getByText("Distributed cost",{exact:true})).toBeHidden();
+});
+
+test("outage form explains the midnight cutoff only when needed",async({page})=>{
+  await page.goto("/console/blackout");
+  await page.getByLabel("Outage start hour").fill("23");
+  await page.getByLabel("Outage duration (h)").fill("3");
+  await expect(page.getByRole("note")).toContainText("only 1 of the 3 requested outage hours");
+  await page.getByLabel("Outage start hour").fill("21");
+  await expect(page.getByRole("note")).toHaveCount(0);
+});
+
 test("mobile navigation and ROI respond",async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto("/console");
@@ -86,6 +144,9 @@ test("mobile navigation and ROI respond",async({page})=>{
 test("workspace search filters and navigates by keyboard",async({page})=>{
   await page.goto("/console/");
   await expect(page.getByRole("link",{name:"Command center"})).toHaveAttribute("aria-current","page");
+  // The navigation is server-rendered. Wait for the interactive dashboard
+  // before sending the keyboard shortcut registered on mount.
+  await expect(page.locator(".context")).toContainText("Recorded simulation");
   await page.keyboard.press("Control+k");
   const search=page.getByRole("dialog",{name:"Search workspace"});
   const field=search.getByRole("textbox",{name:"Find a page"});

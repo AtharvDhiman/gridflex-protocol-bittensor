@@ -83,9 +83,14 @@ class _Round(BaseModel):
     _details: dict[int, dict] = PrivateAttr(default_factory=dict)
 
     @model_validator(mode="after")
-    def check_uids(self):
+    def check_scores(self):
         if {m.uid for m in self.miners} != set(STRATEGIES):
             raise ValueError("Unexpected miner roster")
+        if any(not m.valid and (m.reward != 0 or m.weight != 0) for m in self.miners):
+            raise ValueError("Rejected dispatch must have zero reward and weight")
+        expected = 1.0 if any(m.reward > 0 for m in self.miners) else 0.0
+        if not math.isclose(sum(m.weight for m in self.miners), expected, abs_tol=1e-8):
+            raise ValueError("Proposed weights do not normalize")
         return self
 
     def summary(self):

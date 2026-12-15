@@ -44,6 +44,7 @@ export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSe
   const full=browserEdition&&(extended||form.kind==="outage");
   const qc=useQueryClient();
   async function execute(save:boolean){
+    if(!save)setResult(undefined);
     setBusy(true);setStatus(save?"Saving scenario…":browserEdition?
       "Loading the solver and verifying schedules on this device…":"Queuing dispatch verification…");
     try{
@@ -63,10 +64,11 @@ export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSe
   const input=(key:keyof Settings,label:string,min:number,max:number,step:number)=><label key={key}>{label}
     <input type="number" min={min} max={max} step={step} required value={form[key]} onChange={e=>setForm({...form,[key]:Number(e.target.value)})}/></label>;
   const requiresOptimizer=!browserEdition&&lightPreview&&form.kind==="outage";
+  const hoursLeft=24-form.outage_start;
   return <Card title={blackout?"Outage configuration":"Scenario configuration"} detail={browserEdition?
     "Simulation on this device · No wallet needed":lightPreview?"Public simulation · lightweight strategies":"Synthetic load and pricing profiles"}>
     <form onSubmit={e=>{e.preventDefault();void execute((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="save");}}>
-      <div className="form-grid">
+      <div className="form-grid" inert={busy} onChangeCapture={()=>{setResult(undefined);setStatus("");}}>
         {browserEdition&&<label>Browser solver<select value={full?"full":"quick"} disabled={busy||form.kind==="outage"}
           onChange={e=>setExtended(e.target.value==="full")}>
           <option value="quick">Quick · 2 strategies</option><option value="full">Full · 6 strategies</option>
@@ -83,6 +85,8 @@ export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSe
         {inputs.map(([key,label,min,max,step])=>input(key,label,min,max,step))}
         {form.kind==="outage"&&<>{input("outage_start","Outage start hour",0,23,1)}{input("outage_hours","Outage duration (h)",0,8,1)}</>}
       </div>
+      {form.kind==="outage"&&hoursLeft>0&&hoursLeft<form.outage_hours&&
+        <p className="muted" role="note">The simulation ends at midnight and covers only {hoursLeft} of the {form.outage_hours} requested outage hours.</p>}
       {browserEdition&&<p className="muted">First run loads up to {full?"35":"16"} MB. {form.kind==="outage"?"Outage scenarios use full optimization. ":""}Your inputs stay in this tab.</p>}
       <div className="form-actions"><button className="pill gold" disabled={busy||requiresOptimizer} type="submit"><Play size={15}/> Run simulation</button>
         {!lightPreview&&<button className="action" disabled={busy} type="submit" value="save"><Save size={15}/> Save scenario</button>}
