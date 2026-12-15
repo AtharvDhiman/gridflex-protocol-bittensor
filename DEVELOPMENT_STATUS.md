@@ -2,6 +2,12 @@
 
 Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Compact energy worker · 15 December 2026 IST
+
+The [delegated worker](docs/NETWORK_OPERATIONS.md#compact-worker-with-delegated-signing) fits two signed solver services and one evaluator into a single process. The registered keys stay with the operator. The host can use only new session identities for private dispatch. Each cycle checks the registered public roster and permits. The compact worker keeps just the most recent private checkpoint, outside the public evidence archive.
+
+Linux tests exercised 12 rounds using simulated membership and disposable keys, with 24 verified replies. Sampled process RSS ranged from 141.8 to 145.4 MiB. These observations describe a local test, exclude live RPC overhead and do not predict cloud billing. The deployment guide explains renewal, usage limits and the separation between delegated evaluation and public testnet settlement.
+
 ## Private testnet services · 15 December 2026 IST
 
 The [single-server configuration](docs/NETWORK_OPERATIONS.md#private-gridflex-721-services) separates both miners and the validator into three containers. It uses signed requests over private Unix sockets. Scoring has no transaction path. A read-only preflight observed the three expected identities and UID 0's validator permit on the official testnet at block 8,663,723. A separate Linux simulation verified four signed responses across two rounds, killed and restarted one miner, and checked that score history survived. The simulation uses disposable development keys.

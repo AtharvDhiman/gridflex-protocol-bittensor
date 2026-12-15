@@ -38,7 +38,10 @@ async def round_scores(
     campus_ac=False,
     transcripts=None,
     peer_sockets=None,
+    peer_apps=None,
 ):
+    if peer_sockets is not None and peer_apps is not None:
+        raise ValueError("Choose one private transport")
     state = state if state is not None else await snapshot(client, mode, netuid)
     validator = next(
         (p for p in state["participants"] if p["hotkey"] == wallet.hotkey.ss58_address and p["permit"]),
@@ -83,9 +86,10 @@ async def round_scores(
     for peer in state["participants"]:
         if peer["uid"] == validator["uid"] or peer["permit"]:
             continue
-        if peer_sockets is not None:
-            # The private VPS profile must never fall back to an advertised IP.
-            address = f"http://miner{peer['uid']}" if peer["uid"] in peer_sockets else None
+        if peer_sockets is not None or peer_apps is not None:
+            # Private deployments must never fall back to an advertised IP.
+            private = peer_sockets if peer_sockets is not None else peer_apps
+            address = f"http://miner{peer['uid']}" if peer["uid"] in private else None
         else:
             address = (peers or {}).get(peer["uid"]) or peer_url(mode, peer)
         if address:
@@ -102,13 +106,20 @@ async def round_scores(
     stop_at = time.monotonic() + 38
     semaphore = asyncio.Semaphore(concurrency)
     limits = httpx.Limits(max_connections=concurrency, max_keepalive_connections=concurrency)
+    mounts = None
+    if peer_sockets is not None:
+        mounts = {
+            origin: httpx.AsyncHTTPTransport(uds=str(peer_sockets[peer["uid"]]))
+            for peer, origin in candidates
+        }
+    elif peer_apps is not None:
+        mounts = {
+            origin: httpx.ASGITransport(app=peer_apps[peer["uid"]]) for peer, origin in candidates
+        }
     async with httpx.AsyncClient(
         timeout=2,
         limits=limits,
-        mounts={
-            origin: httpx.AsyncHTTPTransport(uds=str(peer_sockets[peer["uid"]]))
-            for peer, origin in candidates
-        } if peer_sockets is not None else None,
+        mounts=mounts,
         follow_redirects=False,
         trust_env=False,
     ) as http:

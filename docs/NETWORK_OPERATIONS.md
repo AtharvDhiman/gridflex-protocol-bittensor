@@ -1,5 +1,27 @@
 # Network operations
 
+## Compact worker with delegated signing
+
+For an operator who keeps the three registered hotkeys offline between renewals, the [worker image](../infrastructure/energy-worker.Dockerfile) runs both energy solvers and the evaluator in one Python process. The solvers are private ASGI applications. They exchange signed requests and responses in memory, with separate temporary identities and a shared process boundary. No public HTTP endpoint or inbound port is needed.
+
+The host reads the official NetUID 721 metagraph before each round. It checks the original public identities and validator permit, then evaluates only the authorized private participants. The resulting records use `offchain-delegated` and `network=offchain`. These are private dispatch results from one operator. They convey no on-chain authority, produce no cryptocurrency rewards, publish no axon and submit no weights. Never import them as direct registered-hotkey signatures or settled network rounds.
+
+1. Use a private persistent volume at `/data`, one replica and a restart policy for process failures. Build from the project root with `infrastructure/energy-worker.Dockerfile`. No wallet, provider credential or data volume belongs in the build context.
+2. On first start the host generates three new session keys inside its volume. Retrieve the public JSON following `GRIDFLEX_PAIR` from the intended deployment log. Validate its source and save just the JSON as `.runtime/request.json`. Keep `sessions.json` on the server. An unpaired worker waits for authorization and performs no scoring.
+3. With the owner's authorization, run the following command on the original signing computer, using the local wallet name and role names. The command signs a domain-separated, off-chain-only document binding the three session addresses, deployment ID, scope and expiry. It does not connect to any RPC.
+
+```sh
+python -m scripts.issue_delegation --request .runtime/request.json \
+  --wallet-path "$HOME/.bittensor/wallets" --wallet WALLET_NAME \
+  --validator VALIDATOR_NAME --miner1 FIRST_MINER_NAME --miner2 SECOND_MINER_NAME \
+  --confirm test:721:offchain --days 90 --output .runtime/authorization.json
+```
+
+4. Set only the public certificate JSON as `GRIDFLEX_AUTHORIZATION` and restart with the same volume. Check for two verified replies and advancing observed block numbers in consecutive logs. The worker waits three minutes between cycles. It saves a single rolling checkpoint in `/data/gridflex/last.json`. A new volume requires a new pairing.
+5. Renew before the certificate expires, at most 90 days after issuance. To stop the worker, stop the service and remove the certificate from the deployment settings. If a host is compromised, treat its session keys as compromised until expiry. A replacement certificate does not cryptographically revoke old certificates. The registered hotkeys remain on the original computer.
+
+The [Railway Free plan](https://docs.railway.com/pricing/free-plan) is usage-capped. A trial can end after 30 days or when the credit runs out. Check the workspace plan and remaining allowance. The hosted code must stay within the [provider rules](https://railway.com/legal/acceptable-use). There is no proof of work, block production, staking, synthetic keep-alive traffic or paid fallback.
+
 ## Private GridFlex 721 services
 
 Use the [three-service profile](../infrastructure/hosted-721.compose.yml) on a dedicated Linux host only after confirming provider permission for the Bittensor testnet workload, fully sponsored usage and owner authorization for that host's signing keys. The target is a 2 vCPU Linux machine with at least 2 GB RAM and 20 GB storage. The Docker daemon must start when the host boots.
