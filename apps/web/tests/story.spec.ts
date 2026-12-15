@@ -31,20 +31,38 @@ const severalFrames = (page: Page) => page.evaluate(async () => {
   for (let i = 0; i < 12; i++) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 });
 
-test("globe and links follow the cursor together and remain easy to click", async ({ page }) => {
+test("pointer rotation keeps the globe and all three links centered in place", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  // Observe the projected shell's angle, ignoring the background and tiny glow sprites.
+  await page.addInitScript(() => {
+    const proto = CanvasRenderingContext2D.prototype;
+    proto.drawImage = new Proxy(proto.drawImage, {
+      apply(original, ctx, args) {
+        const source = args[0];
+        if (ctx.canvas.matches(".orbit-canvas") && source instanceof HTMLCanvasElement &&
+            source.width === source.height && source.width > 128) {
+          const { a, b } = ctx.getTransform();
+          ctx.canvas.dataset.angle = String(Math.atan2(b, a));
+        }
+        return Reflect.apply(original, ctx, args);
+      },
+    });
+  });
   await page.goto("/");
-  await expect(page.locator(".orbit-canvas")).toHaveAttribute("width", /^\d+$/);
+  const canvas = page.locator(".orbit-canvas");
+  await expect(canvas).toHaveAttribute("data-angle", /\d/);
+  const angle = async () => Number(await canvas.getAttribute("data-angle"));
+  await page.mouse.move(720, 450);
+  await severalFrames(page);
+  const initial = await angle();
   const origin = await orbitCenters(page);
   expect(origin).toHaveLength(4);
-  for (const direction of [-1, 1]) {
-    await page.mouse.move(720 + direction * 660, 450 + direction * 380);
-    await expect.poll(async () => (await orbitCenters(page)).every(({ x, y }, i) =>
-      direction * (x - origin[i].x) > 4 && direction * (y - origin[i].y) > 4)).toBe(true);
-    for (const link of await page.locator(".energy-node").all()) {
-      await expect(link).toBeInViewport({ ratio: 0.99 });
-    }
+  // Reversing the pointer must reverse the tilt, unlike the slow idle spin.
+  for (const direction of [1, -1]) {
+    await page.mouse.move(720 + direction * 660, 450);
+    await expect.poll(async () => direction * (await angle() - initial)).toBeGreaterThan(0.3);
+    expect(await orbitCenters(page)).toEqual(origin);
   }
   // Use the same physical point throughout, so automatic locator retargeting
   // cannot hide a button moving out from under the pointer.

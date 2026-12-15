@@ -215,11 +215,13 @@ export function createEnergyGlobe(canvas: HTMLCanvasElement) {
         flare(distance*Math.cos(a),distance*Math.sin(a),size*6);
       }
       ctx.globalAlpha=1;
-      const tilt=-.43+pointerY*.2+Math.cos(time*.15)*.026;
-      orbit(false,time,tilt);
+      // Rotate around the canvas origin. The scale and links stay anchored.
+      const turn=pointerX*1.8;
+      const tilt=pointerY*.44;
+      const orbitAngle=-.43+tilt+Math.cos(time*.15)*.026;
+      orbit(false,time,orbitAngle);
       ctx.save();
-      // Keep the current flowing independently of the cursor's direction.
-      ctx.rotate(-.35+pointerY*.1+pointerX*.18);
+      ctx.rotate(-.35+turn+tilt);
       ctx.globalCompositeOperation="source-over";
       ctx.save();
       ctx.rotate(time*.029);
@@ -232,7 +234,7 @@ export function createEnergyGlobe(canvas: HTMLCanvasElement) {
         const b=a+.085*Math.sin(time*.3+a*5);
         flare(Math.cos(b)*250,Math.sin(b)*250,38+10*Math.cos(a+time*.6),1.75);
       }
-      orbit(true,time,tilt);
+      orbit(true,time,orbitAngle);
     },
   };
 }
