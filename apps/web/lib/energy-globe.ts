@@ -28,6 +28,7 @@ export function createEnergyGlobe(canvas: HTMLCanvasElement) {
   // once per resolution, not thousands of point and stroke calls per frame.
   const sky=document.createElement("canvas");
   const shell=document.createElement("canvas");
+  shell.width=0;
   const skyCtx=sky.getContext("2d")!;
   const shellCtx=shell.getContext("2d")!;
   function gradient(target:CanvasRenderingContext2D,r:number,stops:[number,string][]) {
@@ -131,16 +132,20 @@ export function createEnergyGlobe(canvas: HTMLCanvasElement) {
   const longitude=Float32Array.from({length:steps+1},(_,j)=>Math.sin((j/steps-.5)*Math.PI));
   const angles=new Float32Array(steps+1), widths=new Float32Array(steps+1);
   const xs=new Float32Array(steps+1), ys=new Float32Array(steps+1);
-  const bands=Array.from({length:12},(_,i)=>{
-    const f=i/11-.5;
-    const intensity=1-Math.abs(f*2);
-    return {f,r:radius*(1.02+.044*f),weight:.7+intensity*.32,
-      stroke:"rgba(255,185,78,"+(.085+intensity*.51)+")"};
-  });
+  function bandSet(count:number){
+    return Array.from({length:count},(_,i)=>{
+      const f=i/(count-1)-.5;
+      const intensity=1-Math.abs(f*2);
+      return {f,r:radius*(1.02+.044*f),weight:(.7+intensity*.32)*12/count,
+        stroke:"rgba(255,185,78,"+(.085+intensity*.51)+")"};
+    });
+  }
+  let bands=bandSet(12);
   function currents(time:number){
     const phase=time*.12;
     for(let k=0;k<4;k++){
-      for(let j=0;j<=steps;j++){
+      const stride=compact?2:1;
+      for(let j=0;j<=steps;j+=stride){
         const u=(j/steps-.5)*Math.PI;
         angles[j]=(k-1.5)*.58+.29*Math.sin(3*u+1.72*k+phase)
           +.12*Math.cos(5*u+phase*1.8)+.15*Math.sin(u*2-2*phase+k);
@@ -149,7 +154,7 @@ export function createEnergyGlobe(canvas: HTMLCanvasElement) {
       for(let i=0;i<bands.length;i++){
         const {f,r,weight,stroke}=bands[i];
         ctx.beginPath();
-        for(let j=0;j<=steps;j++){
+        for(let j=0;j<=steps;j+=stride){
           const a=angles[j]+f*widths[j];
           xs[j]=r*longitude[j]*Math.cos(a);
           ys[j]=r*Math.sin(a);
@@ -157,29 +162,45 @@ export function createEnergyGlobe(canvas: HTMLCanvasElement) {
         }
         ctx.lineWidth=weight;ctx.strokeStyle=stroke;ctx.stroke();
         const u=(time*.06+i*.381+k*.07)%1;
-        const j=Math.floor(u*steps),mix=u*steps-j;
+        const j=Math.floor(u*steps/stride)*stride,mix=(u*steps-j)/stride;
         ctx.globalAlpha=Math.min(1,u*16,(1-u)*16);
-        flare(xs[j]+(xs[j+1]-xs[j])*mix,ys[j]+(ys[j+1]-ys[j])*mix,i%4===0?13:5);
+        flare(xs[j]+(xs[j+stride]-xs[j])*mix,ys[j]+(ys[j+stride]-ys[j])*mix,i%4===0?13:5);
         ctx.globalAlpha=1;
       }
     }
   }
 
-  let dirty=true,scale=1;
+  let dirty=true,scale=1,compact=false,slowFrames=0,previous=0;
   const observer=new ResizeObserver(()=>{dirty=true;});
   observer.observe(canvas);
   const glints=sparks.filter(s=>s.light>.977&&s.distance<380);
   return {
     destroy(){observer.disconnect();},
     paint(time:number,pointerX:number,pointerY:number) {
+      // One slow startup frame or a pause shouldn't lower image quality. On
+      // sustained misses, favor smooth motion. Keep the tier stable for this visit.
+      const delta=time-previous;
+      previous=time;
+      if(!compact&&delta>0){
+        slowFrames=Math.max(0,slowFrames+(delta>.026?1:-2));
+        if(slowFrames>=12){
+          compact=true;
+          bands=bandSet(6);
+          dirty=true;
+        }
+      }
       if(dirty){
-        const width=Math.min(1440,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2)));
+        const width=compact?Math.min(720,canvas.clientWidth)
+          :Math.min(1440,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2)));
         if(!width)return;
         if(sky.width!==width||canvas.width!==width){
           canvas.width=width;
           canvas.height=Math.round(width*.8);
           scale=width/1000;
-          cacheSky();cacheShell();
+          cacheSky();
+          // Reuse the detailed shell on downgrade to avoid stalling the slow
+          // device with a second pass over thousands of latitude samples.
+          if(!compact||!shell.width)cacheShell();
         }
         dirty=false;
       }
