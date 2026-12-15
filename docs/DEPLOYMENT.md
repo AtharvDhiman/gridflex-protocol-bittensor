@@ -41,6 +41,8 @@ This service has no always-running server, private workspace, database or wallet
 
 ### Compose
 
+For two private miners and a scoring-only testnet validator on one owner-approved VPS, use the [GridFlex 721 operations guide](NETWORK_OPERATIONS.md#private-gridflex-721-services). Its separate Compose profile does not expose wallet files to the web preview.
+
 Export an operator-chosen `GRIDFLEX_LOCAL_TOKEN` and run `docker compose up --build --wait api web`. Enter the same token in the browser Settings page. This profile binds ports 3000 and 8000 to loopback, writes SQLite to a named volume and waits for API readiness before starting the frontend. Stop it with `docker compose down` to retain state. Docker services use bounded logs and memory with graceful stop time for in-flight work. Restarted services can recover leased queued work.
 
 Start only the public-preview image locally with `docker compose up --build --wait preview`, then open [port 10000](http://127.0.0.1:10000). The API's readiness profile should be `render-preview`. Use the native same-origin demo for persistent local scenarios and full optimization.

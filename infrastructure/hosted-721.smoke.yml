@@ -1,0 +1,29 @@
+# Test overlay only. Requires Docker Compose 2.24.4+ for !override.
+# All sockets and evidence belong to a disposable project. No signer mounts.
+x-fixture: &fixture
+  image: gridflex-721-fixture:ci
+  restart: "no"
+  healthcheck:
+    test: ["NONE"]
+services:
+  miner1:
+    <<: *fixture
+    command: [scripts.hosted_721_smoke, --container, miner1]
+    volumes: !override
+      - peer1:/run/peer1
+  miner2:
+    <<: *fixture
+    command: [scripts.hosted_721_smoke, --container, miner2]
+    volumes: !override
+      - peer2:/run/peer2
+  validator:
+    <<: *fixture
+    network_mode: none
+    depends_on: !override
+      - miner1
+      - miner2
+    command: [scripts.hosted_721_smoke, --container, validator]
+    volumes: !override
+      - peer1:/run/peer1:ro
+      - peer2:/run/peer2:ro
+      - evidence:/network

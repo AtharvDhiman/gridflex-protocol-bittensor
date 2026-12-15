@@ -2,6 +2,12 @@
 
 Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Private testnet services · 15 December 2026 IST
+
+The [single-server configuration](docs/NETWORK_OPERATIONS.md#private-gridflex-721-services) separates both miners and the validator into three containers. It uses signed requests over private Unix sockets. Scoring has no transaction path. A read-only preflight observed the three expected identities and UID 0's validator permit on the official testnet at block 8,663,723. A separate Linux simulation verified four signed responses across two rounds, killed and restarted one miner, and checked that score history survived. The simulation uses disposable development keys.
+
+Remote hosting is pending provider approval and access to an owner-approved signer environment. No production key was moved. This configuration is a private competition run by one operator. It does not advertise public miner endpoints or submit weights.
+
 ## Browser hosting · 15 December 2026 IST
 
 The [Hugging Face Static Space](https://huggingface.co/spaces/AtharvDhiman/gridflex-protocol) serves an independent [browser edition](https://atharvdhiman-gridflex-protocol.static.hf.space/). A dedicated WebAssembly worker runs GridFlex's Python simulation, cost analysis and dispatch checks. The larger SciPy download is reserved for full optimization. The generated archive keeps the two recorded networks separate. The lightweight Render build has a link to the browser optimizer.

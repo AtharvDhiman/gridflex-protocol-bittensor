@@ -37,6 +37,7 @@ async def round_scores(
     scoring=None,
     campus_ac=False,
     transcripts=None,
+    peer_sockets=None,
 ):
     state = state if state is not None else await snapshot(client, mode, netuid)
     validator = next(
@@ -82,7 +83,11 @@ async def round_scores(
     for peer in state["participants"]:
         if peer["uid"] == validator["uid"] or peer["permit"]:
             continue
-        address = (peers or {}).get(peer["uid"]) or peer_url(mode, peer)
+        if peer_sockets is not None:
+            # The private VPS profile must never fall back to an advertised IP.
+            address = f"http://miner{peer['uid']}" if peer["uid"] in peer_sockets else None
+        else:
+            address = (peers or {}).get(peer["uid"]) or peer_url(mode, peer)
         if address:
             candidates.append((peer, address))
     if not candidates:
@@ -100,6 +105,10 @@ async def round_scores(
     async with httpx.AsyncClient(
         timeout=2,
         limits=limits,
+        mounts={
+            origin: httpx.AsyncHTTPTransport(uds=str(peer_sockets[peer["uid"]]))
+            for peer, origin in candidates
+        } if peer_sockets is not None else None,
         follow_redirects=False,
         trust_env=False,
     ) as http:

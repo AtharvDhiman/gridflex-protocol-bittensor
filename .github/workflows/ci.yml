@@ -65,7 +65,14 @@ jobs:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v7
       - run: docker compose --profile '*' config --quiet
+      - run: docker compose -f infrastructure/hosted-721.compose.yml config --quiet
       - run: docker compose build api web miner
+      - name: Validate two private miners and one validator with disposable identities
+        run: |
+          fixture=(docker compose -p "gridflex-smoke-${GITHUB_RUN_ID}" -f infrastructure/hosted-721.compose.yml -f infrastructure/hosted-721.smoke.yml)
+          trap '"${fixture[@]}" down --volumes' EXIT
+          "${fixture[@]}" build miner1
+          "${fixture[@]}" up --no-build --abort-on-container-exit --exit-code-from validator
       - run: docker build --file infrastructure/api.Dockerfile --tag gridflex-api-lite:ci .
       - run: docker compose up --build --wait --wait-timeout 90 preview
       - run: >-
@@ -82,4 +89,5 @@ jobs:
       - run: uv run --locked --group subnet python -m scripts.signed_http_smoke
       - run: uv run --locked --group subnet python -m scripts.verify_signed_round benchmarks/testnet/round-721.json benchmarks/testnet/signatures-721.json
       - run: uv run --locked --group subnet python -m scripts.miner_competition
+      - run: uv run --locked --group subnet python -m scripts.hosted_721_smoke
       - run: uv run --locked --group grid python -m scripts.campus_ac
