@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+-- Disposable, empty PostgreSQL cluster only. Never run on a hosted project.
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
@@ -8,8 +9,22 @@ create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
 grant usage on schema public,auth to authenticated,anon,service_role;
+\ir verify_supabase_preflight.sql
 \ir ../supabase/migrations/202612130001_gridflex.sql
 \ir ../supabase/migrations/202612140001_round_publications.sql
+\ir ../supabase/migrations/202612150001_hosted_privileges.sql
+\ir verify_supabase.sql
+
+-- Emulate broad project grants and a column-level leak on disposable fixtures.
+-- Reapplying the scoped grants must converge on the same effective permissions.
+grant all on public.simulation_jobs, public.validator_publications, public.model_registry
+  to anon,authenticated,service_role;
+grant select(event) on public.audit_logs to authenticated;
+grant update on public.scenarios to public;
+grant all on sequence public.audit_logs_id_seq to anon,authenticated,service_role;
+grant execute on function public.gf_publish_round(jsonb) to public;
+\ir ../supabase/migrations/202612150001_hosted_privileges.sql
+\ir verify_supabase.sql
 
 insert into auth.users values ('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002');
 set role service_role;
@@ -66,4 +81,5 @@ do $$ begin
   end if;
 end $$;
 reset role;
+\ir verify_supabase.sql
 select 'GridFlex PostgreSQL migrations, worker leases, RLS and publications verified' as result;

@@ -1,0 +1,50 @@
+# Supabase workspace storage
+
+These instructions cover an owner-approved GridFlex project on the Free plan.
+Use the SQL editor for the intended project and check its project reference
+before applying grants. This database stores authenticated workspace records.
+The public miner monitor reads the delegated worker independently.
+
+## First installation
+
+Run each file separately in the order below. Stop at the first error.
+
+1. Run the [read-only preflight](../scripts/verify_supabase_preflight.sql).
+   It checks Supabase Auth, database roles, required privileges and object name
+   collisions. Investigate any collision before running migrations.
+2. Apply [workspace tables and queue RPCs](../supabase/migrations/202612130001_gridflex.sql).
+3. Apply [job history and recorded validator publications](../supabase/migrations/202612140001_round_publications.sql).
+4. Apply [hosted privileges](../supabase/migrations/202612150001_hosted_privileges.sql).
+5. Run [read-only access verification](../scripts/verify_supabase.sql). Expect
+   19 tables with row-level security, 12 read policies, 9 indexes, 10 service
+   RPCs and the audit sequence to pass. The check exercises five read RPCs as
+   the gateway role without printing tenant records.
+
+For a project already running the first two migrations, confirm their versions
+and start at step 4. The first two migrations create objects and cannot be
+replayed. The third resets grants for the three API roles and `PUBLIC` on
+GridFlex objects. Review any custom grants there first. Project-wide default
+privileges and other applications' tables stay unchanged.
+
+**Keep [postgres_test.sql](../scripts/postgres_test.sql) on a disposable local
+cluster.** It creates mock roles and users, introduces overbroad grants to
+test their removal, and writes synthetic records.
+
+## Check application access
+
+Keep database credentials in the gateway's private configuration. Use only
+an individual Supabase Auth access token for a workspace session. Leave
+publisher and worker credentials unset unless those services are configured.
+
+Verify that unauthenticated requests to `GET /api/v1/scenarios` return 401.
+With a test account, save a synthetic scenario, confirm its ID appears on a
+fresh authenticated read and check that another account cannot see it.
+Check queue completion separately with a configured job worker. An API health
+response alone cannot establish database connectivity or worker availability.
+
+The service role bypasses row-level security. Its core RPCs can insert
+scenarios, results, recorded publications and audit events, and claim or
+finish jobs. The publication table allows this role to read and insert only.
+Anonymous and authenticated clients cannot execute the gateway RPCs or read
+publication payloads directly. The API verifies publication authorization
+separately from workspace authentication.

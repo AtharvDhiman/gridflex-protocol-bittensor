@@ -2,6 +2,12 @@
 
 Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Hosted dashboard and storage · 15 December 2026 IST
+
+The [Hugging Face leaderboard](https://atharvdhiman-gridflex-protocol.static.hf.space/console/live/index.html) and [Render leaderboard](https://gridflex-protocol.onrender.com/console/live/) both displayed two verified replies over public HTTPS. The Render mobile check at 320 CSS pixels showed no horizontal overflow. Seven browser tests, [all four CI jobs](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49486101214), the [external read-only check](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49486101660) and eight Render smoke checks passed. The scheduled workflow checks availability twice per hour.
+
+The new [Supabase installation and access checks](docs/SUPABASE.md) cover the dedicated Free project. The temporary PostgreSQL 18 suite tested fresh, overprivileged and populated schemas. The dashboard reads directly from the worker. Public Render simulation jobs use temporary storage.
+
 ## Project scope · 15 December 2026 IST
 
 GridFlex targets Track 1, Build a Subnet, in the Bittensor Global Hackathon. The project code, architecture, deployment checklist and [submission materials](hackathon/FINAL_SUBMISSION_CHECKLIST.md) now cover the energy application and its Bittensor subnet. The [NetUID 721 evidence](hackathon/TESTNET_EVIDENCE.md) records the public testnet round. Recurring hosted evaluations use a separate off-chain profile.
