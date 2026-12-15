@@ -2,6 +2,14 @@
 
 Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Energy globe and console refresh · 15 December 2026 IST
+
+The landing page now projects animated fibres onto a sphere, with shortcuts to forecasting, battery and EV tools. The globe is illustrative. The four scroll chapters retain the WebGL sequence and a 2D fallback. A motion control follows the system preference by default, and the compact navigation includes keyboard controls.
+
+The console projects the selected and baseline dispatch schedules onto a wireframe. Only the two boundary curves are schedules. The four metric traces use the scenario intervals, and the energy chart lets viewers hide individual series. The live page uses a common reward scale for up to 18 recent off-chain rounds, with a signature count, validator permit and selectable miner highlights. Proposed weights remain distinct from settled weights. No worker, chain settings or stored evidence changed.
+
+Local Chromium checks covered the four chapters, keyboard and touch navigation, the fallback without WebGL, chart visibility and live feed handling. The 24 browser tests passed, including 320-pixel portrait and 844-pixel landscape layouts.
+
 ## Hosted dashboard and storage · 15 December 2026 IST
 
 The worker now includes stored proposed weights in history. The latest signed pair can also include a challenge digest, six reward contributions and allowlisted rejection reasons. The worker omits private inputs and raw exception text. A 93-test Linux run covered the hosted path, signing and the availability monitor. A separate read-only chain check at finalized head 8,664,619 confirmed the original commitment and reveal. The new [archive import](docs/SUPABASE.md#optional-public-evidence-import) preserved one copy of the original records across repeated imports in a disposable database.

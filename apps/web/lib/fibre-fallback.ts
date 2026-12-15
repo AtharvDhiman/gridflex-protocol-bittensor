@@ -46,7 +46,8 @@ export function createFibreFallback(canvas:HTMLCanvasElement){
     }
     fan(mobile?178:280,w*1.015,h*((mobile?.34:.55)+fade(t,3.2,4.65)*.21),.74*(1-fade(t,7.2,11.4)),
       growth,2.1-.95*fade(t,7,8.5),.10,w*(.47+.06*fade(t,3.5,4.6)));
-    fan(mobile?214:400,w*(.60+.44*movement),h*(.49-.32*movement),.67*(1-fade(t,10.2,12.1)),
+    const beamY=w<h?.31:.49;
+    fan(mobile?214:400,w*(.60+.44*movement),h*(beamY-(beamY-.17)*movement),.67*(1-fade(t,10.2,12.1)),
       fade(t,4.6,5.9),1.4+.9*movement,1.75*(1-movement),w*(.40+.24*fade(t,8.5,11.5)));
     fan(205,w*(.53+.12*fade(t,9.1,10.5)),h*.48,.53*fade(t,9,9.6)*(1-fade(t,12.2,13.5)),
       fade(t,9,10.4),.6,.05,0);

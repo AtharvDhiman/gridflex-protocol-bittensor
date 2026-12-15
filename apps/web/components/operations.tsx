@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Activity, ArrowUpRight, Battery, ChartNoAxesCombined, Cloud, Network as NetworkIcon, Pause, Play, Sun, Zap } from "lucide-react";
+import { Activity, ArrowUpRight, Battery, Network as NetworkIcon, Pause, Play } from "lucide-react";
 import Link from "./site-link";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { intervalClock, money, networkLabel, number, timeline, type Entry, type Run, type State } from "../lib/api";
@@ -20,17 +20,25 @@ export function Overview({run,entry,chain}:{run:Run;entry?:Entry;chain?:State}){
   const renewable=c.solar_kw.reduce((a,b)=>a+b,0)*c.interval_h;
   const total=c.load_kw.reduce((a,b)=>a+b,0)*c.interval_h;
   const [range,setRange]=useState("24");
-  const rows=timeline(run,entry).slice(range==="12"?Math.floor(c.load_kw.length/2):0);
+  const horizon=timeline(run,entry);
+  const rows=horizon.slice(range==="12"?Math.floor(c.load_kw.length/2):0);
   return <>
-    <div className="kpis">
-      <KPI label="Operating cost" value={m?money(m.cost):"—"} detail={`Baseline ${money(run.baseline.cost)} per modeled day`} icon={<ChartNoAxesCombined size={17}/>} change={changeFromBaseline(m?.cost,run.baseline.cost)}/>
-      <KPI label="Peak grid import" value={m?number(m.peak):"—"} unit="kW" detail={`Baseline ${number(run.baseline.peak)} kW`} icon={<Zap size={17}/>} change={changeFromBaseline(m?.peak,run.baseline.peak)}/>
-      <KPI label="Grid emissions" value={m?number(m.emissions):"—"} unit="kg CO₂" detail={`Baseline ${number(run.baseline.emissions)} kg CO₂`} icon={<Cloud size={17}/>} change={changeFromBaseline(m?.emissions,run.baseline.emissions)}/>
-      <KPI label="Solar generation" value={number(renewable)} unit="kWh" detail={`Building demand ${number(total,0)} kWh`} icon={<Sun size={17}/>}/>
+    <div className="kpis overview-metrics">
+      <KPI label="Operating cost" value={m?money(m.cost):"—"} detail={`Baseline ${money(run.baseline.cost)} per modeled day`}
+        trace={{label:"Grid import spend per interval",values:horizon.map(r=>r.grid===undefined?undefined:r.grid*r.tariff*c.interval_h)}}
+        change={changeFromBaseline(m?.cost,run.baseline.cost)}/>
+      <KPI label="Peak grid import" value={m?number(m.peak):"—"} unit="kW" detail={`Baseline ${number(run.baseline.peak)} kW`}
+        trace={{label:"Grid import in kW by interval",values:horizon.map(r=>r.grid)}}
+        change={changeFromBaseline(m?.peak,run.baseline.peak)}/>
+      <KPI label="Grid emissions" value={m?number(m.emissions):"—"} unit="kg CO₂" detail={`Baseline ${number(run.baseline.emissions)} kg CO₂`}
+        trace={{label:"Grid emissions per interval",values:horizon.map(r=>r.carbon)}}
+        change={changeFromBaseline(m?.emissions,run.baseline.emissions)}/>
+      <KPI label="Solar generation" value={number(renewable)} unit="kWh" detail={`Building demand ${number(total,0)} kWh`}
+        trace={{label:"Solar generation in kW by interval",values:c.solar_kw}}/>
     </div>
     <div className="detail-grid"><Card className="dispatch-card" title="Energy dispatch" detail="Power by interval (kW)" extra={<select aria-label="Time range" value={range} onChange={e=>setRange(e.target.value)}>
       <option value="24">Full horizon</option><option value="12">Final half</option></select>}>
-      <Plot rows={rows} series={energySeries}/></Card>
+      <Plot rows={rows} series={energySeries} interactive/></Card>
       <Card className="validator-card" title="Validator result" detail="Selected strategy">
         <div className="verification-tile">
           <div className="verification-score" style={{"--reward": `${Math.max(0,Math.min(1,entry?.reward??0))*100}%`} as CSSProperties}>

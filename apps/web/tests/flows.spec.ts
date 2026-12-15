@@ -131,3 +131,21 @@ for(const viewport of [{width:320,height:568},{width:390,height:844},{width:844,
     });
   });
 }
+
+test("dispatch chart keeps at least one selected series visible", async ({ page }) => {
+  await page.goto("/console");
+  await expect(page.locator(".dispatch-surface")).toBeVisible();
+  await expect(page.locator(".metric-trace")).toHaveCount(4);
+  const series = page.locator(".dispatch-card .chart-key button");
+  await expect(series.first()).toBeVisible();
+  const count = await series.count();
+  expect(count).toBeGreaterThan(1);
+  for(let i=1;i<count;i++){
+    await series.nth(i).click();
+    await expect(series.nth(i)).toHaveAttribute("aria-pressed","false");
+  }
+  await expect(series.first()).toBeDisabled();
+  await series.last().click();
+  await expect(series.first()).toBeEnabled();
+  await expect(series.last()).toHaveAttribute("aria-pressed","true");
+});

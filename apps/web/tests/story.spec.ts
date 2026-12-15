@@ -1,0 +1,99 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const headings = {
+  Intro: "Next-generation energy networks",
+  Coordination: "One platform. A more flexible grid.",
+  Verification: "Every watt optimized. Every decision verified.",
+  Preview: "Energy Command Center",
+};
+
+const chapters = (page: Page) => page.getByRole("navigation", { name: "Story chapters" });
+const button = (page: Page, name: keyof typeof headings) =>
+  chapters(page).getByRole("button", { name, exact: true });
+
+async function expectChapter(page: Page, name: keyof typeof headings) {
+  await expect(button(page, name)).toHaveAttribute("aria-current", "step");
+  await expect(chapters(page).locator('[aria-current="step"]')).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: headings[name], exact: true })).toBeInViewport();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
+
+test("keyboard navigation advances every story chapter and returns to the intro", async ({ page }) => {
+  await page.goto("/");
+  await expectChapter(page, "Intro");
+  await button(page, "Intro").focus();
+  for (const name of ["Coordination", "Verification", "Preview"] as const) {
+    await page.keyboard.press("Tab");
+    await expect(button(page, name)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expectChapter(page, name);
+  }
+  for (const name of ["Verification", "Coordination", "Intro"] as const) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(button(page, name)).toBeFocused();
+  }
+  await page.keyboard.press("Space");
+  await expectChapter(page, "Intro");
+});
+
+test.describe("small touch screen without WebGL", () => {
+  test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+
+  test("hero actions fit and the chapter controls remain usable", async ({ page }) => {
+    await page.addInitScript(() => {
+      const canvas = HTMLCanvasElement.prototype;
+      canvas.getContext = new Proxy(canvas.getContext, {
+        apply(original, target, args) {
+          if (String(args[0]).includes("webgl")) return null;
+          return Reflect.apply(original, target, args);
+        },
+      });
+    });
+    await page.goto("/");
+    await expectChapter(page, "Intro");
+    const launch = page.getByRole("link", { name: "Launch GridFlex" });
+    const preview = page.getByRole("button", { name: "View platform" });
+    for (const action of [launch, preview, button(page, "Preview")]) {
+      await expect(action).toBeInViewport({ ratio: 0.98 });
+      await action.tap({ trial: true });
+    }
+    await button(page, "Preview").tap();
+    await expectChapter(page, "Preview");
+    await button(page, "Intro").tap();
+    await expectChapter(page, "Intro");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+});
+
+test("motion settings, energy links and compact navigation work by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 744, height: 670 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play animation" }).click();
+  await page.getByRole("button", { name: "Pause animation" }).click();
+  await expect(page.getByRole("button", { name: "Play animation" })).toBeVisible();
+  for (const [name, destination] of [
+    ["Solar energy forecasting", "/console/forecast"],
+    ["Battery intelligence", "/console/battery"],
+    ["EV intelligence", "/console/ev"],
+  ]) {
+    const link = page.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", destination);
+    await link.click({ trial: true });
+  }
+  const open = page.getByRole("button", { name: "Open menu" });
+  await open.click();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await open.click();
+  await page.getByRole("button", { name: "Solution", exact: true }).click();
+  await expectChapter(page, "Verification");
+  await expect(open).toHaveAttribute("aria-expanded", "false");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectChapter(page, "Verification");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expectChapter(page, "Verification");
+});

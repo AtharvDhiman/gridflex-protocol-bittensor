@@ -134,6 +134,6 @@ uniform sampler2D source, bloom1, bloom2;
 in vec2 uv;out vec4 result;
 void main(){
  vec3 c=texture(source,uv).rgb+.26*texture(bloom1,uv).rgb+.34*texture(bloom2,uv).rgb;
- vec3 bg=vec3(.05490,.03529,.01569), col=1.-exp(-.95*c);
+ vec3 bg=vec3(.035,.039,.043), col=1.-exp(-1.65*c);
  result=vec4(bg+(1.-bg)*col,1.);
 }`;

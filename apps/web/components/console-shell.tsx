@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Boxes, Gauge, Grid2X2, Menu, PanelLeftClose, Radio, Zap } from "lucide-react";
+import { ArrowUpRight, Boxes, ChevronRight, Gauge, Grid2X2, Menu, PanelLeftClose, PanelsTopLeft, Radio, Zap } from "lucide-react";
 import Link from "./site-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -15,6 +15,7 @@ const quickLinks = [
   { href: "/console", title: "Dashboard", icon: Gauge },
   { href: "/console/scenarios", title: "Scenarios", icon: Boxes },
   { href: "/console/twin", title: "Digital twin", icon: Grid2X2 },
+  { href: "/console/live", title: "Live", icon: Radio },
 ];
 
 function Shell({children}:{children:React.ReactNode}){
@@ -24,6 +25,7 @@ function Shell({children}:{children:React.ReactNode}){
   const closeButton=useRef<HTMLButtonElement>(null);
   const openedBy=useRef<HTMLButtonElement>(null);
   const item=sections.find(([key])=>route(key)===path);
+  const group=groups.find(group=>group.items.some(([id])=>id===item?.[0]));
   const network=useQuery({queryKey:["network"],queryFn:({signal})=>request<State>("/api/v1/network/status",{},signal),
     staleTime:45000,retry:false,enabled:item?.[0]!=="live"});
   const mode=item?.[0]==="live"?"Testnet 721":network.isPending?"Connecting":networkLabel(network.data,network.isError);
@@ -93,7 +95,10 @@ function Shell({children}:{children:React.ReactNode}){
       <header className="console-head"><div>
         <button className="mobile-menu" aria-label="Open navigation" aria-controls="console-navigation"
           aria-expanded={open} onClick={showMenu}><Menu size={21}/></button>
-        <span className="workspace-crumb">Workspace</span><i className="workspace-crumb">/</i><strong>{item?.[1]??"Console"}</strong></div>
+        <PanelsTopLeft className="workspace-crumb" size={16} aria-hidden/>
+        <span className="workspace-crumb">{group?.name??"Workspace"}</span>
+        <ChevronRight className="workspace-crumb" size={13} aria-hidden/>
+        <strong>{item?.[1]??"Console"}</strong></div>
         <div className="console-toolbar"><ConsoleSearch disabled={open}/>
           <Link href="/console/network" className="mode"><Radio size={13}/> {mode}</Link>
         </div>

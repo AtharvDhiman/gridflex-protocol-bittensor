@@ -74,9 +74,10 @@ export function createFibres(canvas: HTMLCanvasElement) {
         width:.73*dpr,dolly,focus:6-dolly*.9,originY:(portrait?.36:.55)+.25*fade(t,3.2,4.6),phase:fade(t,3.3,4.5),
         originX:1+.22*fade(t,9.2,11.4),wall:wall1,wallMix:Math.max(fade(seconds,1.9,3),fade(t,3.2,3.55)),
         spread:(portrait?1.73:2.05)*(1-.60*fade(t,7,8.4))});
-      draw(5,1,{reveal:fade(t,4.15,4.63),opacity:.8*fade(t,4.14,4.2)*(1-fade(t,6.3,7.5)),originY:.53,width:1.4});
+      const beamY=w<h?.31:.53;
+      draw(5,1,{reveal:fade(t,4.15,4.63),opacity:.8*fade(t,4.14,4.2)*(1-fade(t,6.3,7.5)),originY:beamY,width:1.4});
       draw(0,460,{reveal:track(t,[[4.6,0],[4.7,.2],[4.85,.38],[5,.52],[5.2,.68],[5.5,.86],[5.9,1]]),
-        opacity:.125*(1-fade(t,10.1,12)),originX:.605+.47*move,originY:.53-.34*move,wall:wall2,wallMix:fade(t,8.5,9.05),
+        opacity:.15*(1-fade(t,10.1,12)),originX:.605+.47*move,originY:beamY-(beamY-.19)*move,wall:wall2,wallMix:fade(t,8.5,9.05),
         droop:2.12-2*fade(t,7,9.2),spread:1+1.2*move,focus:8.8-2.8*fade(t,7,8.2),width:.9*dpr});
       draw(1,250,{reveal:fade(t,9,10.4),opacity:.16*(1-fade(t,12.36,13.7)),originX:wall2,originY:portrait?.35:.49,phase:roll,width:1.08*dpr});
       draw(2,420,{reveal:1,opacity:.125*fade(t,12.2,13.4)*(1-fade(t,16.1,16.75)),phase:fade(t,13.1,14.45),

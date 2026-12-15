@@ -7,7 +7,7 @@ import { useState } from "react";
 import { asset, exportFile, initial, request, timeline, type Bench, type Entry, type Model, type Run, type State } from "../lib/api";
 import { sections,type Section } from "../lib/navigation";
 import { Overview, DispatchDetail, TwinPanel } from "./operations";
-import { DispatchSignal } from "./dispatch-signal";
+import { DispatchRelief } from "./dispatch-signal";
 import { LiveLeaderboard } from "./live-leaderboard";
 import { RegistrationLink, RegistrationProof } from "./registration-proof";
 import { SubnetRounds } from "./subnet-rounds";
@@ -128,7 +128,7 @@ export function ConsolePage({section}:{section:Section}){
           <button className="action" onClick={()=>exportFile("gridflex-run.json",JSON.stringify(run,null,2),"application/json")}><FileJson size={14}/> JSON</button>
         </>}
       </div>
-      {section==="overview"&&run&&best&&<DispatchSignal run={run} entry={best} source={liveRun?"Simulation run":"Recorded simulation"}/>}
+      {section==="overview"&&run&&best&&<DispatchRelief run={run} entry={best} source={liveRun?"Simulation run":"Recorded simulation"}/>}
     </div>
     {run&&["overview","twin","arena","validators","battery","ev","carbon","incentives"].includes(section)&&
       <div className="context"><span className="status-dot"/><strong>{liveRun?"Simulation run":"Recorded simulation"}</strong><i/> {run.scenario.name}
