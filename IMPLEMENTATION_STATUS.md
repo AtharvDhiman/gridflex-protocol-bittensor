@@ -24,13 +24,12 @@ See [development status](DEVELOPMENT_STATUS.md) for baseline measurements and [e
 - [x] Measured 105 synthetic scenarios over seven strategies. Verified 24 of 24 controlled feasibility probes and repeated the seven CityLearn slices. Ran signed in-process load samples with 10, 25, 50 and 100 peers and tested four balanced AC operating points with pandapower.
 - [x] Fetched 24 attributed Open-Meteo forecast observations. Added dated energy CSV ingestion, a bounded cache and solar and wind conversion. Historical energy data remains an operator-supplied input or the existing CityLearn dataset.
 - [x] Added the GridFlex logo and favicon, existing-console ledger views, individual Attack Lab checks, session history, research exports and benchmark CSV. The operators' CLI and the public demo use distinct profiles.
-- [x] Implemented the Gno Dispatch Audit realm, verified local VM rendering and measured a read-only deploy simulation. Prepared Onyx and mainnet deployment plans and the Gnome Tavern screening materials.
+- [x] Verified temporary signed HTTPS, UID 0 permit and [testnet settlement](hackathon/TESTNET_EVIDENCE.md) for both miners on NetUID 721.
+- [x] Verified recurring [private off-chain rounds](docs/NETWORK_OPERATIONS.md#altare-always-free) with two solvers and a validator on one host.
 
 ## Still open
 
-- [x] Verify temporary signed HTTPS, UID 0 permit and [testnet settlement](hackathon/TESTNET_EVIDENCE.md) for both miners on NetUID 721.
 - [ ] Demonstrate independently operated miner and validator services over a sustained period.
-- [ ] Fund the owner's Onyx wallet through the faucet, deploy and obtain GPAS enablement, publish owner-approved source and submit the Gnome build. Mainnet depends on organizer sponsorship, an allowed chain target and authorization. A local Gno execution does not satisfy either public-chain criterion.
 - [ ] Broader scope remains for validator-wide consensus or collusion analysis, production telemetry and storage retention controls, active multi-host benchmarks, network-constrained scheduling, discrete EV power levels, and closed-loop forecasting.
 - [ ] The pandapower example exercises AC constraints on an example grid. It is an optional study, independent of the single-bus validator gate and the existing digital twin. Provider-specific connectors beyond Open-Meteo and the offline CityLearn loader remain pending.
 - [ ] The API exposes leaderboard rows per round and a local ledger, with no public multi-host validator relay or persistent cross-session Attack Lab history. Hosted persistent tenant storage still requires a configured Supabase project.
@@ -46,6 +45,6 @@ See [development status](DEVELOPMENT_STATUS.md) for baseline measurements and [e
 | Scalability and sustainability, 10% | Bounded fan-out, 100 simulated peers and separate API/worker profiles | WAN measurement and durable hosted operations |
 | Go-to-market, 10% | Assumptions-based unit economics, enterprise uses and a pilot plan | Customer results and recurring operating costs |
 
-[Reproducible evidence](benchmarks/subnet-refresh/) · [Judging requirements](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) · [Gnome Tavern submission packet](hackathon/GNOME_TAVERN_SUBMISSION.md)
+[Reproducible evidence](benchmarks/subnet-refresh/) · [Judging requirements](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) · [Bittensor submission checklist](hackathon/FINAL_SUBMISSION_CHECKLIST.md)
 
 The later [final implementation tracker](docs/IMPLEMENTATION_TRACKER.md) and [final test report](FINAL_TEST_REPORT.md) record the public repository change, historical replay release, latest chain reads and operational acceptance checks.

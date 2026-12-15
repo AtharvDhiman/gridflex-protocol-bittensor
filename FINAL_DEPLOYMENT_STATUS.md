@@ -11,6 +11,5 @@
 | Official Bittensor testnet | [NetUID 721](benchmarks/testnet/deployment-721.json) registered and activated. The public profile and proof-of-work admission are verified. Miner UIDs 1 and 2 registered for free. UID 0 gained its permit and verified two signed miners via temporary HTTPS. [Commit `8661150-0006` and reveal block 8,661,474](benchmarks/testnet/weights-721.json) are independently verified. Both temporary endpoints are closed. |
 | Hosted Supabase | Schema and tenant access were exercised locally in PostgreSQL 18. Hosted activation depends on owner configuration. |
 | GitHub Actions | Backend, frontend, subnet and container jobs passed. The Docker preview was started and checked on the runner. [Passing release run](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49395374056) |
-| Gno.land | Existing realm tested locally. Public-chain deployment state remains in the separate runbook. |
 
 [Public repository](https://github.com/AtharvDhiman/gridflex-protocol-bittensor) · [Render preview](https://gridflex-protocol.onrender.com/) · [Owner actions](REMAINING_OWNER_ACTIONS.md)

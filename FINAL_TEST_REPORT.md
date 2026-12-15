@@ -12,9 +12,9 @@
 | Public testnet registration | PASS | 2 free test TAO received, ₹0 personal spend. [NetUID 721](benchmarks/testnet/registration-721.json) registered at extrinsic `8660749-0006` on 15 December 2026 IST. Finalized head was 8,660,751 at verification. |
 | Public activation, profile and miner registration | PASS | The [deployment replay](benchmarks/testnet/deployment-721.json) verified eight finalized transactions, activation, identity, proof of work, two miner UIDs and balance reconciliation. |
 | Public signed ingress and weights | PASS | [Four signatures, two feasible schedules, a permitted validator and one finalized reveal](hackathon/TESTNET_EVIDENCE.md). The verifier matched `8661150-0006` with block 8,661,474. Both temporary HTTPS endpoints stopped after the round. |
-| Independent operators | BLOCKED | All three participating keys were operated by one person. Persistent service and third-party participation have not been demonstrated. |
+| Private hosted worker | PASS | After restart, the [Altare worker](DEVELOPMENT_STATUS.md) verified two signed schedules per cycle over consecutive rounds. Testnet access was read-only. |
+| Independent operators | BLOCKED | All three participating keys were operated by one person. Third-party participation has not been demonstrated. |
 | Analytics | PASS | New and historical 105-case benchmarks, 24 controlled checks, seven CityLearn slices, ONNX and PPO audit, 100 simulated peers and timed soak. Three requests timed out in the 1,355-request three-minute experiment. |
-| Bundled Gno compatibility | PASS | Three local Gno VM tests and lint passed from current workspace. |
 | Hosted Supabase | BLOCKED | Both migrations passed in PostgreSQL 18 locally. No configured Supabase project was used for hosted acceptance. |
 | CI and containers | PASS | The first run's browser dependency install failed on Ubuntu 26.04. After pinning Ubuntu 24.04 for Playwright 1.58.2, backend, frontend, subnet and Docker all passed. CI built the profiles, started the preview container and verified its public-demo status. [Passing GitHub Actions run](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49392387356) |
 | Submission account | BLOCKED | Organizer eligibility confirmation and submission itself remain open. |

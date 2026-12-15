@@ -9,4 +9,4 @@ GridFlex received 2 free test TAO and [registered NetUID 721](benchmarks/testnet
 4. Renew the [Altare worker authorization](docs/NETWORK_OPERATIONS.md#altare-always-free) before **15 March 2027 at 11:20 IST**. The host stays independent of the original PC between renewals. Treat the two replies per cycle as private evaluations.
 5. The separate Railway trial is optional. Its free credit can run out before 14 January 2027. Keep paid tiers disabled. Do not copy its volume, key material or certificate to Altare. The original Railway authorization expires on 15 March 2027 at 10:26 IST.
 
-The GitHub repository is public and Render uses the free tier. Any optional hosted Supabase production deployment needs an owner-configured project. Gno.land remains tracked separately in the existing runbook.
+The GitHub repository is public and Render uses the free tier. Hosted Supabase storage is optional and requires a configured project.

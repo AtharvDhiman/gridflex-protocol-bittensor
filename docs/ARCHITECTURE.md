@@ -10,7 +10,6 @@ flowchart LR
   Validator["Validator · feasibility · reward"]
   Chain["Bittensor localnet / testnet"]
   Ledger["SQLite · validator round evidence"]
-  Audit["Gno.land · optional evidence commitment"]
   Browser --> Gateway
   Gateway --> Db
   Worker --> Gateway
@@ -20,7 +19,6 @@ flowchart LR
   Gateway -. snapshot .-> Chain
   Validator --> Ledger
   Ledger --> Gateway
-  Ledger -. operator hashes record .-> Audit
 ```
 
 | Mode | Evidence | Execution |
@@ -28,6 +26,7 @@ flowchart LR
 | Simulation | Independent local computation | FastAPI, SQLite and optimization worker |
 | Localnet | Isolated Subtensor chain and its blocks | SDK adapter and signed neurons |
 | Public testnet | Official test chain and observed NetUID | SDK adapter, registered hotkeys, validator permits and reachable miners |
+| Private off-chain rounds | Signed schedules with a read-only observation of NetUID 721 | Two solvers and a validator in one [hosted worker](NETWORK_OPERATIONS.md#compact-worker-with-delegated-signing) with limited session keys |
 | Public demo | Recorded simulation and optional chain snapshot | Static Next.js assets, optional hosted API |
 
 The FastAPI deployment can serve health, benchmark and discovery requests without training libraries. A worker claims jobs with a renewable-by-retry lease and a unique completion token. An interrupted claim is eligible again after expiry. An optional Supabase instance stores tenant data and queue records. The browser inference worker reads checksum-verified model assets and uses one WASM thread.

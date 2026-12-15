@@ -2,6 +2,10 @@
 
 Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Project scope · 15 December 2026 IST
+
+GridFlex targets Track 1, Build a Subnet, in the Bittensor Global Hackathon. The project code, architecture, deployment checklist and [submission materials](hackathon/FINAL_SUBMISSION_CHECKLIST.md) now cover the energy application and its Bittensor subnet. The [NetUID 721 evidence](hackathon/TESTNET_EVIDENCE.md) records the public testnet round. Recurring hosted evaluations use a separate off-chain profile.
+
 ## Compact energy worker · 15 December 2026 IST
 
 The Singapore deployment on Altare Always Free runs LinearDispatch, PowerX and one validator in the same private worker. It has a 1 GiB memory limit, a 75% CPU limit and a 4 GiB disk with persistent storage at `/data`. After the configuration restart, two consecutive rounds observed testnet blocks 8,664,154 and 8,664,170. Both rounds verified two signed replies and found both schedules feasible. These are operator observations of off-chain work. The host submits no transactions and exposes no public miner endpoints.
@@ -68,7 +72,7 @@ The production static export, lint and TypeScript checks passed. All nine Playwr
 
 Render deploy `dep-dcflqtlg1s2s73b2fth0` is live on commit `6633eef`. Browser checks confirmed the refreshed landing and console at desktop and phone widths, workspace search on both layouts, and a fresh 24-interval mobile simulation. Browser ONNX inference and all 24 feasibility probes also passed on this release.
 
-## Subnet operations and Gno audit
+## Bittensor subnet operations
 
 The 14 December refresh introduced signed challenge digests, recurring validator rounds, hotkey-aware weights, a paginated audit ledger, individual Attack Lab cases, benchmark exports and the GridFlex logo. The dashboard reads sanitized round summaries from the separate validator ledger. The Render demo uses its lightweight simulation profile.
 
@@ -76,15 +80,13 @@ The extended synthetic benchmark compared seven strategies on 105 paired scenari
 
 Bittensor localnet returned signed, verified schedules from two registered hotkeys at NetUID 2, block 605. The current official Bittensor testnet preflight read block 8,656,264 and a 1 test TAO creation quote. Three independent OS processes competed in a separate off-chain signed test. No new chain mutation was submitted.
 
-The Gno.land Dispatch Audit realm passed local tests and rendering. Its local deployment simulation measured 6,134,496 gas and 8,303 storage bytes. No public Gno chain transaction or sponsorship is recorded. See [implementation status](IMPLEMENTATION_STATUS.md) and [Gno deployment](docs/GNO_DEPLOYMENT.md).
-
-Render deployment `dep-dcfmi329lscs739eu5j0` is live on commit `034630f`. The updated logo and favicon, mobile individual check, benchmark CSV, full 24-check suite, WASM inference and fresh mobile simulation were verified against the public URL. The local release checks passed 18 Python, nine browser and three Gno tests. The owner-controlled sources and public-chain prerequisites remain listed in [blockers](BLOCKERS.md).
+Render deployment `dep-dcfmi329lscs739eu5j0` served commit `034630f`. The updated logo and favicon, mobile individual check, benchmark CSV, full 24-check suite, WASM inference and fresh mobile simulation were verified against the public URL. The local release checks passed 18 Python tests and nine browser tests. See [implementation status](IMPLEMENTATION_STATUS.md) and [blockers](BLOCKERS.md).
 
 ## Final engineering revision
 
 The owner approved making the GitHub source public. Anonymous metadata verified public visibility. This revision adds replay of scoped historical rounds, stable hotkey scoring, settlement crash protection, signed publication authentication, optional AC validation, a causal forecast replay and reproducible final benchmarks. The strict receipt verifier reported unavailable historical state for the archived local extrinsic. The recorded receipt and original readback were preserved.
 
-Verification recorded 36 Python tests, 10 Playwright tests, three Gno tests, a standalone and static production build, and both migrations in an isolated PostgreSQL 18 instance. Localnet produced new signed results at NetUID 2, block 1321. The official read-only testnet observed finalized block 8,660,109. A public GridFlex NetUID remains pending.
+Verification recorded 36 Python tests, 10 Playwright tests, standalone and static production builds, and both migrations in an isolated PostgreSQL 18 instance. Localnet produced new signed results at NetUID 2, block 1321. The official read-only testnet check observed finalized block 8,660,109 before the registration of NetUID 721.
 
 [Final test report](FINAL_TEST_REPORT.md) · [Deployment status](FINAL_DEPLOYMENT_STATUS.md) · [Remaining owner actions](REMAINING_OWNER_ACTIONS.md)
 

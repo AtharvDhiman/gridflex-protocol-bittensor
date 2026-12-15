@@ -1,12 +1,12 @@
 # GridFlex Protocol
 
-See the [final engineering report](FINAL_DEVELOPMENT_REPORT.md), [implementation tracker](docs/IMPLEMENTATION_TRACKER.md) and [hackathon readiness](HACKATHON_READINESS.md) for verified features and deployment gates. The [Bittensor testnet guide](docs/TESTNET_GUIDE.md) covers subnet registration and verification. The [Gno.land runbook](docs/GNO_DEPLOYMENT.md) covers the separate Dispatch Audit realm and zero-personal-cost sponsorship workflow.
-
 **Every Watt Optimized. Every Decision Verified.**
 
-GridFlex compares competing energy dispatch strategies. A validator independently verifies constraint compliance and recomputes cost, emissions, peak import, battery wear and operating resilience. The application is a decision-support sandbox for modeled buildings and microgrids.
+GridFlex Protocol is a Bittensor subnet for energy scheduling. Miners propose dispatch schedules for modeled buildings and microgrids. Validators check each schedule against physical constraints and recompute cost, emissions, peak import, battery wear and operating resilience.
 
-**HackQuest Track 1 scope.** The repository history starts on 13 December 2026 with the dispatch prototype and a console adapted from the supplied Energy Fibres design brief. The December subnet work added signed competition, validator checks, replay and the public deployment described below. The separate Gno.land audit experiment is outside the Bittensor entry. See the [change log](CHANGELOG.md) and [third-party notices](docs/THIRD_PARTY.md).
+**Bittensor Global Hackathon · Track 1, Build a Subnet.** The repository history starts on 13 December 2026 with the dispatch prototype and a console adapted from the supplied Energy Fibres design brief. The December subnet work added signed competition, validator checks, replay and the public testnet deployment. See the [change log](CHANGELOG.md) and [third-party notices](docs/THIRD_PARTY.md).
+
+See the [engineering report](FINAL_DEVELOPMENT_REPORT.md), [implementation tracker](docs/IMPLEMENTATION_TRACKER.md) and [hackathon readiness](HACKATHON_READINESS.md) for verified features and remaining work. The [Bittensor testnet guide](docs/TESTNET_GUIDE.md) covers subnet registration and verification.
 
 ## Public testnet and demo
 
