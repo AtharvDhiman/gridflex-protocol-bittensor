@@ -1,9 +1,13 @@
 """Explicit public HTTPS profile for the two session-signed energy solvers."""
 
 import asyncio
+import os
+import re
 import time
 from collections import deque
+from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -12,6 +16,7 @@ from scripts.hosted_721 import IDENTITIES, STRATEGIES
 
 PUBLIC_PORT = 8080
 PREFIX = "/miners"
+PROBE_INTERVAL = 60
 
 
 class SignedIngress:
@@ -71,8 +76,66 @@ class PublicMonitor:
         return {**data, "transport": self.transport}
 
 
+async def probe(client, monitor):
+    """Read both mounted readiness routes and the latest validator observation."""
+    result = {"ready_miners": [], "validator_ready": False, "block": None}
+    try:
+        snapshot = monitor.snapshot()
+        latest = snapshot["last_round"]
+        if latest:
+            result["block"] = latest["block"]
+            result["validator_ready"] = (
+                snapshot["status"] == "online"
+                and snapshot["validator"]["permit"] is True
+                and latest["verified_replies"] == len(STRATEGIES)
+            )
+            sessions = {m["uid"]: m["session"] for m in latest["miners"]}
+            for uid, strategy in STRATEGIES.items():
+                try:
+                    async with asyncio.timeout(4):
+                        response = await client.get(f"{PREFIX}/{uid}/health/ready")
+                        body = response.raise_for_status().json()
+                    if (
+                        body["status"] == "ready"
+                        and body["strategy"] == strategy
+                        and body["hotkey"] == sessions[uid]
+                    ):
+                        result["ready_miners"].append(uid)
+                except Exception:
+                    # Keep checking the other solver. Never publish exception details.
+                    continue
+    except Exception:
+        result["validator_ready"] = False
+    ok = result["validator_ready"] and len(result["ready_miners"]) == len(STRATEGIES)
+    return {**result, "checked_at": int(time.time()), "status": "pass" if ok else "fail"}
+
+
 def public_app(solvers, monitor):
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
+    # Only the server's timer appends observations. Reading the endpoint does
+    # not trigger a check. External HTTPS is monitored separately by Actions.
+    samples = deque(maxlen=10)
+    revision = os.getenv("GRIDFLEX_REVISION", "")
+
+    async def watch(app):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://worker.local", trust_env=False
+        ) as client:
+            while True:
+                samples.append(await probe(client, monitor))
+                await asyncio.sleep(PROBE_INTERVAL)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        task = asyncio.create_task(watch(app))
+        try:
+            yield
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    app = FastAPI(
+        docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False, lifespan=lifespan
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
@@ -107,6 +170,22 @@ def public_app(solvers, monitor):
         status = monitor.snapshot()["status"]
         ok = status == "online" and monitor.permitted()
         return JSONResponse({"status": "ready" if ok else status}, status_code=200 if ok else 503)
+
+    @app.get("/health/monitor")
+    async def health_monitor():
+        state = samples[-1]["status"] if samples else "starting"
+        if samples and not 0 <= time.time() - samples[-1]["checked_at"] < 2 * PROBE_INTERVAL:
+            state = "stale"
+        return JSONResponse(
+            {
+                "source": "worker-local",
+                "revision": revision if re.fullmatch("[0-9a-f]{40}", revision) else None,
+                "interval_s": PROBE_INTERVAL,
+                "status": state,
+                "samples": list(samples),
+            },
+            status_code=200 if state == "pass" else 503,
+        )
 
     @app.get("/v1/live")
     async def live():

@@ -2,6 +2,12 @@
 
 Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Outage scheduling and health checks · 15 December 2026 IST
+
+GridAlpha and EcoMind shift flexible demand away from a continuous outage and reserve battery energy for critical demand. Their tariff and carbon priorities remain distinct. RollingReserve retains the flexible schedule between optimization windows. A fresh run of the extended 105-case simulation passed all 735 proposals. The earlier 21 rejections remain part of the original review. The validator rules and recorded results are unchanged. Infeasible cases can still fail.
+
+The worker now checks both local miner readiness routes and the validator once a minute. The external HTTPS monitor has a ten-minute cron configuration and checks main pushes. Its [first automatic push check](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49581079937) succeeded. A separate renewal warning begins 14 days before expiry. The test client uses a development-only dependency. With warnings treated as errors, Linux passed 213 tests and Windows passed 188 with four optional or Linux-specific skips.
+
 ## Reliability review · 15 December 2026 IST
 
 Concurrent local simulations now wait for the inline worker. Polling can recover an expired job lease, and a remote worker discards a stale completion without exiting. The API rejects empty idempotency keys and accepts EV schedules that exactly fill their charging window within floating-point precision.

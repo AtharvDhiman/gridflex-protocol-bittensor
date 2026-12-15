@@ -10,7 +10,9 @@ COPY gridflex/__init__.py gridflex/carbon.py gridflex/chain.py gridflex/energy.p
     gridflex/round_delegation.py gridflex/scenarios.py gridflex/transport.py ./gridflex/
 COPY neurons/validator.py ./neurons/
 COPY scripts/hosted_721.py scripts/energy_worker.py scripts/live_status.py scripts/public_energy.py ./scripts/
-ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+ARG GRIDFLEX_REVISION
+ENV GRIDFLEX_REVISION=${GRIDFLEX_REVISION} \
+    PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     HOME=/home/gridflex OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 RAYON_NUM_THREADS=1
 # The entrypoint initializes the new private volume and drops privileges.
 CMD ["python", "-m", "scripts.energy_worker"]

@@ -41,7 +41,68 @@ def baseline(c: Challenge):
     return submission(c, "BusinessAsUsual", plan, start)
 
 
+def outage_flex(c: Challenge, rank):
+    """Move flexible service out of islanded intervals without deleting demand."""
+    flex = c.flex_kw.copy()
+    connected = sorted((h for h in range(c.n) if c.grid_kw[h]), key=rank)
+    for h, limit in enumerate(c.grid_kw):
+        if limit:
+            continue
+        remaining = min(flex[h], max(0, c.load_kw[h] - c.renewable_at(h)))
+        for j in connected:
+            spare = c.grid_kw[j] + c.renewable_at(j) - c.load_kw[j] + c.flex_kw[j] - flex[j]
+            moved = max(0, min(remaining, 2 * c.flex_kw[j] - flex[j], spare))
+            flex[h] -= moved
+            flex[j] += moved
+            remaining -= moved
+            if not remaining:
+                break
+    return flex
+
+
+def outage_dispatch(c: Challenge, name: str, rank):
+    """Reserve battery energy for the outage, prioritizing critical load."""
+    start = perf_counter()
+    b, e, dt = c.battery, c.ev, c.interval_h
+    island = [h for h, limit in enumerate(c.grid_kw) if not limit]
+    flex = outage_flex(c, rank)
+    ev = [0.0] * c.n
+    remaining = e.energy_kwh / dt
+    for h in sorted(range(e.arrival, e.departure), key=lambda h: (not c.grid_kw[h], rank(h))):
+        ev[h] = min(remaining, e.rate_kw)
+        remaining -= ev[h]
+    net = [c.load_kw[h] - c.flex_kw[h] + flex[h] + ev[h] - c.renewable_at(h) for h in range(c.n)]
+    room = [min(b.rate_kw, max(0, limit - net[h])) for h, limit in enumerate(c.grid_kw)]
+    before = range(island[0])
+    after = range(island[-1] + 1, c.n)
+    # Respect both the achievable entry SOC and the reserve needed to finish.
+    gain = dt * b.charge_efficiency
+    entry = min(b.capacity_kwh, b.initial_kwh + gain * sum(room[h] for h in before))
+    floor = max(b.minimum_kwh, b.terminal_kwh - gain * sum(room[h] for h in after))
+    available = max(0, (entry - floor) * b.discharge_efficiency / dt)
+    discharge = [0.0] * c.n
+    for critical_only in (True, False):
+        for h in island:
+            demand = c.critical_kw[h] + ev[h] - c.renewable_at(h) if critical_only else net[h]
+            power = min(available, max(0, min(b.rate_kw, demand) - discharge[h]))
+            discharge[h] += power
+            available -= power
+    charge = [0.0] * c.n
+    draw = dt * sum(discharge) / b.discharge_efficiency
+    required = max(0, b.terminal_kwh + draw - b.initial_kwh)
+    precharge = min(required, entry - b.initial_kwh)
+    for hours, energy in ((before, precharge), (after, required - precharge)):
+        remaining = energy / gain
+        for h in sorted(hours, key=rank):
+            charge[h] = min(room[h], remaining)
+            remaining -= charge[h]
+    plan = [balance(c, h, charge[h], discharge[h], ev[h], flex[h]) for h in range(c.n)]
+    return submission(c, name, plan, start, reserve=0.2)
+
+
 def paired_dispatch(c: Challenge, name: str, rank, ev_rank):
+    if 0 in c.grid_kw:
+        return outage_dispatch(c, name, rank)
     start = perf_counter()
     b, e, dt = c.battery, c.ev, c.interval_h
     ev = [0.0] * c.n
@@ -51,8 +112,6 @@ def paired_dispatch(c: Challenge, name: str, rank, ev_rank):
         remaining -= ev[h]
     charge = [0.0] * c.n
     discharge = [0.0] * c.n
-    if any(limit == 0 for limit in c.grid_kw):
-        return submission(c, name, [balance(c, h, ev=ev[h]) for h in range(c.n)], start)
     pairs = sorted(
         ((rank(j) - rank(i), i, j) for i in range(c.n) for j in range(i + 1, c.n)), reverse=True
     )
@@ -272,8 +331,11 @@ def rolling_dispatch(challenge: Challenge):
     plan, pending = [], []
     battery, ev, step_hours = challenge.battery, challenge.ev, challenge.interval_h
     soc, remaining_ev = battery.initial_kwh, ev.energy_kwh
+    flex, demand = challenge.flex_kw, challenge.load_kw
+    if 0 in challenge.grid_kw:
+        flex = outage_flex(challenge, challenge.tariff.__getitem__)
+        demand = [load - base + planned for load, base, planned in zip(demand, challenge.flex_kw, flex)]
     fields = (
-        "load_kw",
         "solar_kw",
         "wind_kw",
         "tariff",
@@ -286,7 +348,7 @@ def rolling_dispatch(challenge: Challenge):
         horizon = challenge.n - offset
         budget = challenge.budget_ms - int((perf_counter() - started) * 1000)
         if horizon >= 4 and budget >= 100:
-            # Flexible loads stay at original demand in this policy. Storage and EVs are reoptimized.
+            # Commit the same flexible service plan across all reoptimization windows.
             window = challenge.model_dump()
             for key in fields:
                 if window[key] is not None:
@@ -300,6 +362,7 @@ def rolling_dispatch(challenge: Challenge):
                 expires_at=0,
                 integrity=None,
                 network_model=None,
+                load_kw=demand[offset:],
                 flex_kw=[0] * horizon,
                 budget_ms=budget,
                 battery={**window["battery"], "initial_kwh": soc},
@@ -325,7 +388,7 @@ def rolling_dispatch(challenge: Challenge):
             )
             soc = min(battery.capacity_kwh, max(battery.minimum_kwh, soc))
             remaining_ev = max(0.0, remaining_ev - item.ev * step_hours)
-            plan.append(item.model_copy(update={"flex": challenge.flex_kw[interval]}))
+            plan.append(item.model_copy(update={"flex": flex[interval]}))
     return submission(challenge, "RollingReserve", plan, started, "feasible", 0.85)
 
 

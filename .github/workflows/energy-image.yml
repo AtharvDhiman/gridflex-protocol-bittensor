@@ -18,6 +18,7 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/gridflex-energy-worker"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
           docker build -f infrastructure/energy-worker.Dockerfile \
+            --build-arg "GRIDFLEX_REVISION=$GITHUB_SHA" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.licenses=MIT" \

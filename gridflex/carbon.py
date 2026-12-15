@@ -1,16 +1,16 @@
 from time import perf_counter
 
 from gridflex.energy import balance, check
-from gridflex.optimization import baseline, submission
+from gridflex.optimization import baseline, outage_dispatch, submission
 
 
 def carbon_descent(c):
     """Improve a dispatch by exchanging discrete service and battery blocks."""
+    if 0 in c.grid_kw:
+        return outage_dispatch(c, "EcoMind", lambda h: c.carbon[h] + 0.22 * c.tariff[h])
     started = perf_counter()
     b, e = c.battery, c.ev
     plan = baseline(c).schedule
-    if any(not limit for limit in c.grid_kw):
-        return submission(c, "EcoMind", plan, started)
     ev = [x.ev for x in plan]
     charge = [0.0] * c.n
     discharge = [0.0] * c.n
