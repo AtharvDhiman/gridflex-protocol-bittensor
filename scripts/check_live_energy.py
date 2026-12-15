@@ -172,6 +172,13 @@ def main():
         f"NetUID 721 | public HTTPS | validator reports 2 verified replies | "
         f"observed block {block} | round age {age}s | authorization {days:.1f} days left | no chain writes"
     )
+    if days <= 14:
+        print("::warning::Renew the delegated GridFlex authorization within 14 days.")
+    if days <= 7:
+        print(
+            "GridFlex authorization expires in 7 days or less. Renew from the owner PC.", file=sys.stderr
+        )
+        return 1
     return 0
 
 

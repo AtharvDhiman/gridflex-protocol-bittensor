@@ -135,6 +135,7 @@ def test_session_replacement_even_when_both_surfaces_match(data):
 
 
 def test_get_only_fixed_origin_no_redirects_or_payload_leaks(data, monkeypatch, capsys):
+    data["/v1/live"]["validator"]["expires_at"] = NOW + 60 * 86400
     calls = []
     headers = Message()
     headers["Content-Type"] = "application/json"
@@ -160,3 +161,12 @@ def test_get_only_fixed_origin_no_redirects_or_payload_leaks(data, monkeypatch, 
     assert "do-not-log-body" not in capsys.readouterr().err
     response.read = lambda limit: b"x" * limit
     assert monitor.main() == 1
+
+
+@pytest.mark.parametrize(("days", "code", "warn"), [(15, 0, False), (14, 0, True), (7, 1, True)])
+def test_renewal_notice_before_expiry(monkeypatch, capsys, days, code, warn):
+    monkeypatch.setattr(monitor, "check", lambda: (456, 10, days))
+    assert monitor.main() == code
+    out = capsys.readouterr()
+    assert ("::warning::" in out.out) is warn
+    assert ("Renew from the owner PC" in out.err) is bool(code)
