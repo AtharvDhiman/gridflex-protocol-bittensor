@@ -3,6 +3,7 @@
 - [x] Track 1 proposal, working local prototype, source and documentation prepared.
 - [x] Measured simulations, attacks and model artifacts available.
 - [x] Commercial pitch and executable walkthrough prepared.
+- [x] Sent an eligibility inquiry to the Federation on December 15.
 - [ ] Organizers confirm eligibility after the missed proposal checkpoint.
 - [x] Owner approved public visibility and GitHub reports the project repository public.
 - [x] Received 2 free test TAO. Personal spend was ₹0.

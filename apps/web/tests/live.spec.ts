@@ -32,6 +32,27 @@ function snapshot(block = 9000001, age = 5, linearReward = 0.81, historySize = 2
   };
 }
 
+function diagnosticSnapshot() {
+  const data = snapshot();
+  const scored = data.last_round.miners.map(miner => miner.uid === 1 ? {
+    ...miner, valid: false, reward: 0, weight: 0,
+    violations: ["terminal-soc", "ev-departure"],
+    contributions: { cost: 0, peak: 0, robustness: 0, carbon: 0, battery: 0, latency: 0 },
+  } : {
+    ...miner, weight: 1, violations: [],
+    contributions: { cost: 0.3125, peak: 0.19, robustness: 0.14, carbon: 0.14, battery: 0.095, latency: 0.045 },
+  });
+  return {
+    ...data,
+    last_round: { ...data.last_round, challenge_digest: "0123456789abcdef".repeat(4), miners: scored },
+    history: data.history.map(round => ({
+      ...round,
+      miners: (round.block === data.last_round.block ? scored : data.last_round.miners)
+        .map(({ uid, reward, latency_ms, valid, weight }) => ({ uid, reward, latency_ms, valid, weight })),
+    })),
+  };
+}
+
 async function feed(page: Page, read: () => ReturnType<typeof snapshot> | null) {
   await page.route(url => url.pathname === "/v1/live", route => {
     const data = read();
@@ -54,6 +75,8 @@ test("live view ranks both solvers and refreshes off-chain validator evidence", 
   await page.goto("/console");
   await page.getByRole("navigation", { name: "Console navigation" })
     .getByRole("link", { name: "Live leaderboard" }).click();
+  await expect(page.getByRole("heading", {name:"Live leaderboard", exact:true}))
+    .toBeVisible({timeout:20_000});
   await expect(status(page, "Online")).toBeVisible();
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { name: "Validator monitor" })).toBeVisible();
@@ -94,6 +117,53 @@ test("historical rank counts infeasible schedules and can differ from the latest
   await expect(rows.first()).toContainText("81.00%");
   await expect(rows.last()).toContainText("50.00%");
   await expect(page.getByText("2 completed pairs")).toBeVisible();
+});
+
+test("proposed weight history and round diagnostics explain a rejected response", async ({ page }) => {
+  const detailed = diagnosticSnapshot();
+  let current: ReturnType<typeof snapshot> = detailed;
+  await feed(page, () => current);
+  await page.goto("/console/live");
+  await expect(status(page, "Online")).toBeVisible();
+  const chart = page.getByRole("group", { name: "Chart metric" });
+  const weight = chart.getByRole("button", { name: "Proposed weight" });
+  await weight.click();
+  await expect(weight).toHaveAttribute("aria-pressed", "true");
+  const history = page.getByRole("group", { name: "Proposed weight history" });
+  await expect(history).toBeVisible();
+  await expect(page.getByText("Proposed weights are off-chain estimates.")).toBeVisible();
+  // Hover the earlier round to distinguish historical weights from rewards and latest weights.
+  const position = await history.evaluate(el => ({ x: el.clientWidth * 0.4, y: el.clientHeight * 0.5 }));
+  await history.hover({ position });
+  await expect(history.getByText("48.00%", { exact: true })).toBeVisible();
+  await expect(history.getByText("52.00%", { exact: true })).toBeVisible();
+
+  await page.setViewportSize({ width: 320, height: 680 });
+  const summary = page.locator("summary").filter({ hasText: "Round diagnostics" });
+  const digest = page.getByText(detailed.last_round.challenge_digest, { exact: true });
+  await expect(digest).toBeHidden();
+  await summary.click();
+  await expect(digest).toBeVisible();
+  const winner = page.getByRole("region", { name: "PowerX diagnostics" });
+  for (const label of ["Operating cost", "Peak demand", "Robustness", "Carbon emissions", "Battery health", "Latency"]) {
+    await expect(winner).toContainText(label);
+  }
+  await expect(winner).toContainText("31.25%");
+  await expect(rankings(page).last()).toContainText("Infeasible");
+  const rejected = page.getByRole("region", { name: "LinearDispatch diagnostics" });
+  await expect(rejected).toContainText("terminal-soc");
+  await expect(rejected).toContainText("ev-departure");
+  await expect(winner).not.toContainText("terminal-soc");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // Older snapshots omit diagnostics and weights. Never reuse the previous round's details.
+  current = snapshot(9000016);
+  await refresh(page).click();
+  await expect(page.getByRole("main")).toContainText("9,000,016");
+  await expect(status(page, "Online")).toBeVisible();
+  await expect(summary).toHaveCount(0);
+  await expect(weight).toHaveCount(0);
+  await expect(history).toHaveCount(0);
 });
 
 test("mobile live view has no simulated fallback and reports stale data on recovery", async ({ page }) => {
@@ -141,11 +211,20 @@ test("malformed history cannot supply rankings or validator evidence", async ({ 
   mismatchedBlock.last_round.block++;
   const mismatchedScore = snapshot();
   mismatchedScore.history[1].miners[0].reward = 0.01;
+  const mismatchedWeight = diagnosticSnapshot();
+  mismatchedWeight.history[1].miners[0].weight = 0.2;
+  const mismatchedReward = diagnosticSnapshot();
+  mismatchedReward.last_round.miners[1].contributions.cost = 0.01;
+  const duplicateViolation = diagnosticSnapshot();
+  duplicateViolation.last_round.miners[0].violations.push("terminal-soc");
+  const invalidDigest = diagnosticSnapshot();
+  invalidDigest.last_round.challenge_digest = "invalid";
   const cases = {
     oversized: snapshot(9000001, 5, 0.81, 61),
     future: snapshot(9000001, -1),
     missing: snapshot(9000001, 5, 0.81, 0),
     duplicate, regressed, mismatchedBlock, mismatchedScore,
+    mismatchedWeight, mismatchedReward, duplicateViolation, invalidDigest,
   };
   let current = duplicate;
   await feed(page, () => current);

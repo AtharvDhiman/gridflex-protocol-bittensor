@@ -1,10 +1,31 @@
 import { LIVE_ORIGIN } from "./live-origin";
 
+export const contributionKeys = ["cost", "peak", "robustness", "carbon", "battery", "latency"] as const;
+export const rejectionReasons = {
+  deadline: "The reply missed the deadline.",
+  "protocol/horizon/status": "The challenge, schedule length or solver status failed validation.",
+  "energy-balance": "Supply and demand did not balance.",
+  "battery-soc": "Battery charge was outside its allowed range.",
+  "battery-power": "Battery power exceeded its limit.",
+  "battery-overlap": "The battery charged and discharged simultaneously.",
+  "grid-overlap": "Imports and exports occurred simultaneously.",
+  "grid-limit": "Grid flow exceeded its limit.",
+  "ev-window": "EV charging exceeded the permitted rate or time window.",
+  "flex-power": "Flexible demand exceeded its power limit.",
+  "pv-curtailment": "Curtailment exceeded available generation.",
+  "critical-load": "Critical demand went unmet.",
+  "terminal-soc": "Final battery charge missed its target.",
+  "ev-departure": "EV energy at departure missed its target.",
+  "terminal-flex": "Total flexible demand missed its target.",
+  "unjustified-load-shedding": "Unserved load exceeded the allowed amount.",
+};
+
 export interface MinerScore {
   uid: 1 | 2;
   reward: number;
   latency_ms: number;
   valid: boolean;
+  weight?: number;
 }
 
 export interface RankedMiner extends MinerScore {
@@ -12,6 +33,8 @@ export interface RankedMiner extends MinerScore {
   session: string;
   strategy: string;
   weight: number;
+  contributions?: Record<typeof contributionKeys[number], number>;
+  violations?: (keyof typeof rejectionReasons)[];
 }
 
 export interface ScoredRound<T extends MinerScore = MinerScore> {
@@ -19,6 +42,7 @@ export interface ScoredRound<T extends MinerScore = MinerScore> {
   evaluated_at: number;
   verified_replies: number;
   miners: T[];
+  challenge_digest?: string;
 }
 
 export interface LiveSnapshot {
@@ -39,17 +63,31 @@ export interface LiveSnapshot {
 const record = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 const text = (value: unknown) => typeof value === "string" && value.length > 0 && value.length <= 128;
 const timestamp = (value: unknown): value is number => typeof value === "number" && value > 0 && value < 1e11;
-const fraction = (value: unknown) => typeof value === "number" && value >= 0 && value <= 1;
+const fraction = (value: unknown): value is number => typeof value === "number" && value >= 0 && value <= 1;
+
+function validDiagnostics({contributions, violations, reward, valid}: Record<string, unknown>) {
+  if (contributions !== undefined) {
+    if (!record(contributions) || Object.keys(contributions).length !== contributionKeys.length || !fraction(reward)) return false;
+    const parts = contributionKeys.map(key => contributions[key]);
+    if (!parts.every(fraction) || Math.abs(parts.reduce((sum, n) => sum + n, 0) - reward) > 1e-8) return false;
+  }
+  return violations === undefined || (Array.isArray(violations) && (!valid || violations.length === 0) &&
+    violations.every(code => typeof code === "string" && Object.hasOwn(rejectionReasons, code)) &&
+    new Set(violations).size === violations.length);
+}
 
 function scoredRound(value: unknown, full: boolean): value is ScoredRound {
   if (!record(value) || !Number.isSafeInteger(value.block) || Number(value.block) <= 0 ||
     !timestamp(value.evaluated_at) || value.verified_replies !== 2 ||
+    (value.challenge_digest !== undefined && (typeof value.challenge_digest !== "string" ||
+      !/^[0-9a-f]{64}$/.test(value.challenge_digest))) ||
     !Array.isArray(value.miners) || value.miners.length !== 2) return false;
   const miners: unknown[] = value.miners;
   return miners.every(miner => record(miner) && (miner.uid === 1 || miner.uid === 2) &&
     typeof miner.valid === "boolean" && fraction(miner.reward) &&
     typeof miner.latency_ms === "number" && Number.isFinite(miner.latency_ms) && miner.latency_ms >= 0 &&
-    (!full || (text(miner.strategy) && text(miner.hotkey) && text(miner.session) && fraction(miner.weight)))) &&
+    ((miner.weight === undefined && !full) || fraction(miner.weight)) &&
+    (!full || (text(miner.strategy) && text(miner.hotkey) && text(miner.session) && validDiagnostics(miner)))) &&
     new Set(value.miners.map(miner => miner.uid)).size === 2;
 }
 
@@ -69,6 +107,7 @@ function consistentHistory(history: unknown, latest: unknown, serverTime: number
   return previous.miners.every(sample => {
     const miner = latest.miners.find(row => row.uid === sample.uid);
     return miner !== undefined && miner.reward === sample.reward &&
+      (sample.weight === undefined || sample.weight === miner.weight) &&
       miner.latency_ms === sample.latency_ms && miner.valid === sample.valid;
   });
 }

@@ -32,7 +32,7 @@ See [development status](DEVELOPMENT_STATUS.md) for baseline measurements and [e
 - [ ] Demonstrate independently operated miner and validator services over a sustained period.
 - [ ] Broader scope remains for validator-wide consensus or collusion analysis, production telemetry and storage retention controls, active multi-host benchmarks, network-constrained scheduling, discrete EV power levels, and closed-loop forecasting.
 - [ ] The pandapower example exercises AC constraints on an example grid. It is an optional study, independent of the single-bus validator gate and the existing digital twin. Provider-specific connectors beyond Open-Meteo and the offline CityLearn loader remain pending.
-- [ ] The API exposes leaderboard rows per round and a local ledger, with no public multi-host validator relay or persistent cross-session Attack Lab history. Hosted persistent tenant storage still requires a configured Supabase project.
+- [ ] The API exposes leaderboard rows per round and a local ledger, with no public multi-host validator relay or persistent cross-session Attack Lab history. Supabase access checks and archive import passed. Authenticated cloud jobs still require a dedicated gateway and worker.
 
 ## Engineering assessment
 

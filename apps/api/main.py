@@ -134,6 +134,8 @@ async def bounds(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if "authorization" in request.headers:
+        response.headers["Cache-Control"] = "private, no-store"
     log.debug(
         "request=%s path=%s status=%s ms=%0.1f",
         request_id,
@@ -150,16 +152,16 @@ def store(request: Request):
     return request.app.state.store
 
 
-async def owner(request: Request, authorization: str = ""):
+async def owner(request: Request):
     if INLINE and not LOCAL_TOKEN:
         if not request.client or request.client.host not in ("127.0.0.1", "::1", "testclient"):
             raise HTTPException(401, "Local workspace is loopback only")
         return "local"
-    auth = request.headers.get("authorization", authorization)
-    token = auth.removeprefix("Bearer ")
-    if token and LOCAL_TOKEN and secrets.compare_digest(token, LOCAL_TOKEN):
+    auth = request.headers.get("authorization", "")
+    token = auth[7:] if auth.startswith("Bearer ") else ""
+    if INLINE and token and LOCAL_TOKEN and secrets.compare_digest(token, LOCAL_TOKEN):
         return "local"
-    if SUPA_URL and token and auth.startswith("Bearer "):
+    if SUPA_URL and token and not RENDER_PREVIEW:
         async with httpx.AsyncClient(timeout=6) as client:
             response = await client.get(
                 SUPA_URL + "/auth/v1/user",

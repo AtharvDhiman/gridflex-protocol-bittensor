@@ -23,7 +23,7 @@ The [public worker](https://gridflex-energy.go.altare.global/) runs separately f
 
 | Method and path | Behavior |
 | --- | --- |
-| GET /v1/live | Current validator permit, expiry, observed block, latest pair and at most 60 completed round summaries. The latest weights are local proposals. |
+| GET /v1/live | Current validator permit, expiry, observed block, latest pair and at most 60 completed round summaries. Weights in these summaries are local proposals. When available the latest pair includes the challenge digest, six reward contributions and allowlisted rejection reasons. A restart can delay diagnostics until the next signed pair. |
 | GET /health/ready | Worker readiness |
 | GET /miners/{uid} | Public profile, current readiness, registered address and latest score for UID 1 or 2 |
 | GET /miners/{uid}/health/ready | Solver health and delegated session address |

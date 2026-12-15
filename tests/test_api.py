@@ -2,9 +2,27 @@ import concurrent.futures
 
 from fastapi.testclient import TestClient
 
+from apps.api import main
 from apps.api.main import app
 from apps.api.store import Store
 from gridflex.scenarios import ScenarioSettings
+
+
+def test_credentials_require_headers_and_are_scoped_to_local_profile(tmp_path, monkeypatch):
+    monkeypatch.setenv("GRIDFLEX_DB", str(tmp_path / "scope.db"))
+    monkeypatch.setattr(main, "SUPA_URL", "")
+    monkeypatch.setattr(main, "LOCAL_TOKEN", "local-fixture")
+    monkeypatch.setattr(main, "INLINE", True)
+    url = "/api/v1/scenarios"
+    headers = {"Authorization": "Bearer local-fixture"}
+    with TestClient(app) as api:
+        assert api.get(url, params={"authorization": headers["Authorization"]}).status_code == 401
+        assert api.get(url, headers={"Authorization": "local-fixture"}).status_code == 401
+        result = api.get(url, headers=headers)
+        assert result.status_code == 200
+        assert result.headers["cache-control"] == "private, no-store"
+        monkeypatch.setattr(main, "INLINE", False)
+        assert api.get(url, headers=headers).status_code == 401
 
 
 def test_fastapi_job_and_resource_lifecycle(tmp_path, monkeypatch):

@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Check, ChevronDown, CircleAlert, Layers, RefreshCw, ShieldCheck, Timer } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { feedState, loadLiveSnapshot, type LiveSnapshot, type RankedMiner } from "../lib/live";
+import { labels } from "../lib/api";
+import { contributionKeys, feedState, loadLiveSnapshot, rejectionReasons, type LiveSnapshot, type RankedMiner, type ScoredRound } from "../lib/live";
 import { LIVE_ORIGIN } from "../lib/live-origin";
 import { Card, colors } from "./visuals";
 import Link from "./site-link";
@@ -90,6 +91,36 @@ function ValidatorMonitor({data,now}:{data: LiveSnapshot; now: number}) {
   </Card>;
 }
 
+const RoundDiagnostics = memo(function RoundDiagnostics({round}: {round: ScoredRound<RankedMiner>}) {
+  const entries = round.miners.filter(m => m.contributions || m.violations?.length).sort((a,b) => a.uid - b.uid);
+  if (!entries.length && !round.challenge_digest) return null;
+  return <details className="card live-diagnostics">
+    <summary>Round diagnostics <ChevronDown size={17}/></summary>
+    <div className="live-digest">
+      <span>Block {round.block.toLocaleString("en-US")}</span>
+      {round.challenge_digest && <><span>Challenge digest</span><code>{round.challenge_digest}</code></>}
+    </div>
+    <div className="live-breakdowns">
+      {entries.map(({uid, strategy, contributions, violations}) =>
+        <section key={uid} data-uid={uid} aria-label={strategy + " diagnostics"}>
+          <h3>{strategy} <span>UID {uid}</span></h3>
+          {!!violations?.length && <>
+            <h4 className="fail">Rejection reasons</h4>
+            {violations.map(code => <p key={code}><code>{code}</code> {rejectionReasons[code]}</p>)}
+          </>}
+          {contributions && <>
+            <h4>Reward contributions</h4>
+            <dl>{contributionKeys.map(key => <div key={key}>
+              <dt>{labels[key]}</dt>
+              <dd><span className="live-gauge" aria-hidden="true">
+                <span style={{width:percent(contributions[key])}}/></span>{percent(contributions[key])}</dd>
+            </div>)}</dl>
+          </>}
+        </section>)}
+    </div>
+  </details>;
+});
+
 function HistoricalRankings({history, miners}: {history: LiveSnapshot["history"]; miners: RankedMiner[]}) {
   // Each accepted history entry contains one verified reply per UID. Include
   // infeasible replies in both denominators, independent of the current rank.
@@ -117,23 +148,26 @@ function HistoricalRankings({history, miners}: {history: LiveSnapshot["history"]
   </section>;
 }
 
+const chartLabels = {reward:"Reward", latency_ms:"Latency", weight:"Proposed weight"};
 const RoundHistory = memo(function RoundHistory({data, miners}: {data: LiveSnapshot; miners: RankedMiner[]}) {
-  const [metric,setMetric] = useState<"reward" | "latency_ms">("reward");
+  const [selected,setMetric] = useState<keyof typeof chartLabels>("reward");
   const series = [...miners].sort((a,b) => a.uid - b.uid);
-  const reward = metric === "reward";
+  const canPlotWeights = data.history.length > 1 && data.history.every(round => round.miners.every(m => m.weight !== undefined));
+  const metric = selected === "weight" && !canPlotWeights ? "reward" : selected;
+  const latency = metric === "latency_ms";
   const rows = data.history.map(round => ({
     block:round.block, time:round.evaluated_at,
-    ...Object.fromEntries(round.miners.map(m => ["miner"+m.uid, reward ? 100 * m.reward : m.latency_ms])),
+    ...Object.fromEntries(round.miners.map(m => ["miner"+m.uid, latency ? m.latency_ms : 100 * m[metric]!])),
   }));
-  const unit = reward ? "%" : " ms";
+  const unit = latency ? " ms" : "%";
   return <Card className="live-history" title="Round history"
     detail={rows.length > 1 ? `${rows.length} rounds · Local time` : "Waiting for another round to compare"}
     extra={<div className="live-tabs" role="group" aria-label="Chart metric">
-      <button aria-pressed={reward} onClick={()=>setMetric("reward")}>Reward</button>
-      <button aria-pressed={!reward} onClick={()=>setMetric("latency_ms")}>Latency</button>
+      {(["reward","latency_ms","weight"] as const).map(key => (key !== "weight" || canPlotWeights) &&
+        <button key={key} aria-pressed={metric === key} onClick={()=>setMetric(key)}>{chartLabels[key]}</button>)}
     </div>}>
     {rows.length > 1 && <>
-      <div className="live-plot">
+      <div className="live-plot" role="group" aria-label={chartLabels[metric] + " history"}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{width:300,height:160}}>
           <LineChart data={rows} margin={{top:10,bottom:0,left:0,right:12}}>
             <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 5"/>
@@ -142,7 +176,7 @@ const RoundHistory = memo(function RoundHistory({data, miners}: {data: LiveSnaps
             <YAxis domain={["auto","auto"]} width={62} tickLine={false} axisLine={false}
               tick={{fontSize:11,fill:"var(--muted)"}} tickFormatter={v=>v + unit}/>
             <Tooltip labelFormatter={(_,items)=>items.length ? clock(items[0].payload.time)+" · Block "+
-              items[0].payload.block.toLocaleString("en-US") : ""} formatter={v=>Number(v).toFixed(reward?2:1)+unit}
+              items[0].payload.block.toLocaleString("en-US") : ""} formatter={v=>Number(v).toFixed(latency?1:2)+unit}
               contentStyle={{background:"var(--panel2)",border:"1px solid var(--line)",borderRadius:10,fontSize:12,color:"var(--light)"}}/>
             {series.map(m => <Line key={m.uid} dataKey={"miner"+m.uid} name={m.strategy}
               type="linear" isAnimationActive={false} dot={rows.length < 24 ? {r:2.5} : false}
@@ -151,6 +185,7 @@ const RoundHistory = memo(function RoundHistory({data, miners}: {data: LiveSnaps
         </ResponsiveContainer>
       </div>
       <div className="chart-key">{series.map(m=><span key={m.uid}><i style={{background:colors[m.uid - 1]}}/>{m.strategy}</span>)}</div>
+      {metric === "weight" && <p className="live-note">Proposed weights are off-chain estimates.</p>}
     </>}
     <HistoricalRankings history={data.history} miners={series}/>
   </Card>;
@@ -190,6 +225,7 @@ export function LiveLeaderboard() {
       {round && <MinerRankings miners={round.miners}/>}
       <ValidatorMonitor data={data} now={now}/>
     </div>}
+    {round && <RoundDiagnostics round={round}/>}
     {data && round && <RoundHistory data={data} miners={round.miners}/>}
   </div>;
 }
