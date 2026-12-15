@@ -1,0 +1,15 @@
+name: GridFlex scheduled energy health
+run-name: Public health check · ${{ github.event_name }}
+
+on:
+  schedule:
+    - cron: '2-52/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    if: github.repository == 'AtharvDhiman/gridflex-protocol-bittensor' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/energy-health.yml

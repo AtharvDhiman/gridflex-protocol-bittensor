@@ -2,6 +2,10 @@
 
 Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## External timer verification · 15 December 2026 IST
+
+Supabase recorded seven consecutive successful executions of `gridflex-721-health` from 21:35 through 22:05 IST. The [verification query](scripts/verify_worker_monitor.sql) now includes the interval between runs and the first error line on failure. The GitHub workflow had only push and manual runs. A [dedicated scheduled workflow](.github/workflows/energy-schedule.yml) now invokes the existing read-only check on its own schedule. Only a GitHub run with the schedule event confirms that timer.
+
 ## Outage scheduling and health checks · 15 December 2026 IST
 
 The dedicated Supabase Free project now probes the worker over public HTTPS every five minutes. The first [scheduled database check](docs/SUPABASE.md#external-worker-monitoring) succeeded at 16:05 UTC on 15 December. The [GitHub push check](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49583304513) and [all four CI jobs](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49583303991) also passed. GitHub had no recorded schedule-triggered runs at the time of this check. Both public dashboards showed the passing one-minute worker check and two verified replies at a 320-pixel width. All eight Render checks passed.

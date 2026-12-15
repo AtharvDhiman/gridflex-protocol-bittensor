@@ -1,14 +1,13 @@
 name: GridFlex public energy health
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [main]
-  schedule:
-    - cron: "6,16,26,36,46,56 * * * *"
 permissions:
   contents: read
 concurrency:
-  group: gridflex-public-energy-health
+  group: gridflex-public-energy-health-${{ github.event_name }}
   cancel-in-progress: false
 jobs:
   monitor:
