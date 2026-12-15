@@ -25,7 +25,6 @@ revoke all on gridflex_health.github_ticks from public, anon, authenticated;
 create function gridflex_health.check_github_timer() returns void
 language plpgsql security invoker
 set search_path = pg_catalog, gridflex_health, pg_temp
-set http.curlopt_timeout_msec = '8000'
 as $$
 declare
   endpoint constant text := 'https://api.github.com/repos/AtharvDhiman/gridflex-protocol-bittensor/actions/workflows/energy-schedule.yml';

@@ -1,6 +1,12 @@
 # Development status
 
-Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
+Updated 2026-12-16 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
+
+## GitHub timer backup · 16 December 2026 IST
+
+GitHub still showed zero native schedule events at 00:03 IST. The original ten-minute cron remains active. The [Supabase Free backup](docs/SUPABASE.md#github-actions-backup) ran automatically at 00:04 IST, cron run 31, and reported `waiting_for_vault`. It uses the hosted database's default HTTP timeout. Owner setup and matching an automatic GitHub run ID to the cron record are pending. The independent five-minute worker probe remains active.
+
+The [manual dispatch test](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49616360900) reported two verified replies at block 8,667,939. [All four CI jobs](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49616012997) passed. Disposable PostgreSQL 18 tests with mocked HTTP verified fresh and stale runs, duplicate suppression, missing credentials and redacted failures. These tests establish dispatch behavior separately from timer delivery.
 
 ## External timer verification · 15 December 2026 IST
 

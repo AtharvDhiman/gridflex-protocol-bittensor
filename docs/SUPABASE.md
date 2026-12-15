@@ -13,6 +13,24 @@ Use the [read-only run history](../scripts/verify_worker_monitor.sql) in the pro
 
 The [one-time setup](../scripts/install_worker_monitor.sql) is separate from the workspace migrations. It is already installed on the hosted project. On a new dedicated project, verify that the `gridflex_health` schema and both extensions are absent before installing. The script sets up `http` in a dedicated schema, verifies that client roles have no access, enables `pg_cron` and runs one live check in the installation transaction. It stops on a conflict or failed probe. Do not move a shared extension to install this monitor. Use the project's Cron dashboard to pause or resume the named job.
 
+## GitHub Actions backup
+
+The separate `gridflex-721-github` job checks the public `energy-schedule.yml` workflow at UTC minutes 04, 14, 24, 34, 44 and 54. The project already has this [one-time installer](../scripts/install_github_timer.sql) applied. It requires the private worker monitoring schema, Vault and the existing five-minute job. The worker probe keeps running independently.
+
+The owner can enable dispatch with a 90-day [fine-grained GitHub token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens). Select only `AtharvDhiman/gridflex-protocol-bittensor`. Select **Actions → Read and write** plus GitHub's required read-only metadata permission. This grants Actions write access across that repository. Store it only in the project's **Integrations → Vault → Secrets** under `gridflex_721_actions`. Keep it out of SQL, logs, chat, source files and workflow inputs. Replace it in Vault before expiry. Revoke it on GitHub to withdraw access and pause the backup job in Cron if no longer needed.
+
+Use the [timer history query](../scripts/verify_github_timer.sql) in the SQL editor. The private table keeps 30 days of decisions. The cron job claims each slot once. An API error fails the job. Check GitHub for a run before retrying a timed-out dispatch.
+
+| Decision | What it proves |
+| --- | --- |
+| `native` | GitHub created a `schedule` run on main in the last ten minutes. Even a failed health check counts as delivery and suppresses dispatch. |
+| `waiting_for_vault` | The timer checked GitHub but the owner has yet to configure the credential. |
+| `dispatched` | GitHub accepted the [dispatch request](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event) and returned a run ID. Check the run's conclusion separately. |
+
+Open the stored run URL or run `gh run view RUN_ID --json event,displayTitle,createdAt,conclusion,url`. A backup run uses `workflow_dispatch` and includes the UTC slot in its title. Use the run ID from the cron record for attribution. GitHub can still deliver a delayed native run after a backup. Neither service guarantees exact timing.
+
+Run [the offline timer tests](../scripts/test_github_timer.sql) only on a fresh disposable PostgreSQL cluster with TCP disabled. They create mock roles and schemas, simulate HTTP errors and check that duplicate triggers are suppressed.
+
 ## Optional public evidence import
 
 After installing the schema, run the command below in the subnet environment.
