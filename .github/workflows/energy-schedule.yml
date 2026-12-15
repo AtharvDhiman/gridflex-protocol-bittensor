@@ -1,10 +1,15 @@
 name: GridFlex scheduled energy health
-run-name: Public health check · ${{ github.event_name }}
+run-name: Public health check · ${{ github.event_name }}${{ inputs.backup_slot && format(' · {0}', inputs.backup_slot) || '' }}
 
 on:
   schedule:
     - cron: '2-52/10 * * * *'
   workflow_dispatch:
+    inputs:
+      backup_slot:
+        description: 'UTC backup slot (leave empty for a manual test)'
+        required: false
+        type: string
 
 permissions:
   contents: read
