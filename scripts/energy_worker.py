@@ -1,9 +1,9 @@
-"""Two private dispatch solvers and one off-chain evaluator in a low-memory worker.
+"""Two session-signed dispatch solvers and an off-chain evaluator.
 
-The only external network operation is a read-only metagraph observation. Session
-identities are unregistered and have no authority over the original hotkeys.
+Private by default. Public HTTP is opt-in and grants no chain signing rights.
 """
 
+import argparse
 import asyncio
 import json
 import os
@@ -40,7 +40,8 @@ def session_wallets(folder):
     wallets = {
         uid: SimpleNamespace(
             hotkey=bt.sp_core.Keypair.create_from_seed(bytes.fromhex(record["seeds"][uid])),
-            coldkey=None, coldkeypub=None,
+            coldkey=None,
+            coldkeypub=None,
         )
         for uid in IDENTITIES
     }
@@ -67,7 +68,9 @@ def make_solvers(wallets):
     }
 
 
-async def evaluate(observation, request, certificate, wallets, solvers, previous, settings=None):
+async def evaluate(
+    observation, request, certificate, wallets, solvers, previous, settings=None, *, origin=None
+):
     source = pinned_state(observation)
     if request != public_request(request["deployment"], wallets):
         raise ValueError("Session mapping changed")
@@ -100,7 +103,8 @@ async def evaluate(observation, request, certificate, wallets, solvers, previous
         settings=settings,
         state=roster,
         concurrency=2,
-        peer_apps=solvers,
+        peer_apps=solvers if origin is None else None,
+        peers={uid: f"{origin}/miners/{uid}" for uid in STRATEGIES} if origin else None,
     )
     verify_authority(certificate, request)
     if not signed_pair(result, sessions) or "submission" in result:
@@ -110,7 +114,7 @@ async def evaluate(observation, request, certificate, wallets, solvers, previous
         history=dict(book.history),
         authorization=certificate,
         operator_count=1,
-        transport="private-asgi",
+        transport="public-https" if origin else "private-asgi",
         chain_writes=False,
         observation={
             "network": "test",
@@ -137,7 +141,7 @@ def summary(result):
     }
 
 
-async def run(folder):
+async def run(folder, *, public=False, origin=None):
     deployment, wallets = session_wallets(folder)
     request = public_request(deployment, wallets)
     blob = os.environ.get("GRIDFLEX_AUTHORIZATION")
@@ -149,22 +153,46 @@ async def run(folder):
     cert = json.loads(blob)
     verify_authority(cert, request)
     apps = make_solvers(wallets)
-    target = folder / "last.json"
+    monitor = None
+    if public:
+        from scripts.live_status import LiveStatus
+        from scripts.public_energy import PublicMonitor, serve
+
+        monitor = PublicMonitor(
+            LiveStatus(folder, cert), cert, "public-https" if origin else "private-asgi"
+        )
+
+    async def cycles():
+        await run_cycles(folder / "last.json", request, cert, wallets, apps, monitor, origin)
+
+    if public:
+        await serve(apps, monitor, cycles)
+    else:
+        await cycles()
+
+
+async def run_cycles(target, request, cert, wallets, apps, monitor, origin):
     # Store a single recoverable checkpoint. Settlements and public archives
     # remain entirely separate from this private worker.
     while True:
         try:
             verify_authority(cert, request)
             observed = await observe()
+            if monitor:
+                monitor.observed(pinned_state(observed))
             prior = json.loads(target.read_text(encoding="utf-8")) if target.exists() else None
             async with asyncio.timeout(50):
-                report = await evaluate(observed, request, cert, wallets, apps, prior)
+                report = await evaluate(observed, request, cert, wallets, apps, prior, origin=origin)
             if report is not None:
                 save_json(target, report)
+                if monitor:
+                    await asyncio.to_thread(monitor.status.record, report)
                 print(json.dumps(summary(report)), flush=True)
             else:
                 print(json.dumps({"status": "waiting-for-next-block"}), flush=True)
         except Exception as exc:
+            if monitor:
+                monitor.pause()
             print(
                 json.dumps(
                     {
@@ -179,6 +207,16 @@ async def run(folder):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--public", action="store_true", help="Expose the two signed services on 8080")
+    parser.add_argument(
+        "--origin",
+        choices=["https://gridflex-energy.go.altare.global"],
+        help="Use this worker's verified HTTPS origin for the validator's synthetic challenges",
+    )
+    args = parser.parse_args()
+    if args.origin and not args.public:
+        parser.error("--origin requires --public")
     os.umask(0o077)
     root = Path("/data/gridflex")
     if os.getuid() == 0:
@@ -192,7 +230,7 @@ def main():
         os.setgroups([])
         os.setgid(user.pw_gid)
         os.setuid(user.pw_uid)
-    asyncio.run(run(root))
+    asyncio.run(run(root, public=args.public, origin=args.origin))
 
 
 if __name__ == "__main__":

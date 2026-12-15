@@ -6,6 +6,10 @@ Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet Net
 
 GridFlex targets Track 1, Build a Subnet, in the Bittensor Global Hackathon. The project code, architecture, deployment checklist and [submission materials](hackathon/FINAL_SUBMISSION_CHECKLIST.md) now cover the energy application and its Bittensor subnet. The [NetUID 721 evidence](hackathon/TESTNET_EVIDENCE.md) records the public testnet round. Recurring hosted evaluations use a separate off-chain profile.
 
+## Public energy endpoints · 15 December 2026 IST
+
+The compact worker now supports two opt-in HTTP solver paths and a read-only monitor for NetUID 721. The request gate checks signed validator challenges and a fresh observation of the expected testnet roster. The monitor retains up to 60 aggregate rounds. Tests with disposable keys exercised valid signed requests, rejected unauthenticated and repeated requests, paused operation and verified that the public response excludes private credentials. These deployment checks are separate from the recorded on-chain reveal.
+
 ## Compact energy worker · 15 December 2026 IST
 
 The Singapore deployment on Altare Always Free runs LinearDispatch, PowerX and one validator in the same private worker. It has a 1 GiB memory limit, a 75% CPU limit and a 4 GiB disk with persistent storage at `/data`. After the configuration restart, two consecutive rounds observed testnet blocks 8,664,154 and 8,664,170. Both rounds verified two signed replies and found both schedules feasible. These are operator observations of off-chain work. The host submits no transactions and exposes no public miner endpoints.

@@ -94,5 +94,5 @@ jobs:
       - run: uv run --locked --group subnet python -m scripts.verify_signed_round benchmarks/testnet/round-721.json benchmarks/testnet/signatures-721.json
       - run: uv run --locked --group subnet python -m scripts.miner_competition
       - run: uv run --locked --group subnet python -m scripts.hosted_721_smoke
-      - run: uv run --locked --group subnet pytest -q tests/test_energy_worker.py tests/test_round_delegation.py
+      - run: uv run --locked --group subnet pytest -q tests/test_energy_worker.py tests/test_round_delegation.py tests/test_public_energy.py tests/test_live_status.py
       - run: uv run --locked --group grid python -m scripts.campus_ac
