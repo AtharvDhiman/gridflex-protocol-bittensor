@@ -24,10 +24,10 @@ The [Railway Free plan](https://docs.railway.com/pricing/free-plan) is usage-cap
 
 ### Altare Always Free
 
-The Singapore worker uses the [tested container build](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49581965189). In the [Docker app](https://docs.altare.gg/apps/docker) settings, preserve the private `/data` directory and use port 8080 for the public profile. Pin the worker image and set its start command as follows.
+The Singapore worker uses the [tested container build](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49593448466). In the [Docker app](https://docs.altare.gg/apps/docker) settings, preserve the private `/data` directory and use port 8080 for the public profile. Pin the worker image and set its start command as follows.
 
 ```text
-ghcr.io/atharvdhiman/gridflex-energy-worker@sha256:ff63e57def940ff65b0d1ac376402d0e220bdfc0df09557077391e012fa1f89e
+ghcr.io/atharvdhiman/gridflex-energy-worker@sha256:c077120976bab54004a038b39c94472980a94b8f8f6a8badc3ccb57ada82f408
 python -m scripts.energy_worker --public --origin https://gridflex-energy.go.altare.global
 ```
 
@@ -44,6 +44,14 @@ The current allocation is 1 GiB memory, 75% CPU and 4 GiB disk. Keep the certifi
 - **Monitor from outside.** Run `python -m scripts.check_live_energy` from the repository root. The [health workflow](../.github/workflows/energy-health.yml) runs on main pushes and on demand. A [separate timer](../.github/workflows/energy-schedule.yml) calls the same check every ten minutes at UTC minutes 02, 12, 22, 32, 42 and 52. Inspect [runs with the schedule event](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/workflows/energy-schedule.yml?query=event%3Aschedule) separately from push or manual runs. The check fails if identities change, either miner is unavailable, validator permission goes missing or the latest verified pair is at least nine minutes old. It reads public summaries and cannot independently replay private signatures. It prints a renewal warning with 14 days left and fails with seven days left so the owner has time to renew. After replacing a volume, compare and update all three public session pins in the checker against the new signed certificate.
 - **Renew.** Before expiry, check the saved public pairing request against the original host and the active certificate. Follow steps 3 and 4 above with a fresh output filename. In Settings → Image → How it runs, replace only `GRIDFLEX_AUTHORIZATION`. Save and check that rounds resume after the restart.
 - **Recover.** If the worker reports `paused`, check the expiry, official testnet connection, registered identities and validator permit. If the private volume is lost, pair a fresh installation. Never copy session seeds between hosts. A replacement host starts its own score history.
+
+To inspect GitHub timer evidence without triggering any checks, run the following command in the repository.
+
+```sh
+gh run list --workflow energy-schedule.yml --event schedule --limit 10 --json createdAt,status,conclusion,url
+```
+
+An empty list means there are no recorded timer runs. Compare the timestamps and conclusions with the [database query](../scripts/verify_worker_monitor.sql). A failed check with a worker error is evidence the timer ran. A missing entry has a different meaning. [GitHub documents possible delays and dropped events](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows#scheduled-workflows-running-at-unexpected-times).
 
 The [Always Free plan](https://altare.gg/en/help/billing/free-package-limits) has no fixed expiry or idle sleep. The [service terms](https://altare.gg/en/terms) allow changes to resource limits and give no uptime guarantee. Use this profile only for synthetic energy optimization, scoring and read-only observations. The current signing authorization expires on 15 March 2027 at 11:20:13 IST.
 
