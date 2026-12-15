@@ -1,0 +1,58 @@
+name: Publish GridFlex energy worker
+on: workflow_dispatch
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  worker:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build the private scheduling worker from tracked files
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/gridflex-energy-worker"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          docker build -f infrastructure/energy-worker.Dockerfile \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.licenses=MIT" \
+            -t "$image:$GITHUB_SHA" .
+      - name: Test first launch and private volume reuse without a network
+        run: |
+          set -euo pipefail
+          docker volume create gridflex-session-test
+          trap 'docker rm -f gridflex-check >/dev/null 2>&1 || true; docker volume rm gridflex-session-test' EXIT
+          for attempt in 1 2; do
+            docker run -d --name gridflex-check --network none --memory 512m \
+              -v gridflex-session-test:/data "$IMAGE:$GITHUB_SHA"
+            for i in {1..45}; do
+              docker logs gridflex-check 2>&1 | grep -q '^GRIDFLEX_PAIR ' && break
+              sleep 1
+            done
+            docker logs gridflex-check > "$RUNNER_TEMP/request-$attempt"
+            python - "$RUNNER_TEMP/request-$attempt" <<'PY'
+          import json, sys
+          from pathlib import Path
+          line = Path(sys.argv[1]).read_text().strip()
+          assert line.startswith("GRIDFLEX_PAIR ")
+          request = json.loads(line.split(" ", 1)[1])
+          assert set(request) == {"deployment", "sessions"}
+          assert set(request["sessions"]) == {"0", "1", "2"}
+          assert len(set(request["sessions"].values())) == 3
+          PY
+            docker rm -f gridflex-check
+          done
+          cmp "$RUNNER_TEMP/request-1" "$RUNNER_TEMP/request-2"
+      - name: Publish the tested image and record its immutable reference
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"

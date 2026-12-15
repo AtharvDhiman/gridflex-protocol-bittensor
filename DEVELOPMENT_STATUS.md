@@ -4,6 +4,8 @@ Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet Net
 
 ## Compact energy worker · 15 December 2026 IST
 
+The manual [container release workflow](.github/workflows/energy-image.yml) builds the off-chain worker without credentials, checks that restarting with the same volume retains the same three session addresses, then publishes the tested image by commit. Each new deployment needs a separate empty data volume and an operator-signed authorization for that host. The image includes no paired session or wallet.
+
 The compact worker was deployed on Railway's verified trial on 15 December. The first hosted round observed testnet block 8,663,870 and verified both LinearDispatch and PowerX responses. Its records are private, single-operator off-chain evaluations. The server received a public certificate that expires on 15 March 2027 at 10:26 IST. No registered private key was uploaded. Runtime depends on remaining free allowances and the provider's [trial transition](https://docs.railway.com/pricing/free-plan).
 
 The [delegated worker](docs/NETWORK_OPERATIONS.md#compact-worker-with-delegated-signing) fits two signed solver services and one evaluator into a single process. The registered keys stay with the operator. The host can use only new session identities for private dispatch. Each cycle checks the registered public roster and permits. The compact worker keeps just the most recent private checkpoint, outside the public evidence archive.
