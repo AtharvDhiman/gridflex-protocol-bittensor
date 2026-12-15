@@ -22,6 +22,16 @@ python -m scripts.issue_delegation --request .runtime/request.json \
 
 The [Railway Free plan](https://docs.railway.com/pricing/free-plan) is usage-capped. A trial can end after 30 days or when the credit runs out. Check the workspace plan and remaining allowance. The hosted code must stay within the [provider rules](https://railway.com/legal/acceptable-use). There is no proof of work, block production, staking, synthetic keep-alive traffic or paid fallback.
 
+### Altare Always Free
+
+The Singapore worker uses the [tested container build](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49469464303). In the [Docker app](https://docs.altare.gg/apps/docker) settings, keep the image pinned by digest, leave Port and Start command empty, and preserve the `/data` directory. The current allocation is 1 GiB memory, 75% CPU and 4 GiB disk. Keep the certificate in production variables only. Each additional host needs a separate volume, pairing request and authorization.
+
+- **Check progress.** In Console, look for two consecutive `signed` entries with increasing `observed_testnet_block`, `mode=offchain-delegated`, `verified_replies=2`, both schedules feasible and `chain_writes=false`. A running instance alone can be waiting for pairing or paused.
+- **Renew.** Before expiry, check the saved public pairing request against the original host and the active certificate. Follow steps 3 and 4 above with a fresh output filename. In Settings → Image → How it runs, replace only `GRIDFLEX_AUTHORIZATION`. Save and check that rounds resume after the restart.
+- **Recover.** If the worker reports `paused`, check the expiry, official testnet connection, registered identities and validator permit. If the private volume is lost, pair a fresh installation. Never copy session seeds between hosts. A replacement host starts its own score history.
+
+The [Always Free plan](https://altare.gg/en/help/billing/free-package-limits) has no fixed expiry or idle sleep. The [service terms](https://altare.gg/en/terms) allow changes to resource limits and give no uptime guarantee. Use this profile only for private energy optimization, scoring and read-only observations.
+
 ## Private GridFlex 721 services
 
 Use the [three-service profile](../infrastructure/hosted-721.compose.yml) on a dedicated Linux host only after confirming provider permission for the Bittensor testnet workload, fully sponsored usage and owner authorization for that host's signing keys. The target is a 2 vCPU Linux machine with at least 2 GB RAM and 20 GB storage. The Docker daemon must start when the host boots.

@@ -4,6 +4,10 @@ Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet Net
 
 ## Compact energy worker · 15 December 2026 IST
 
+The Singapore deployment on Altare Always Free runs LinearDispatch, PowerX and one validator in the same private worker. It has a 1 GiB memory limit, a 75% CPU limit and a 4 GiB disk with persistent storage at `/data`. After the configuration restart, two consecutive rounds observed testnet blocks 8,664,154 and 8,664,170. Both rounds verified two signed replies and found both schedules feasible. These are operator observations of off-chain work. The host submits no transactions and exposes no public miner endpoints.
+
+All three Altare session addresses differ from the Railway sessions. The Altare certificate expires on 15 March 2027 at 11:20:13 IST. The registered private keys remain on the signing computer. [Operating instructions](docs/NETWORK_OPERATIONS.md#altare-always-free) cover recovery, renewal and the provider's availability limits.
+
 The manual [container release workflow](.github/workflows/energy-image.yml) builds the off-chain worker without credentials, checks that restarting with the same volume retains the same three session addresses, then publishes the tested image by commit. Each new deployment needs a separate empty data volume and an operator-signed authorization for that host. The image includes no paired session or wallet.
 
 The compact worker was deployed on Railway's verified trial on 15 December. The first hosted round observed testnet block 8,663,870 and verified both LinearDispatch and PowerX responses. Its records are private, single-operator off-chain evaluations. The server received a public certificate that expires on 15 March 2027 at 10:26 IST. No registered private key was uploaded. Runtime depends on remaining free allowances and the provider's [trial transition](https://docs.railway.com/pricing/free-plan).
