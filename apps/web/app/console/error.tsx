@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "../../components/site-link";
 
 export default function ConsoleError({reset}:{reset:()=>void}){
   return <section className="card" role="alert">

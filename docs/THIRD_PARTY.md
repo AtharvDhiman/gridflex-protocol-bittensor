@@ -1,5 +1,7 @@
 # Third-party notices
 
+The browser edition distributes unmodified [Pyodide 0.29.3](https://github.com/pyodide/pyodide/tree/0.29.3) runtime files under its [MPL 2.0 license](https://github.com/pyodide/pyodide/blob/0.29.3/LICENSE) and CPython under the [PSF license](https://docs.python.org/3.13/license.html). Its computation packages include NumPy, SciPy, OpenBLAS, Pydantic, pydantic-core, annotated-types, typing-extensions and typing-inspection. Their upstream licenses remain in effect. The [published lockfile](https://atharvdhiman-gridflex-protocol.static.hf.space/compute/v0.29.3/pyodide-lock.json) records distribution metadata. The build selects the Pydantic and SciPy dependency trees and verifies downloads against SHA-256 digests.
+
 GridFlex application code uses the MIT project license. Direct framework and scientific dependencies retain their original licenses. `uv.lock` and `apps/web/package-lock.json` record the resolved versions. Examples include FastAPI (MIT), NumPy/SciPy and scikit-learn (BSD), Next.js/React (MIT), Three.js (MIT), ONNX Runtime (MIT) and HiGHS (MIT). Bittensor SDK and Subtensor retain their upstream licenses.
 
 The locally served Geist font files are licensed under the SIL Open Font License included in `apps/web/app/fonts/OFL.txt`. The visual implementation adapts the user-provided Energy Fibres brief. No commercial customer logos or purchased visuals are bundled.

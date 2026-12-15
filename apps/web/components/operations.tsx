@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Activity, ArrowUpRight, Battery, ChartNoAxesCombined, Cloud, Network as NetworkIcon, Pause, Play, Sun, Zap } from "lucide-react";
-import Link from "next/link";
+import Link from "./site-link";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { intervalClock, money, networkLabel, number, timeline, type Entry, type Run, type State } from "../lib/api";
 import { Card, KPI, Plot } from "./visuals";

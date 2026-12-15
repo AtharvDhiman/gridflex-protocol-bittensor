@@ -2,12 +2,13 @@
 
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Boxes, Gauge, Grid2X2, Menu, PanelLeftClose, Radio, Zap } from "lucide-react";
-import Link from "next/link";
+import Link from "./site-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "./brand";
 import { ConsoleSearch } from "./console-search";
-import { networkLabel, request, type State } from "../lib/api";
+import { browserEdition, networkLabel, request, type State } from "../lib/api";
+import { ConsolePage } from "./console-page";
 import { groups, route, sections } from "../lib/navigation";
 
 const quickLinks = [
@@ -17,7 +18,7 @@ const quickLinks = [
 ];
 
 function Shell({children}:{children:React.ReactNode}){
-  const path=usePathname().replace(/\/+$/,"")||"/";
+  const path=usePathname().replace(/\/index\.html$/,"").replace(/\/+$/,"")||"/";
   const [open,setOpen]=useState(false);
   const drawer=useRef<HTMLElement>(null);
   const closeButton=useRef<HTMLButtonElement>(null);
@@ -26,6 +27,19 @@ function Shell({children}:{children:React.ReactNode}){
   const network=useQuery({queryKey:["network"],queryFn:({signal})=>request<State>("/api/v1/network/status",{},signal),
     staleTime:45000,retry:false});
   const mode=network.isPending?"Connecting":networkLabel(network.data,network.isError);
+
+  useEffect(()=>{
+    try{
+      const theme=localStorage.getItem("gridflex-theme");
+      if(theme==="light"||theme==="dark")document.documentElement.dataset.theme=theme;
+    }catch{/* Keep the default when storage is unavailable. */}
+  },[]);
+
+  useEffect(()=>{
+    if(!browserEdition||!item)return;
+    document.title=item[1]+" · GridFlex";
+    if(location.hash==="#registration")document.getElementById("registration")?.scrollIntoView();
+  },[path,item]);
 
   useEffect(()=>{
     if(!open)return;
@@ -84,7 +98,7 @@ function Shell({children}:{children:React.ReactNode}){
           <Link href="/console/network" className="mode"><Radio size={13}/> {mode}</Link>
         </div>
       </header>
-      <main className="work-area">{children}</main>
+      <main className="work-area">{browserEdition&&item?<ConsolePage key={item[0]} section={item[0]}/>:children}</main>
       <nav className="mobile-dock" aria-label="Quick navigation">
         {quickLinks.map(({href,title,icon:Icon})=><Link href={href} key={href} aria-current={path===href?"page":undefined}>
           <Icon size={20}/><span>{title}</span></Link>)}

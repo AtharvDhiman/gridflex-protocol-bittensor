@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
-import Link from "next/link";
+import Link from "./site-link";
 import { useState } from "react";
 import { networkLabel, number, request, type RoundPage, type State, type SubnetRound } from "../lib/api";
 import { RoundReplay } from "./round-replay";

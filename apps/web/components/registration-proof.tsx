@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, BadgeCheck, Check, Copy, FileJson, Radio } from "lucide-react";
-import Link from "next/link";
+import Link from "./site-link";
 import { useEffect, useRef, useState } from "react";
 import { readTestnet, type LiveReadback } from "../lib/testnet-readback";
 import proof from "../public/registration-721.json";

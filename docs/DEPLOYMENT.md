@@ -8,7 +8,36 @@ Use the [quick start](QUICKSTART.md) for native setup on Windows or Linux. Defau
 | Offline demonstration | Static export and FastAPI on one loopback address with local SQLite and optimization | Recorded fixtures and current local simulations |
 | Localnet | Owner-operated Subtensor, miners, validator and network snapshot refresher | Isolated chain with localnet provenance |
 | Public web preview | Existing Render Free service with the static export and lightweight API | Lightweight simulations, benchmark artifacts and labeled historical round evidence |
+| Browser edition | Hugging Face Static Space and a worker on the visitor's device | Quick and full simulation, ONNX inference, recorded rounds and optional read-only testnet comparison |
 | Authorized public testnet | Operator-run miner and validator processes outside Render, official testnet RPC and an observed NetUID | Fresh or stale chain data and authorized validator evidence |
+
+### Free browser edition
+
+The [public Space](https://huggingface.co/spaces/AtharvDhiman/gridflex-protocol) uses the [static SDK](https://huggingface.co/docs/hub/spaces-sdks-static). The [scenario studio](https://atharvdhiman-gridflex-protocol.static.hf.space/console/scenarios/index.html) uses explicit `index.html` paths so deep links and refreshes work on the static host. No sign-in or running Render service is needed to simulate. The links to API documentation still open Render. Its [free web service](https://render.com/docs/free) can sleep after 15 idle minutes.
+
+From the repository root, build and check the exact files to be published.
+
+```sh
+uv run --locked --group grid python -m scripts.build_browser_archive
+cd apps/web
+npm ci
+npm exec -- playwright install chromium
+npm run build:browser
+python -m http.server 4173 --bind 127.0.0.1 --directory out
+```
+
+In a second terminal at the repository root run `node apps/web/scripts/check-browser.mjs http://127.0.0.1:4173`. The test blocks API requests, exercises mobile and desktop navigation, checks solver results, replays a historical round and verifies session recovery. Stop the temporary server after the test.
+
+To publish a reviewed build, copy `infrastructure/browser-space/README.md` and `LICENSE` into `apps/web/out/`. Inspect the export for unexpected or private files. With the Space owner's Hugging Face CLI session, upload only the export directory.
+
+```sh
+hf upload AtharvDhiman/gridflex-protocol apps/web/out . --repo-type space
+node apps/web/scripts/check-browser.mjs https://atharvdhiman-gridflex-protocol.static.hf.space
+```
+
+Quick mode loads up to 16 MB of computation assets. Full mode loads up to 35 MB including SciPy, and can use substantial memory. Outages select Full automatically. The worker shuts down after one minute of inactivity. The last result stays in the tab if session storage is enabled. The only live chain operation is an optional read of public testnet state.
+
+This service has no always-running server, private workspace, database or wallet. A continuous competition still needs reachable miner processes, a validator and access to operator-controlled signing keys. Keep the keys off static hosts. The original Render image uses its existing lightweight dependencies.
 
 ### Compose
 

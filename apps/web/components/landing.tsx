@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./site-link";
 import { ArrowDown, ArrowRight, BatteryCharging, CirclePlus, Cpu, Gauge, ShieldCheck, Sun, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "./brand";

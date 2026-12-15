@@ -1,5 +1,6 @@
 export const apiBase=process.env.NEXT_PUBLIC_GRIDFLEX_API??"http://127.0.0.1:8000";
-export const lightPreview=process.env.NEXT_PUBLIC_GRIDFLEX_LIGHT_PREVIEW==="1";
+export const browserEdition=process.env.NEXT_PUBLIC_GRIDFLEX_BROWSER==="1";
+export const lightPreview=browserEdition||process.env.NEXT_PUBLIC_GRIDFLEX_LIGHT_PREVIEW==="1";
 
 export interface Settings {name:string;kind:string;seed:number;battery_kwh:number;ev_kwh:number;solar_scale:number;
   peak_price:number;uncertainty:number;outage_start:number;outage_hours:number;building:string;}
@@ -46,6 +47,13 @@ export const labels:Record<string,string>={cost:"Operating cost",peak:"Peak dema
   battery:"Battery health",robustness:"Robustness",latency:"Latency"};
 
 export async function request<T>(route:string, init?:RequestInit, signal?:AbortSignal):Promise<T>{
+  if(browserEdition){
+    signal?.throwIfAborted();
+    const {browserRequest}=await import("./browser-engine");
+    const result=await browserRequest(route,init);
+    signal?.throwIfAborted();
+    return result as T;
+  }
   const token=typeof window!=="undefined"?sessionStorage.getItem("gridflex-token"):null;
   const response=await fetch(apiBase+route,{...init,signal,headers:{...(typeof init?.body==="string"?{"Content-Type":"application/json"}:{}),
     ...(token?{Authorization:`Bearer ${token}`}:{}),...init?.headers}});
@@ -83,6 +91,7 @@ export function exportCsvCell(value:string|number|boolean|null|undefined){
 }
 export function networkLabel(chain?:State,unavailable=false){
   if(unavailable||chain?.status==="disconnected")return "Offline";
+  if(browserEdition)return "Browser simulation";
   if(!chain)return "Data unavailable";
   if(chain.mode==="public-testnet")return chain.fresh?"Live testnet":"Historical testnet";
   if(chain.mode==="localnet")return chain.fresh?"Localnet":"Historical localnet";

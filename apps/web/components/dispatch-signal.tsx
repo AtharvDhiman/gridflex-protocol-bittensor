@@ -1,5 +1,5 @@
 import { ArrowUpRight, Radio } from "lucide-react";
-import Link from "next/link";
+import Link from "./site-link";
 import { number, type Entry, type Run } from "../lib/api";
 
 function SignalBars({values, baseline}: {values:number[];baseline?:number[]}){

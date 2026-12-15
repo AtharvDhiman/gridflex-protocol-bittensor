@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Download, FileJson, Play, Plus } from "lucide-react";
-import Link from "next/link";
+import Link from "./site-link";
 import { useState } from "react";
 import { asset, exportFile, initial, request, timeline, type Bench, type Entry, type Model, type Run, type State } from "../lib/api";
 import { sections,type Section } from "../lib/navigation";

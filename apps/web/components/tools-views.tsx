@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Cpu, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { apiBase, hour, lightPreview, money, number, post, request, type Model } from "../lib/api";
+import { apiBase, browserEdition, hour, lightPreview, money, number, post, request, type Model } from "../lib/api";
 import { Card, KPI, Plot } from "./visuals";
 
 export function Forecast({models}:{models:Model[]}){
@@ -139,14 +139,22 @@ export function Developer(){
 export function SettingsView(){
   const qc=useQueryClient();
   const [status,setStatus]=useState("");
-  const [theme,setTheme]=useState(()=>typeof document==="undefined"?"dark":localStorage.getItem("gridflex-theme")??"dark");
-  return <Card title="Workspace preferences" detail="Credential changes apply to this tab.">
+  const [theme,setTheme]=useState(()=>{
+    try{return typeof document!=="undefined"&&localStorage.getItem("gridflex-theme")==="light"?"light":"dark";}
+    catch{return "dark";}
+  });
+  return <Card title="Workspace preferences" detail={browserEdition?"This edition runs locally in your browser.":"Credential changes apply to this tab."}>
     <form onSubmit={e=>{e.preventDefault();const form=new FormData(e.currentTarget),token=String(form.get("token")??"").trim();
-      if(token)sessionStorage.setItem("gridflex-token",token);else sessionStorage.removeItem("gridflex-token");
-      localStorage.setItem("gridflex-theme",theme);document.documentElement.dataset.theme=theme;
+      document.documentElement.dataset.theme=theme;
+      try{
+        if(!browserEdition){
+          if(token)sessionStorage.setItem("gridflex-token",token);else sessionStorage.removeItem("gridflex-token");
+        }
+        localStorage.setItem("gridflex-theme",theme);
+      }catch{setStatus("Theme applied. Browser storage is disabled.");return;}
       void qc.invalidateQueries();setStatus("Preferences saved.");}}>
       <div className="form-grid"><label>Appearance<select value={theme} onChange={e=>setTheme(e.target.value)}><option value="dark">Warm dark</option><option value="light">Warm light</option></select></label>
-        <label>Workspace access token<input type="password" name="token" placeholder="Paste a workspace access token" autoComplete="off"/></label></div>
+        {!browserEdition&&<label>Workspace access token<input type="password" name="token" placeholder="Paste a workspace access token" autoComplete="off"/></label>}</div>
       <div className="form-actions"><button className="pill gold" type="submit">Save preferences</button></div><p role="status" className="feedback">{status}</p>
     </form></Card>;
 }

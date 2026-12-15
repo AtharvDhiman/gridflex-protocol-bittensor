@@ -132,7 +132,7 @@ export function Attack({baseline}:{baseline?:Probe[]}){
     extra={<button className="pill gold" disabled={busy} onClick={async()=>{
       setStatus(selected?"Running the selected check…":"Running the validator suite…");setBusy(true);
       try{const job=await post<Job<Probe[]>>("/api/v1/adversarial-tests",selected?{case:selected}:{});
-        const result=await waitForJob<Probe[]>(job.id);setHistory(previous=>[{id:job.id,result},...previous].slice(0,10));
+        const result=job.result??await waitForJob<Probe[]>(job.id);setHistory(previous=>[{id:job.id,result},...previous].slice(0,10));
         setActive(job.id);setCategory("");void qc.invalidateQueries({queryKey:["attack-history"]});
         setStatus(`${result.filter(x=>x.passed).length} of ${result.length} checks passed.`);
       }catch(error){setStatus((error as Error).message);}finally{setBusy(false);}

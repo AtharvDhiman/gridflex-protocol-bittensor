@@ -2,9 +2,9 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Play, Save, Upload } from "lucide-react";
-import Link from "next/link";
+import Link from "./site-link";
 import { useRef, useState } from "react";
-import { apiBase, lightPreview, money, number, post, request, types, type Job, type Run, type Settings } from "../lib/api";
+import { apiBase, browserEdition, lightPreview, money, number, post, request, types, type Job, type Run, type Settings } from "../lib/api";
 import { Card } from "./visuals";
 
 export function scenarioJob<T>(id:string,signal?:AbortSignal){
@@ -40,18 +40,21 @@ const templates:readonly (Partial<Settings>&{name:string;kind:string})[]=[
 export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSettings:Settings;onRun:(data:Run)=>void;blackout?:boolean}){
   const [form,setForm]=useState(initialSettings),[busy,setBusy]=useState(false),[status,setStatus]=useState("");
   const [result,setResult]=useState<Run>();
+  const [extended,setExtended]=useState(false);
+  const full=browserEdition&&(extended||form.kind==="outage");
   const qc=useQueryClient();
   async function execute(save:boolean){
-    setBusy(true);setStatus(save?"Saving scenario…":"Queuing dispatch verification…");
+    setBusy(true);setStatus(save?"Saving scenario…":browserEdition?
+      "Loading the solver and verifying schedules on this device…":"Queuing dispatch verification…");
     try{
       if(save){
         const entry=await post<Settings&{id:string}>("/api/v1/scenarios",form);
         setStatus(`${entry.name} saved.`);void qc.invalidateQueries({queryKey:["scenarios"]});
       }else{
         const job=await request<Job<Run>>("/api/v1/simulations",{method:"POST",body:JSON.stringify(form),
-          headers:{"Idempotency-Key":crypto.randomUUID()}});
-        sessionStorage.setItem("gridflex-last-job",job.id);
-        const value=await waitForJob<Run>(job.id);
+          headers:{"Idempotency-Key":crypto.randomUUID(),...(full?{"X-GridFlex-Solver":"full"}:{})}});
+        try{sessionStorage.setItem("gridflex-last-job",job.id);}catch{/* Private browsing may block storage. */}
+        const value=job.result??await waitForJob<Run>(job.id);
         onRun(value);setResult(value);
         setStatus(value.winner?`Verified. Selected strategy: ${value.winner}.`:`Completed with status: ${value.status}.`);
       }
@@ -59,10 +62,15 @@ export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSe
   }
   const input=(key:keyof Settings,label:string,min:number,max:number,step:number)=><label key={key}>{label}
     <input type="number" min={min} max={max} step={step} required value={form[key]} onChange={e=>setForm({...form,[key]:Number(e.target.value)})}/></label>;
-  const requiresOptimizer=lightPreview&&form.kind==="outage";
-  return <Card title={blackout?"Outage configuration":"Scenario configuration"} detail={lightPreview?"Public simulation · lightweight strategies":"Synthetic load and pricing profiles"}>
+  const requiresOptimizer=!browserEdition&&lightPreview&&form.kind==="outage";
+  return <Card title={blackout?"Outage configuration":"Scenario configuration"} detail={browserEdition?
+    "Simulation on this device · No wallet needed":lightPreview?"Public simulation · lightweight strategies":"Synthetic load and pricing profiles"}>
     <form onSubmit={e=>{e.preventDefault();void execute((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="save");}}>
       <div className="form-grid">
+        {browserEdition&&<label>Browser solver<select value={full?"full":"quick"} disabled={busy||form.kind==="outage"}
+          onChange={e=>setExtended(e.target.value==="full")}>
+          <option value="quick">Quick · 2 strategies</option><option value="full">Full · 6 strategies</option>
+        </select></label>}
         {!blackout&&<label>Scenario template<select value="" disabled={busy} onChange={event=>{
           const template=templates.find(preset=>preset.name===event.target.value);
           if(template){setForm({...initialSettings,...template});setResult(undefined);setStatus(`Loaded ${template.name}.`);}
@@ -75,10 +83,16 @@ export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSe
         {inputs.map(([key,label,min,max,step])=>input(key,label,min,max,step))}
         {form.kind==="outage"&&<>{input("outage_start","Outage start hour",0,23,1)}{input("outage_hours","Outage duration (h)",0,8,1)}</>}
       </div>
+      {browserEdition&&<p className="muted">First run loads up to {full?"35":"16"} MB. {form.kind==="outage"?"Outage scenarios use full optimization. ":""}Your inputs stay in this tab.</p>}
       <div className="form-actions"><button className="pill gold" disabled={busy||requiresOptimizer} type="submit"><Play size={15}/> Run simulation</button>
         {!lightPreview&&<button className="action" disabled={busy} type="submit" value="save"><Save size={15}/> Save scenario</button>}
+        {lightPreview&&!browserEdition&&<a className="action" target="_blank" rel="noopener noreferrer"
+          href={`https://atharvdhiman-gridflex-protocol.static.hf.space/console/${requiresOptimizer?"blackout":"scenarios"}/index.html`}>
+          {requiresOptimizer?"Open outage simulator":"Try all 6 strategies"} <ArrowRight size={14}/>
+        </a>}
         {result&&<Link className="small-link" href="/console">View result <ArrowRight size={14}/></Link>}</div>
-      <p className="feedback" role="status">{requiresOptimizer?"Outage verification requires the local optimizer.":status}</p>
+      {lightPreview&&!browserEdition&&<p className="muted">The browser edition opens in a new tab with its own inputs. Full mode loads up to 35 MB.</p>}
+      <p className="feedback" role="status">{requiresOptimizer?"Choose the browser edition for outage verification.":status}</p>
     </form>
   </Card>;
 }
@@ -98,7 +112,7 @@ export function Workspace({run,onRun,liveRun=false}:{run?:Run;onRun:(run:Run)=>v
       setStatus(`Imported ${result.length} scenarios.`);await qc.invalidateQueries({queryKey:["scenarios"]});
     }catch(error){setStatus((error as Error).message);}
   }
-  return <><Card title="Saved scenarios" detail={lightPreview?"Public demo · One-hour simulation jobs":"CSV headers can include name, kind, seed, battery_kwh and ev_kwh."}
+  return <><Card title="Saved scenarios" detail={browserEdition?"Browser edition · Last result in this tab":lightPreview?"Public demo · One-hour simulation jobs":"CSV headers can include name, kind, seed, battery_kwh and ev_kwh."}
     extra={!lightPreview&&<><button className="action" onClick={()=>file.current?.click()}><Upload size={15}/> Import CSV</button><input hidden ref={file} type="file" accept=".csv,text/csv"
       onChange={e=>{const found=e.target.files?.[0];if(found)void importCsv(found);e.target.value="";}}/></>}>
     <div className="list-rows">{scenarios.data?.saved.map(row=><button className="list-row" key={row.id} onClick={()=>{setSelected(row);setStatus(`Loaded ${row.name}.`);}}>
@@ -106,7 +120,8 @@ export function Workspace({run,onRun,liveRun=false}:{run?:Run;onRun:(run:Run)=>v
     {!scenarios.data?.saved.length&&<p className="muted">{lightPreview?"Saved scenarios require a local or authenticated workspace.":
       scenarios.isPending?"Loading saved scenarios…":scenarios.isError?"Connect a local or authenticated workspace to view saved scenarios.":"No saved scenarios yet."}</p>}
     <div className="form-actions"><Link href="/console/scenarios" className="action">Create scenario</Link>
-      <button className="action" onClick={async()=>{const id=sessionStorage.getItem("gridflex-last-job");
+      <button className="action" onClick={async()=>{let id:string|null;
+        try{id=sessionStorage.getItem("gridflex-last-job");}catch{setStatus("Storage is disabled in this browser.");return;}
         if(!id){setStatus("No recent session job.");return;}try{const data=await scenarioJob<Run>(id);
           if(data.result&&data.status==="complete"){onRun(data.result);setStatus("Recovered your last simulation.");}
           else setStatus(`Job ${id.slice(0,8)} is ${data.status}.`);

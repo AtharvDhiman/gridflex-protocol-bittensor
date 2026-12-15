@@ -41,6 +41,15 @@ jobs:
       - run: npm exec -- playwright install --with-deps chromium
         working-directory: apps/web
       - run: uv run --locked python -m scripts.run_all_checks --frontend-only
+      - name: Check standalone browser simulation with API access blocked
+        working-directory: apps/web
+        run: |
+          npm run build:browser
+          python -m http.server 4173 --bind 127.0.0.1 --directory out > "$RUNNER_TEMP/browser-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 5 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:4173/
+          node scripts/check-browser.mjs http://127.0.0.1:4173
       - uses: actions/upload-artifact@v6
         if: failure()
         with:

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Search, X } from "lucide-react";
-import Link from "next/link";
+import Link from "./site-link";
 import { useEffect, useRef, useState } from "react";
 import { groups, route } from "../lib/navigation";
 

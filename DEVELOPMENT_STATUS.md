@@ -2,6 +2,12 @@
 
 Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Browser hosting · 15 December 2026 IST
+
+The [Hugging Face Static Space](https://huggingface.co/spaces/AtharvDhiman/gridflex-protocol) serves an independent [browser edition](https://atharvdhiman-gridflex-protocol.static.hf.space/). A dedicated WebAssembly worker runs GridFlex's Python simulation, cost analysis and dispatch checks. The larger SciPy download is reserved for full optimization. The generated archive keeps the two recorded networks separate. The lightweight Render build has a link to the browser optimizer.
+
+Hosted Chromium checks ran two strategies at 360 px and six at 1440 px with API access blocked. All 24 controlled probes passed, both round histories loaded and the latest simulation was recoverable in the same tab. At 390 px we checked refresh, history navigation, ONNX inference and a read-only testnet comparison. The block hashes, owner, three keys and weights matched at finalized block 8,663,609. Screen widths were emulated. No private keys or persistent miner services are present on the Space.
+
 ## Verified evidence
 
 - Frontend production build and TypeScript checks succeeded. Python verification ran 13 tests. Playwright ran five browser flows covering the scroll story, saved scenarios, scoring, exports, adversarial cases, WASM inference, twin playback and mobile navigation. A separate production sweep returned HTTP 200 for all 21 console pages and rendered the landing in software-backed WebGL2.

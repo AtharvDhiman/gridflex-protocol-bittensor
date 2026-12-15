@@ -10,6 +10,8 @@ GridFlex compares competing energy dispatch strategies. A validator independentl
 
 ## Public testnet and demo
 
+Open [GridFlex on Hugging Face](https://atharvdhiman-gridflex-protocol.static.hf.space/) or go straight to [Scenario studio](https://atharvdhiman-gridflex-protocol.static.hf.space/console/scenarios/index.html). The free browser edition runs the verifier and optimizer on your device, including when the Render API is asleep. Choose **Quick** for two strategies or **Full** for six. Use [Network](https://atharvdhiman-gridflex-protocol.static.hf.space/console/network/index.html#registration) to compare the archived receipts with finalized testnet state. Running a scenario creates a simulation and never signs a transaction.
+
 GridFlex registered and activated **NetUID 721** on the official Bittensor testnet on 15 December 2026 IST. The [finalized registration receipt](benchmarks/testnet/registration-721.json) records `SubtensorModule.NetworkAdded` at extrinsic `8660749-0006`. The [deployment record](benchmarks/testnet/deployment-721.json) verifies activation, the public profile and two free miner registrations through proof of work. The project received 2 free test TAO and spent ₹0 of personal funds.
 
 Validator UID 0 submitted **one finalized weight commitment** at `8661150-0006`. The [automatic reveal](benchmarks/testnet/weights-721.json) at block 8,661,474 assigned 50.11% to UID 1 and 49.89% to UID 2. Both miners ran under one operator over temporary HTTPS tunnels, now closed. The data was synthetic.
