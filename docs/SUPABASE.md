@@ -5,6 +5,14 @@ Use the SQL editor for the intended project and check its project reference
 before applying grants. This database stores authenticated workspace records.
 The public miner monitor reads the delegated worker independently.
 
+## External worker monitoring
+
+The dedicated project runs `gridflex-721-health` every five minutes using [Supabase Cron](https://supabase.com/docs/guides/cron). It checks the public readiness URL and then inspects the latest local monitor sample over HTTPS. Both requests must succeed. The sample must report both miners, a ready validator and a passing status, with a timestamp no more than two minutes old. It reads no private wallet, pairing or workspace data. No email or chat delivery is configured.
+
+Use the [read-only run history](../scripts/verify_worker_monitor.sql) in the project SQL editor. Look for an active job with a recent `succeeded` row. A missing run ID means there is no execution evidence. A failed run can indicate a public route problem even if the worker reports healthy local checks. Check the run timestamps for gaps if the database has been paused. The ten rows in the query are a display limit. The database retains its own run history.
+
+The [one-time setup](../scripts/install_worker_monitor.sql) is separate from the workspace migrations. It is already installed on the hosted project. On a new dedicated project, verify that the `gridflex_health` schema and both extensions are absent before installing. The script sets up `http` in a dedicated schema, verifies that client roles have no access, enables `pg_cron` and runs one live check in the installation transaction. It stops on a conflict or failed probe. Do not move a shared extension to install this monitor. Use the project's Cron dashboard to pause or resume the named job.
+
 ## Optional public evidence import
 
 After installing the schema, run the command below in the subnet environment.
