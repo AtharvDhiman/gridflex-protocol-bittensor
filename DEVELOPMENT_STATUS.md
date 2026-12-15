@@ -4,7 +4,9 @@ Updated 2026-12-16 IST. GridFlex has a public Render demo, Bittensor testnet Net
 
 ## GitHub timer backup · 16 December 2026 IST
 
-GitHub still showed zero native schedule events at 00:03 IST. The original ten-minute cron remains active. The [Supabase Free backup](docs/SUPABASE.md#github-actions-backup) ran automatically at 00:04 IST, cron run 31, and reported `waiting_for_vault`. It uses the hosted database's default HTTP timeout. Owner setup and matching an automatic GitHub run ID to the cron record are pending. The independent five-minute worker probe remains active.
+The [Supabase Free backup](docs/SUPABASE.md#github-actions-backup) triggered two successful GitHub Actions checks exactly 600 seconds apart. Supabase cron runs 43 and 46 recorded the same GitHub run IDs as the [00:44:01 IST check](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49624651125) and [00:54:01 IST check](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49626712631). Both reported two verified replies at observed testnet blocks 8,668,139 and 8,668,200 respectively. Neither wrote to the chain.
+
+GitHub recorded both runs as `workflow_dispatch`. The native timer remained enabled with zero `schedule` events at 00:54 IST. The first four backup checks reported `waiting_for_vault` before setup completed at 00:38 IST. The independent five-minute worker probe remains active.
 
 The [manual dispatch test](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49616360900) reported two verified replies at block 8,667,939. [All four CI jobs](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49616012997) passed. Disposable PostgreSQL 18 tests with mocked HTTP verified fresh and stale runs, duplicate suppression, missing credentials and redacted failures. These tests establish dispatch behavior separately from timer delivery.
 
