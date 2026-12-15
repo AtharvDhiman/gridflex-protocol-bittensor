@@ -21,6 +21,38 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
+test("the globe follows display frames and stops painting on pause", async ({ page }) => {
+  await page.goto("/");
+  const play = page.getByRole("button", { name: "Play animation" });
+  const pause = page.getByRole("button", { name: "Pause animation" });
+  await play.click();
+  await expect(pause).toBeVisible();
+  // Count actual redraws over browser frames, without assuming the refresh
+  // rate of the CI machine or using a wall-clock FPS threshold.
+  const sample = () => page.locator(".orbit-canvas").evaluate(async (node) => {
+    const context = (node as HTMLCanvasElement).getContext("2d")!;
+    const next = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    await next();
+    await next();
+    const original = context.clearRect;
+    let paints = 0;
+    context.clearRect = (...args) => {
+      paints++;
+      original.call(context, ...args);
+    };
+    try {
+      for(let i=0;i<12;i++)await next();
+      return paints;
+    } finally {
+      context.clearRect = original;
+    }
+  });
+  expect(await sample()).toBeGreaterThanOrEqual(11);
+  await pause.click();
+  await expect(play).toBeVisible();
+  expect(await sample()).toBe(0);
+});
+
 test("keyboard navigation advances every story chapter and returns to the intro", async ({ page }) => {
   await page.goto("/");
   await expectChapter(page, "Intro");
@@ -45,6 +77,7 @@ test.describe("small touch screen without WebGL", () => {
   test("hero actions fit and the chapter controls remain usable", async ({ page }) => {
     await page.addInitScript(() => {
       const canvas = HTMLCanvasElement.prototype;
+      Object.defineProperty(canvas, "transferControlToOffscreen", { value: undefined });
       canvas.getContext = new Proxy(canvas.getContext, {
         apply(original, target, args) {
           if (String(args[0]).includes("webgl")) return null;
@@ -62,6 +95,8 @@ test.describe("small touch screen without WebGL", () => {
     }
     await button(page, "Preview").tap();
     await expectChapter(page, "Preview");
+    await expect(page.locator(".fibre-canvas")).toBeVisible();
+    await expect(page.locator(".fibre-canvas")).toHaveAttribute("width", "360");
     await button(page, "Intro").tap();
     await expectChapter(page, "Intro");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

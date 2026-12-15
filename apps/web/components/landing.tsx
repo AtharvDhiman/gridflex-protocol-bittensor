@@ -5,9 +5,8 @@ import { Activity, ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, BatteryCharging
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "./brand";
 import { createEnergyGlobe } from "../lib/energy-globe";
-import { createFibres } from "../lib/fibres";
+import { createFibreScene } from "../lib/fibre-scene";
 import { fade, storyTime } from "../lib/story";
-import { createFibreFallback } from "../lib/fibre-fallback";
 import { asset, money, number, type Run } from "../lib/api";
 
 const stats = [
@@ -30,7 +29,6 @@ export function Landing() {
   useEffect(()=>{const controller=new AbortController();void asset<Run>("/demo.json",controller.signal).then(setDemo).catch(()=>{});return ()=>controller.abort();},[]);
   const winner=demo?.miners.find(x=>x.name===demo.winner);
   const measured=winner?[{label:"Operating cost",value:money(winner.report.cost),detail:"Verified scenario cost"},{label:"Battery storage",value:number(winner.report.soc.at(-1)??0)+" kWh",detail:"Verified terminal charge"},{label:"Peak grid import",value:number(winner.report.peak)+" kW",detail:"Maximum interval import"},{label:"Validator reward",value:number(winner.reward,3),detail:winner.name}]:undefined;
-  const canvas=useRef<HTMLCanvasElement>(null);
   const backup=useRef<HTMLCanvasElement>(null);
   const panels=useRef<(HTMLElement|null)[]>([]);
   const readout=useRef<HTMLDivElement>(null);
@@ -42,9 +40,12 @@ export function Landing() {
   const [menu,setMenu]=useState(false);
   const [paused,setPaused]=useState(false);
   const stopped=useRef(false);
+  const wake=useRef<()=>void>(()=>{});
+  const destination=useRef<number|null>(null);
   function toggleAnimation(value:boolean) {
     stopped.current=value;
     setPaused(value);
+    wake.current();
   }
   useEffect(()=>{
     if(!menu)return;
@@ -69,120 +70,136 @@ export function Landing() {
     syncMotion();
     media.addEventListener("change",syncMotion);
     const sphere=globe.current?createEnergyGlobe(globe.current):undefined;
-    let engine:ReturnType<typeof createFibres>,initialized=false;
-    let gl:WebGL2RenderingContext|null=null;
+    const scene=backup.current?createFibreScene(backup.current):undefined;
     let pointerX=0,pointerY=0,x=0,y=0,seconds=0;
+    let travel=storyScrollLength(),width=innerWidth,reflow=0;
+    let previous=performance.now(),smoothed=scrollY/travel*18,frame=0,lastT=-1,lastChapter=-1;
+    const states=[-1,-1,-1,-1];
     function move(event:PointerEvent){
       pointerX=event.clientX/innerWidth-.5;pointerY=event.clientY/innerHeight-.5;
     }
-    window.addEventListener("pointermove",move);
-    let travel=storyScrollLength(),width=innerWidth,reflow=0;
-    let previous=performance.now(),smoothed=scrollY/travel*18,frame=0,lastPaint=0,lastT=-1,lastChapter=-1;
-    // Some mobile browsers recalculate svh a frame after the resize event.
-    function resize(){reflow=2;}
+    function requestPaint(){
+      if(!frame&&!document.hidden)frame=requestAnimationFrame(paint);
+    }
+    function cancelJump(){destination.current=null;}
+    function visibility(){
+      if(document.hidden){
+        cancelAnimationFrame(frame);frame=0;
+      }else{
+        previous=performance.now();lastT=-1;requestPaint();
+      }
+    }
+    // Recalculate svh after rotation. Toolbar resizing mustn't starve the
+    // animation loop or cancel a native touch gesture.
+    function resize(){
+      reflow=width!==innerWidth?2:1;
+      requestPaint();
+    }
     const observer=new ResizeObserver(resize);
     if(track.current)observer.observe(track.current);
     function syncViewport(){
       const next=storyScrollLength();
-      // Keep the same frame when rotating a phone. Leave ordinary toolbar
-      // collapse alone so native touch scrolling remains uninterrupted.
       if(next!==travel&&(width!==innerWidth||Math.abs(next-travel)>travel*.15)){
         scrollTo({top:smoothed/18*next,behavior:"instant"});
       }
-      travel=next;
-      width=innerWidth;
-      lastT=-1;
+      travel=next;width=innerWidth;lastT=-1;
+      scene?.resize();
     }
-    window.addEventListener("resize",resize);
-    const fallback=backup.current?createFibreFallback(backup.current):undefined;
-    const paint=(now:number)=>{
-      if(reflow>0){
-        reflow--;
-        if(reflow===0)syncViewport();
-        else {frame=requestAnimationFrame(paint);return;}
+    function updatePanels(t:number){
+      const slide=[fade(t,3.46,4.12),fade(t,8.8,10),fade(t,16.9,18.1)];
+      const opacity=[1-slide[0],fade(t,4.25,5.15)*(1-slide[1]),
+        fade(t,12.6,14.1)*(1-slide[2]),fade(t,19.3,20.55)];
+      const rise=fade(t,19.3,22.6);
+      panels.current.forEach((panel,i)=>{
+        if(!panel)return;
+        const alpha=opacity[i];
+        const movingPreview=i===3&&alpha>0;
+        if(lastT>=0&&states[i]===alpha&&!movingPreview)return;
+        states[i]=alpha;
+        const visible=alpha>.001;
+        panel.inert=alpha<.15;
+        panel.style.opacity=String(alpha);
+        panel.style.visibility=visible?"visible":"hidden";
+        panel.style.transform=stopped.current?"":i===3
+          ? `perspective(1400px) translateY(${(1-rise)*62}vh) rotateX(${(1-rise)*48}deg)`
+          : `translateY(${-slide[i]*9}vh)`;
+        if(i===0&&readout.current){
+          readout.current.inert=panel.inert;
+          readout.current.style.opacity=panel.style.opacity;
+          readout.current.style.visibility=panel.style.visibility;
+        }
+      });
+      if(fibres.current)fibres.current.style.opacity=String(fade(t,3.34,4.12));
+      const current=t<4.12?0:t<10?1:t<18?2:3;
+      if(current!==lastChapter){
+        lastChapter=current;
+        setChapter(current);
       }
+    }
+    function paint(now:number){
+      frame=0;
+      if(reflow>0&&--reflow===0)syncViewport();
       const target=Math.max(0,Math.min(18,scrollY/travel*18));
-      const dt=Math.min(100,now-previous);
-      smoothed=stopped.current?target:target+(smoothed-target)*Math.exp(-dt/150);
+      const dt=Math.max(0,Math.min(50,now-previous));
       previous=now;
+      if(!reflow){
+        // Chapter links already use smooth native scrolling. Only ease raw
+        // wheel deltas so a navigation doesn't have a second trailing glide.
+        const goal=destination.current;
+        const lag=smoothed-target;
+        smoothed=stopped.current||goal!==null||Math.abs(lag)<.001?target:target+lag*Math.exp(-dt/68);
+        if(goal!==null&&Math.abs(scrollY-goal)<1)cancelJump();
+      }
       const t=storyTime(smoothed);
       if(!stopped.current){
         seconds+=dt/1000;
-        x+=(pointerX-x)*dt/240;
-        y+=(pointerY-y)*dt/240;
+        const follow=1-Math.exp(-dt/180);
+        x+=(pointerX-x)*follow;
+        y+=(pointerY-y)*follow;
       }
-      const changed=Math.abs(lastT-t)>.0001;
-      if(changed){
-        const slide=[fade(t,3.6,3.95),fade(t,8.8,10),fade(t,16.9,18.1)];
-        const opacity=[1-slide[0],fade(t,4.35,5.15)*(1-slide[1]),
-          fade(t,12.6,14.1)*(1-slide[2]),fade(t,19.3,20.55)];
-        const rise=fade(t,19.3,22.6);
-        panels.current.forEach((panel,i)=>{
-          if(!panel)return;
-          const visible=opacity[i]>.08;
-          panel.inert=!visible;
-          panel.style.opacity=String(opacity[i]);
-          panel.style.visibility=visible?"visible":"hidden";
-          panel.style.transform=stopped.current?"":i===3
-            ? `perspective(1400px) translateY(${(1-rise)*62}vh) rotateX(${(1-rise)*48}deg)`
-            : `translateY(${-slide[i]*(i===0?20:12)}vh)`;
-        });
-        if(fibres.current)fibres.current.style.opacity=String(fade(t,3.25,3.96));
-        if(readout.current){
-          const visible=opacity[0]>.08;
-          readout.current.inert=!visible;
-          readout.current.style.opacity=String(opacity[0]);
-          readout.current.style.visibility=visible?"visible":"hidden";
-        }
-        const current=t<3.95?0:t<10?1:t<18?2:3;
-        if(current!==lastChapter){
-          lastChapter=current;
-          setChapter(current);
-        }
-      }
-      if(changed||(!stopped.current&&now-lastPaint>32)||(t<3.95&&sphere?.resized)){
-        if(t<3.95)sphere?.paint(seconds,x,y);
-        if(t>3.25){
-          if(!initialized&&canvas.current){
-            initialized=true;
-            try{
-              engine=createFibres(canvas.current);
-              gl=canvas.current.getContext("webgl2");
-            }catch{ /* The 2D renderer also supports devices without WebGL. */ }
-          }
-          if(engine&&gl&&!gl.isContextLost()){
-            engine.paint(t,seconds,stopped.current);
-            if(backup.current)backup.current.hidden=true;
-          }else{
-            if(backup.current)backup.current.hidden=false;
-            fallback?.(t,seconds,stopped.current);
-          }
-        }
-        lastPaint=now;
-      }
-      if(changed)lastT=t;
-      frame=requestAnimationFrame(paint);
-    };
-    frame=requestAnimationFrame(paint);
+      if(t!==lastT)updatePanels(t);
+      if(t<4.12)sphere?.paint(seconds,x,y);
+      if(t>3.34)scene?.paint(t,seconds,stopped.current);
+      lastT=t;
+      // Follow the display refresh rate. Idle, reduced-motion and hidden
+      // scenes sleep until input arrives, without advancing the animation clock.
+      if(reflow||smoothed!==target||(!stopped.current&&t<13.7))requestPaint();
+    }
+    wake.current=()=>{previous=performance.now();lastT=-1;requestPaint();};
+    window.addEventListener("pointermove",move,{passive:true});
+    window.addEventListener("resize",resize);
+    window.addEventListener("scroll",requestPaint,{passive:true});
+    window.addEventListener("wheel",cancelJump,{passive:true});
+    window.addEventListener("touchstart",cancelJump,{passive:true});
+    window.addEventListener("scrollend",cancelJump);
+    document.addEventListener("visibilitychange",visibility);
+    requestPaint();
     return ()=>{
       cancelAnimationFrame(frame);
       window.removeEventListener("resize",resize);
+      window.removeEventListener("scroll",requestPaint);
+      window.removeEventListener("wheel",cancelJump);
+      window.removeEventListener("touchstart",cancelJump);
+      window.removeEventListener("scrollend",cancelJump);
       window.removeEventListener("pointermove",move);
+      document.removeEventListener("visibilitychange",visibility);
       observer.disconnect();
       media.removeEventListener("change",syncMotion);
-      sphere?.destroy();engine?.destroy();
+      wake.current=()=>{};
+      sphere?.destroy();scene?.destroy();
     };
   },[]);
   function go(units:number){
     setMenu(false);
-    scrollTo({top:units/18*storyScrollLength(),behavior:stopped.current?"instant":"smooth"});
+    const top=units/18*storyScrollLength();
+    destination.current=stopped.current?null:top;
+    scrollTo({top,behavior:stopped.current?"instant":"smooth"});
   }
   return <>
     <div className="story-track" ref={track} aria-hidden="true"/>
     <main className="story-stage" id="stage">
       <div className="fibre-scene" ref={fibres} aria-hidden="true">
-        <canvas ref={canvas} className="fibre-canvas"/>
-        <canvas ref={backup} className="fibre-canvas" hidden/>
+        <canvas ref={backup} className="fibre-canvas"/>
         <div className="stage-shade"/>
       </div>
       <header className="story-nav" ref={header}>

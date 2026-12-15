@@ -7,7 +7,8 @@ out float edge, along, alpha, warmth;
 const float PI = 3.14159265;
 float seed(float n) { return fract(sin(n * 118.781 + 16.1) * 43758.5453); }
 
-vec3 curve(float u, float id) {
+vec3 curve(float u, float id, out vec3 direction) {
+  direction=vec3(0.);
   float r = seed(id+.3), k = seed(id+2.4), theta = 6.2831853*seed(id+9.0);
   float portrait = step(res.x,res.y), aspect = res.x/res.y;
   float wave = sin(u * (1.6+2.0*k)*2.2 + theta - seconds*(.7+1.15*r));
@@ -43,12 +44,14 @@ vec3 curve(float u, float id) {
   float len = (1.92+aspect*.68)*(.64+.54*seed(id+17.))*(1.+portrait*.46);
   vec3 q = vec3((originX-.5)*.536*aspect*6.,(.5-originY)*3.216,(k-.5)*.85);
   float az = (seed(id+14.)-.5)*1.12;
+  vec2 azimuth = vec2(-cos(az),sin(az));
   for (int j=0; j<7; j++) {
     float v = u*(float(j)+.5)/7.;
     float bend = mix(1.-exp(-v*5.),1.-exp(-v*v*13.),k);
     float sway = sin(v*(3.+k*5.) + theta - seconds*(.7+r))*smoothstep(0.,.35,v)*(.075+.075*r+phase*.06);
     float dir = max(-1.62,heading*bend + sway - droop*v*v*.78 + (r-.5)*v*phase*.30);
-    q += vec3(-cos(dir)*cos(az),sin(dir),sin(az)*cos(dir))*(u*len/7.);
+    direction = vec3(azimuth.x*cos(dir),sin(dir),azimuth.y*cos(dir));
+    q += direction*(u*len/7.);
   }
   return q;
 }
@@ -63,9 +66,14 @@ void main() {
   float u0 = float(gl_VertexID/2)/segments;
   float side = gl_VertexID%2==0 ? -1.:1.;
   float u = (shape==4 || shape==2 || shape==3) ? u0:u0*reveal;
-  vec3 p = screen(curve(u,id));
+  vec3 direction;
+  vec3 position = curve(u,id,direction);
+  vec3 p = screen(position);
   vec2 before = p.xy;
-  vec2 after = screen(curve(min(1.,u+.009),id)).xy;
+  // The final integration step already gives the fan's tangent. Reuse it
+  // instead of integrating seven extra samples for each edge vertex.
+  vec2 after = shape==0 ? screen(position+.009*direction).xy
+                         : screen(curve(min(1.,u+.009),id,direction)).xy;
   vec2 tangent = normalize((after-before)*res + vec2(1e-7));
   vec2 normal = vec2(-tangent.y,tangent.x);
   float base = width * (6./p.z)*(.55+.9*seed(id+8.));
@@ -124,8 +132,10 @@ uniform vec2 dir;
 in vec2 uv;out vec4 result;
 void main(){
  vec3 s=texture(source,uv).rgb*.227027;
- float w[4]=float[](.1945946,.1216216,.054054,.016216);
- for(int i=0;i<4;i++){vec2 d=dir*float(i+1);s+=(texture(source,uv+d).rgb+texture(source,uv-d).rgb)*w[i];}
+ vec2 d=dir*1.384615;
+ s+=(texture(source,uv+d).rgb+texture(source,uv-d).rgb)*.316216;
+ d=dir*3.230769;
+ s+=(texture(source,uv+d).rgb+texture(source,uv-d).rgb)*.070270;
  result=vec4(s,1.);
 }`;
 export const composite = `#version 300 es

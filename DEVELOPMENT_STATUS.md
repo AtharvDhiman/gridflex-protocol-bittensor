@@ -2,6 +2,12 @@
 
 Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Animation performance · 15 December 2026 IST
+
+The globe follows the display refresh cycle. It caches the projected shell and particle background at the current resolution, interpolates moving glints between samples and uses pointer position only to adjust orientation. The scroll sequence compiles and paints WebGL in a worker where supported. It keeps only the latest pending frame and has a separate 2D fallback. Hidden tabs, paused scenes and stationary scroll-only chapters stop requesting frames.
+
+In a local Chromium test on AMD graphics at 1440 × 900, the median interval between globe paints fell from 33.3 ms to 16.7 ms. The 390 × 844 emulated viewport showed the same change. These are local results from a 60 Hz test loop. Software rendering still showed an occasional startup delay. The story tests check redraws against browser frames, pause behavior and navigation without worker or WebGL support.
+
 ## Energy globe and console refresh · 15 December 2026 IST
 
 The landing page now projects animated fibres onto a sphere, with shortcuts to forecasting, battery and EV tools. The globe is illustrative. The four scroll chapters retain the WebGL sequence and a 2D fallback. A motion control follows the system preference by default, and the compact navigation includes keyboard controls.

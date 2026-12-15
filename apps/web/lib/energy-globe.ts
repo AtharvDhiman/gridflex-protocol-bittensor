@@ -23,17 +23,79 @@ export function createEnergyGlobe(canvas: HTMLCanvasElement) {
   brush.fillStyle=light;
   brush.fillRect(0,0,128,128);
 
+
+  // The halo and projected latitude field are reusable textures. Rasterize
+  // once per resolution, not thousands of point and stroke calls per frame.
+  const sky=document.createElement("canvas");
+  const shell=document.createElement("canvas");
+  const skyCtx=sky.getContext("2d")!;
+  const shellCtx=shell.getContext("2d")!;
+  function gradient(target:CanvasRenderingContext2D,r:number,stops:[number,string][]) {
+    const fill=target.createRadialGradient(0,0,0,0,0,r);
+    for(const [p,color] of stops)fill.addColorStop(p,color);
+    target.fillStyle=fill;
+    target.beginPath();target.arc(0,0,r,0,tau);target.fill();
+  }
+  function cacheSky(){
+    sky.width=canvas.width;
+    sky.height=canvas.height;
+    skyCtx.setTransform(scale,0,0,scale,sky.width/2,sky.height/2);
+    gradient(skyCtx,400,[[0,"#ffaf3633"],[.62,"#ffb44c52"],[.67,"#ffae3833"],[.85,"#fc87130d"],[1,"#fe970000"]]);
+    skyCtx.globalCompositeOperation="lighter";
+    skyCtx.fillStyle="#ffce77";
+    for(const {angle,distance,size,light,phase} of sparks){
+      const x=distance*Math.cos(angle),y=distance*Math.sin(angle);
+      const edge=Math.max(0,Math.min(1,(400-Math.max(Math.abs(y),Math.abs(x)*.8))/110));
+      skyCtx.globalAlpha=light*(.67+.31*Math.cos(phase))*edge;
+      skyCtx.fillRect(x,y,size,size);
+    }
+  }
+  function cacheShell(){
+    // A little oversampling keeps the fine curves from shimmering as they turn.
+    const pixels=Math.ceil(520*Math.max(1.25,scale*1.25));
+    shell.width=shell.height=pixels;
+    shellCtx.setTransform(pixels/520,0,0,pixels/520,pixels/2,pixels/2);
+    gradient(shellCtx,radius,[[0,"#0d0e0e"],[.64,"#1b150c"],[.87,"#37230e"],[.97,"#774517"],[1,"#d58934"]]);
+    shellCtx.globalCompositeOperation="lighter";
+    const rows=canvas.width<800?96:144;
+    const steps=rows;
+    const longs=Array.from({length:steps+1},(_,j)=>{
+      const lng=(j/steps-.5)*Math.PI;
+      return {x:Math.sin(lng),z:Math.cos(lng),
+        wave:Math.sin(3*lng)*.15+Math.cos(5*lng)*.055,
+        swell:Math.sin(2*lng)*.1,shimmer:Math.cos(6*lng)};
+    });
+    shellCtx.fillStyle="#ffd583";
+    for(let i=0;i<rows;i++){
+      const lat=Math.PI*((i+.5)/rows-.5);
+      const weight=Math.cos(lat);
+      const offset=Math.sin(lat*9)*.07;
+      const crest=Math.pow(.5+.5*Math.cos(9*lat+.6),3);
+      const bend=Math.cos(lat*3);
+      const bright=.25+.75*crest;
+      shellCtx.beginPath();
+      for(let j=0;j<=steps;j++){
+        const {x,z,wave,swell,shimmer}=longs[j];
+        const a=lat+(offset+wave*bend+swell)*weight;
+        const lift=1+.013*shimmer*weight+.012*Math.sin(lat*11+z*6);
+        const px=radius*lift*Math.cos(a)*x,py=radius*lift*Math.sin(a);
+        shellCtx.lineTo(px,py);
+        if(j%2===0&&i%2===0){
+          const size=1.1+bright*.95+shimmer*.44;
+          shellCtx.globalAlpha=Math.min(1,(.35+bright*.52)*(1.15-z*.37)+shimmer*.16);
+          shellCtx.fillRect(px-size/2,py-size/2,size,size);
+        }
+      }
+      shellCtx.globalAlpha=1;
+      shellCtx.lineWidth=.65+crest*.42;
+      shellCtx.strokeStyle="rgba(255,178,77,"+(.095+crest*.33)+")";
+      shellCtx.stroke();
+    }
+  }
   function flare(x:number,y:number,size:number,ray=0) {
     ctx.drawImage(glow,x-size,y-size,size*2,size*2);
     if(ray)ctx.drawImage(glow,x-size*ray,y-size*.1,size*ray*2,size*.2);
   }
-  function gradient(r:number,stops:[number,string][]) {
-    const fill=ctx.createRadialGradient(0,0,0,0,0,r);
-    for(const [p,color] of stops)fill.addColorStop(p,color);
-    ctx.fillStyle=fill;
-    ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.fill();
-  }
-
   // The orbit passes behind the sphere, then comes back across its surface.
   function orbit(front:boolean,time:number,tilt:number) {
     ctx.save();
@@ -62,110 +124,89 @@ export function createEnergyGlobe(canvas: HTMLCanvasElement) {
     ctx.restore();
   }
 
-  function surface(time:number,angle:number) {
-    ctx.save();
-    ctx.rotate(angle);
-    const small=canvas.width<900;
-    // Latitude rings are displaced by travelling waves before projection.
-    // Pack many filaments along the crests and leave quieter space in between.
-    const steps=small?86:136,rows=small?94:144;
+
+  // Sample a shared spine for each luminous band. Glints interpolate between
+  // adjacent projected positions, so their speed is independent of mesh density.
+  const steps=96;
+  const longitude=Float32Array.from({length:steps+1},(_,j)=>Math.sin((j/steps-.5)*Math.PI));
+  const angles=new Float32Array(steps+1), widths=new Float32Array(steps+1);
+  const xs=new Float32Array(steps+1), ys=new Float32Array(steps+1);
+  const bands=Array.from({length:12},(_,i)=>{
+    const f=i/11-.5;
+    const intensity=1-Math.abs(f*2);
+    return {f,r:radius*(1.02+.044*f),weight:.7+intensity*.32,
+      stroke:"rgba(255,185,78,"+(.085+intensity*.51)+")"};
+  });
+  function currents(time:number){
     const phase=time*.12;
-    const longs=Array.from({length:steps+1},(_,j)=>{
-      const lng=(j/steps-.5)*Math.PI;
-      return {x:Math.sin(lng),z:Math.cos(lng),
-        wave:Math.sin(3*lng+phase)*.15+Math.cos(5*lng-phase*1.4)*.055,
-        swell:Math.sin(2*lng-phase*2)*.1,shimmer:Math.cos(6*lng+phase*3)};
-    });
-    ctx.fillStyle="#ffd583";
-    for(let i=0;i<rows;i++){
-      const lat=Math.PI*((i+.5)/rows-.5);
-      const weight=Math.cos(lat);
-      const offset=Math.sin(lat*9-phase)*.07;
-      const crest=Math.pow(.5+.5*Math.cos(9*lat+.6-phase),3);
-      const bend=Math.cos(lat*3+phase*.7);
-      const bright=.25+.75*crest;
-      ctx.beginPath();
-      for(let j=0;j<=steps;j++){
-        const {x,z,wave,swell,shimmer}=longs[j];
-        const a=lat+(offset+wave*bend+swell)*weight;
-        const lift=1+.013*shimmer*weight+.012*Math.sin(lat*11+z*6);
-        const px=radius*lift*Math.cos(a)*x,py=radius*lift*Math.sin(a);
-        ctx.lineTo(px,py);
-        if(j%2===0&&i%2===0){
-          const size=1.1+bright*.95+shimmer*.44;
-          ctx.globalAlpha=Math.min(1,(.35+bright*.52)*(1.15-z*.37)+shimmer*.16);
-          ctx.fillRect(px-size/2,py-size/2,size,size);
-        }
-      }
-      ctx.globalAlpha=1;
-      ctx.lineWidth=.65+crest*.42;
-      ctx.strokeStyle="rgba(255,178,77,"+(.095+crest*.33)+")";
-      ctx.stroke();
-    }
-    // Continuous luminous current bands, including tiny moving glints.
     for(let k=0;k<4;k++){
-      const count=small?12:21;
-      const path=Array.from({length:steps+1},(_,j)=>{
+      for(let j=0;j<=steps;j++){
         const u=(j/steps-.5)*Math.PI;
-        const a=(k-1.5)*.58+.29*Math.sin(3*u+1.72*k+phase)
+        angles[j]=(k-1.5)*.58+.29*Math.sin(3*u+1.72*k+phase)
           +.12*Math.cos(5*u+phase*1.8)+.15*Math.sin(u*2-2*phase+k);
-        return {a,x:Math.sin(u),width:.04+.075*(1+Math.sin(4*u+k+phase*2))};
-      });
-      for(let i=0;i<count;i++){
-        const f=i/(count-1)-.5;
-        const intensity=1-Math.abs(f*2);
-        const r=radius*(1.02+.044*f);
-        const particle=Math.floor(steps*((time*.06+i*.381+k*.07)%1));
+        widths[j]=.04+.075*(1+Math.sin(4*u+k+phase*2));
+      }
+      for(let i=0;i<bands.length;i++){
+        const {f,r,weight,stroke}=bands[i];
         ctx.beginPath();
         for(let j=0;j<=steps;j++){
-          const p=path[j],a=p.a+f*p.width;
-          const x=r*p.x*Math.cos(a),y=r*Math.sin(a);
-          ctx.lineTo(x,y);
-          if(j===particle)flare(x,y,i%6===0?12:4);
+          const a=angles[j]+f*widths[j];
+          xs[j]=r*longitude[j]*Math.cos(a);
+          ys[j]=r*Math.sin(a);
+          ctx.lineTo(xs[j],ys[j]);
         }
-        ctx.lineWidth=.6+intensity*.28;
-        ctx.strokeStyle="rgba(255,185,78,"+(.07+intensity*.37)+")";
-        ctx.stroke();
+        ctx.lineWidth=weight;ctx.strokeStyle=stroke;ctx.stroke();
+        const u=(time*.06+i*.381+k*.07)%1;
+        const j=Math.floor(u*steps),mix=u*steps-j;
+        ctx.globalAlpha=Math.min(1,u*16,(1-u)*16);
+        flare(xs[j]+(xs[j+1]-xs[j])*mix,ys[j]+(ys[j+1]-ys[j])*mix,i%4===0?13:5);
+        ctx.globalAlpha=1;
       }
     }
-    ctx.restore();
   }
 
   let dirty=true,scale=1;
   const observer=new ResizeObserver(()=>{dirty=true;});
   observer.observe(canvas);
+  const glints=sparks.filter(s=>s.light>.977&&s.distance<380);
   return {
-    get resized(){return dirty;},
     destroy(){observer.disconnect();},
     paint(time:number,pointerX:number,pointerY:number) {
       if(dirty){
-        const width=Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2));
+        const width=Math.min(1440,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2)));
         if(!width)return;
-        canvas.width=Math.min(1800,width);
-        canvas.height=Math.round(canvas.width*.8);
-        scale=canvas.width/1000;
+        if(sky.width!==width||canvas.width!==width){
+          canvas.width=width;
+          canvas.height=Math.round(width*.8);
+          scale=width/1000;
+          cacheSky();cacheShell();
+        }
         dirty=false;
       }
       ctx.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2);
       ctx.clearRect(-501,-401,1002,802);
       ctx.globalCompositeOperation="source-over";
-      gradient(400,[[0,"#ffaf3633"],[.62,"#ffb44c52"],[.67,"#ffae3833"],[.85,"#fc87130d"],[1,"#fe970000"]]);
+      ctx.drawImage(sky,-500,-400,1000,800);
       ctx.globalCompositeOperation="lighter";
-      ctx.fillStyle="#ffce77";
-      for(const {angle,distance,size,light,phase} of sparks){
-        const a=angle+time*.009*light;
-        const x=distance*Math.cos(a),y=distance*Math.sin(a);
-        ctx.globalAlpha=light*(.67+.31*Math.cos(time+phase))*Math.min(1,(400-Math.max(Math.abs(y),Math.abs(x)*.8))/110);
-        ctx.fillRect(x,y,size,size);
-        if(light>.977)flare(x,y,size*6);
+      for(const {angle,distance,size,phase} of glints){
+        const a=angle+time*.009;
+        ctx.globalAlpha=.55+.4*Math.cos(time+phase);
+        flare(distance*Math.cos(a),distance*Math.sin(a),size*6);
       }
       ctx.globalAlpha=1;
       const tilt=-.43+pointerY*.09+Math.cos(time*.15)*.026;
       orbit(false,time,tilt);
+      ctx.save();
+      // Pointer motion changes orientation only. Never move the clock backwards.
+      ctx.rotate(-.35+pointerY*.06+pointerX*.07);
       ctx.globalCompositeOperation="source-over";
-      gradient(250,[[0,"#0d0e0e"],[.64,"#1b150c"],[.87,"#37230e"],[.97,"#774517"],[1,"#d58934"]]);
+      ctx.save();
+      ctx.rotate(time*.029);
+      ctx.drawImage(shell,-260,-260,520,520);
+      ctx.restore();
       ctx.globalCompositeOperation="lighter";
-      surface(time+pointerX*1.5,-.35+pointerY*.06);
+      currents(time);
+      ctx.restore();
       for(const a of [-1.95,-.5,.94,2.5]){
         const b=a+.085*Math.sin(time*.3+a*5);
         flare(Math.cos(b)*250,Math.sin(b)*250,38+10*Math.cos(a+time*.6),1.75);
