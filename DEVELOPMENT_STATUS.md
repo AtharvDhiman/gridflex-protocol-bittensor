@@ -4,6 +4,8 @@ Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet Net
 
 ## Compact energy worker · 15 December 2026 IST
 
+The compact worker was deployed on Railway's verified trial on 15 December. The first hosted round observed testnet block 8,663,870 and verified both LinearDispatch and PowerX responses. Its records are private, single-operator off-chain evaluations. The server received a public certificate that expires on 15 March 2027 at 10:26 IST. No registered private key was uploaded. Runtime depends on remaining free allowances and the provider's [trial transition](https://docs.railway.com/pricing/free-plan).
+
 The [delegated worker](docs/NETWORK_OPERATIONS.md#compact-worker-with-delegated-signing) fits two signed solver services and one evaluator into a single process. The registered keys stay with the operator. The host can use only new session identities for private dispatch. Each cycle checks the registered public roster and permits. The compact worker keeps just the most recent private checkpoint, outside the public evidence archive.
 
 Linux tests exercised 12 rounds using simulated membership and disposable keys, with 24 verified replies. Sampled process RSS ranged from 141.8 to 145.4 MiB. These observations describe a local test, exclude live RPC overhead and do not predict cloud billing. The deployment guide explains renewal, usage limits and the separation between delegated evaluation and public testnet settlement.
@@ -12,7 +14,7 @@ Linux tests exercised 12 rounds using simulated membership and disposable keys, 
 
 The [single-server configuration](docs/NETWORK_OPERATIONS.md#private-gridflex-721-services) separates both miners and the validator into three containers. It uses signed requests over private Unix sockets. Scoring has no transaction path. A read-only preflight observed the three expected identities and UID 0's validator permit on the official testnet at block 8,663,723. A separate Linux simulation verified four signed responses across two rounds, killed and restarted one miner, and checked that score history survived. The simulation uses disposable development keys.
 
-Remote hosting is pending provider approval and access to an owner-approved signer environment. No production key was moved. This configuration is a private competition run by one operator. It does not advertise public miner endpoints or submit weights.
+The three-container profile remains undeployed. It would require a separately approved environment for registered signing keys. The active compact worker uses the delegated profile above. Neither profile advertises public miner endpoints or submits weights.
 
 ## Browser hosting · 15 December 2026 IST
 
