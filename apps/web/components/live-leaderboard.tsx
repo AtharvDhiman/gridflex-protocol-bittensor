@@ -5,7 +5,7 @@ import { ArrowUpRight, ChartNoAxesColumn, ChevronDown, CircleAlert, KeyRound, La
 import { memo, useEffect, useId, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { labels } from "../lib/api";
-import { contributionKeys, feedState, loadLiveSnapshot, rejectionReasons, type LiveSnapshot, type RankedMiner, type ScoredRound } from "../lib/live";
+import { contributionKeys, feedState, loadLiveSnapshot, loadWorkerCheck, rejectionReasons, type LiveSnapshot, type RankedMiner, type ScoredRound, type WorkerCheck } from "../lib/live";
 import { LIVE_ORIGIN } from "../lib/live-origin";
 import { Card, colors } from "./visuals";
 import Link from "./site-link";
@@ -111,9 +111,15 @@ function VerifiedPair({round}: {round: ScoredRound<RankedMiner>}) {
   </div>;
 }
 
-function ValidatorMonitor({data,now}:{data: LiveSnapshot; now: number}) {
+const checkLabels = {starting:"Pending", pass:"Passed", fail:"Failed", stale:"Stale", unavailable:"Unavailable"};
+
+function ValidatorMonitor({data,now,check}:{data: LiveSnapshot; now: number; check: WorkerCheck | null | undefined}) {
   const {validator,last_round: round} = data;
   const permit = validator.permit === null ? "Unknown" : validator.permit ? "Granted" : "Missing";
+  const checkedAt = check?.checkedAt;
+  // Allow the independent monitor request to finish slightly after the live snapshot.
+  const checkState = check === null ? "unavailable" : !check ? "starting" :
+    checkedAt && (now - checkedAt >= 120 || checkedAt > now + 15) ? "stale" : check.status;
   return <Card title="Validator monitor" detail="UID 0 · Bittensor testnet" className="live-validator"
     extra={<span className="live-permit" data-permit={permit} title="Last permit check"><ShieldCheck size={14}/> Permit · {permit}</span>}>
     {round && <VerifiedPair round={round}/>}
@@ -122,6 +128,13 @@ function ValidatorMonitor({data,now}:{data: LiveSnapshot; now: number}) {
         {age(now - round.evaluated_at)}</time> : "Pending"}</dd></div>
       <div><dt>Observed block</dt><dd>{round ? round.block.toLocaleString("en-US") : "—"}</dd></div>
       {data.transport && <div><dt>Miner connection</dt><dd>{data.transport === "public-https" ? "Public HTTPS" : "Internal"}</dd></div>}
+      <div className="live-worker-check">
+        <dt>Worker self-check<small>Every minute</small></dt>
+        <dd><strong aria-live="polite" data-check={checkState}>{checkLabels[checkState]}</strong>
+          {checkedAt && <small><time title={when(checkedAt)} dateTime={new Date(checkedAt*1000).toISOString()}>
+            {clock(checkedAt)}</time></small>}
+        </dd>
+      </div>
       <div><dt>Round interval</dt><dd>{data.interval_s / 60} min</dd></div>
       <div><dt>Signing expires</dt><dd>{when(validator.expires_at)}</dd></div>
     </dl>
@@ -244,11 +257,20 @@ const RoundHistory = memo(function RoundHistory({data, miners}: {data: LiveSnaps
 });
 
 export function LiveLeaderboard() {
-  const query = useQuery({
-    queryKey:["live",721], queryFn:({signal})=>loadLiveSnapshot(signal),
+  const polling = {
     retry:false, refetchInterval:30_000, refetchOnWindowFocus:"always", staleTime:0, networkMode:"always",
+  } as const;
+  const query = useQuery({
+    ...polling, queryKey:["live",721], queryFn:({signal})=>loadLiveSnapshot(signal),
   });
   const {data,dataUpdatedAt} = query;
+  const check = useQuery({
+    ...polling, queryKey:["worker-check",721], queryFn:({signal})=>loadWorkerCheck(signal), enabled:!!data,
+  });
+  function refresh() {
+    void query.refetch();
+    if (data) void check.refetch();
+  }
   const [tick,setTick] = useState(0);
   useEffect(()=>{
     const timer = window.setInterval(()=>setTick(Date.now()),1000);
@@ -265,7 +287,7 @@ export function LiveLeaderboard() {
       <div className="live-origin"><span>Off-chain</span><span>Single operator</span><span>No chain writes</span></div>
       <div className="live-refresh">
         <span>Auto-refresh every 30s</span>
-        <button className="action" onClick={()=>void query.refetch()} aria-label="Refresh live data" disabled={query.isFetching}>
+        <button className="action" onClick={refresh} aria-label="Refresh live data" disabled={query.isFetching}>
           <RefreshCw size={14}/> Refresh</button>
       </div>
     </div>
@@ -275,7 +297,7 @@ export function LiveLeaderboard() {
     </div>}
     {data && <div className={round ? "live-grid" : undefined}>
       {round && <MinerRankings miners={round.miners} history={data.history}/>}
-      <ValidatorMonitor data={data} now={now}/>
+      <ValidatorMonitor data={data} now={now} check={check.isError ? null : check.data}/>
     </div>}
     {round && <RoundDiagnostics round={round}/>}
     {data && round && <RoundHistory data={data} miners={round.miners}/>}

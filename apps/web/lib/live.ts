@@ -132,15 +132,47 @@ function snapshot(value: unknown): value is LiveSnapshot {
     consistentHistory(value.history, value.last_round, value.server_time);
 }
 
-export async function loadLiveSnapshot(signal: AbortSignal) {
-  const response = await fetch(LIVE_ORIGIN + "/v1/live", {
+function workerGet(path: "/v1/live" | "/health/monitor", signal: AbortSignal) {
+  return fetch(LIVE_ORIGIN + path, {
     cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
     signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
   });
+}
+
+export async function loadLiveSnapshot(signal: AbortSignal) {
+  const response = await workerGet("/v1/live", signal);
   if (!response.ok) throw new Error("Worker unavailable");
   const data: unknown = await response.json();
   if (!snapshot(data)) throw new Error("Invalid worker response");
   return data;
+}
+
+export type WorkerCheck = {
+  status: "starting" | "pass" | "fail" | "stale";
+  checkedAt: number | null;
+};
+
+export async function loadWorkerCheck(signal: AbortSignal): Promise<WorkerCheck> {
+  const response = await workerGet("/health/monitor", signal);
+  // A 503 from this endpoint can carry an actual measurement.
+  if (response.status !== 200 && response.status !== 503) throw new Error("Monitor unavailable");
+  const data: unknown = await response.json();
+  if (!record(data) || data.source !== "worker-local" || data.interval_s !== 60 ||
+    !Array.isArray(data.samples) || data.samples.length > 10 || response.ok !== (data.status === "pass"))
+    throw new Error("Invalid monitor response");
+  if (data.status === "starting" && !data.samples.length) return {status:"starting", checkedAt:null};
+  const sample: unknown = data.samples.at(-1);
+  if ((data.status !== "pass" && data.status !== "fail" && data.status !== "stale") ||
+    !record(sample) || !timestamp(sample.checked_at) || !Number.isSafeInteger(sample.checked_at) ||
+    (sample.status !== "pass" && sample.status !== "fail") ||
+    (data.status !== "stale" && sample.status !== data.status) ||
+    typeof sample.validator_ready !== "boolean" || !Array.isArray(sample.ready_miners) ||
+    (sample.block === null ? sample.validator_ready : !Number.isSafeInteger(sample.block) || Number(sample.block) <= 0) ||
+    !sample.ready_miners.every(uid => uid === 1 || uid === 2) ||
+    new Set(sample.ready_miners).size !== sample.ready_miners.length ||
+    (sample.status === "pass") !== (sample.validator_ready && sample.ready_miners.length === 2))
+    throw new Error("Invalid monitor sample");
+  return {status:data.status, checkedAt:sample.checked_at};
 }
 
 export function feedState(data: LiveSnapshot, now: number) {

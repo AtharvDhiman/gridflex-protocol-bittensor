@@ -24,10 +24,10 @@ The [Railway Free plan](https://docs.railway.com/pricing/free-plan) is usage-cap
 
 ### Altare Always Free
 
-The Singapore worker uses the [tested container build](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49488650988). In the [Docker app](https://docs.altare.gg/apps/docker) settings, preserve the private `/data` directory and use port 8080 for the public profile. Pin the worker image and set its start command as follows.
+The Singapore worker uses the [tested container build](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49581965189). In the [Docker app](https://docs.altare.gg/apps/docker) settings, preserve the private `/data` directory and use port 8080 for the public profile. Pin the worker image and set its start command as follows.
 
 ```text
-ghcr.io/atharvdhiman/gridflex-energy-worker@sha256:8f4dc0c22e001b21a239a3bc46993f7180c581495a3f4d2586c366e6f8ac91b8
+ghcr.io/atharvdhiman/gridflex-energy-worker@sha256:ff63e57def940ff65b0d1ac376402d0e220bdfc0df09557077391e012fa1f89e
 python -m scripts.energy_worker --public --origin https://gridflex-energy.go.altare.global
 ```
 

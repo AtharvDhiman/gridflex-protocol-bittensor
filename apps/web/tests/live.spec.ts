@@ -53,7 +53,11 @@ function diagnosticSnapshot() {
   };
 }
 
-async function feed(page: Page, read: () => ReturnType<typeof snapshot> | null) {
+async function feed(page: Page, read: () => ReturnType<typeof snapshot> | null,
+  monitor: () => {status:number; json:object} = () => ({status:404, json:{}})) {
+  await page.route(url => url.pathname === "/health/monitor", route => route.fulfill({
+    ...monitor(), headers: { "Access-Control-Allow-Origin": "*" },
+  }));
   await page.route(url => url.pathname === "/v1/live", route => {
     const data = read();
     return route.fulfill({
@@ -80,6 +84,7 @@ test("live view ranks both solvers and refreshes off-chain validator evidence", 
   await expect(status(page, "Online")).toBeVisible();
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { name: "Validator monitor" })).toBeVisible();
+  await expect(main.locator(".live-worker-check")).toContainText("Unavailable");
   await expect(main.getByRole("heading", { name: "Round history" })).toBeVisible();
   await expect(main.getByText("2 / 2", { exact: true })).toBeVisible();
   const chart = main.getByRole("group", { name: "Chart metric" });
@@ -102,6 +107,46 @@ test("live view ranks both solvers and refreshes off-chain validator evidence", 
   await refresh(page).click();
   await expect(main).toContainText("9,000,016");
   await expect(rows.first()).toContainText("LinearDispatch");
+});
+
+test("worker self-check reports its latest sample independently of the live rankings", async ({page}) => {
+  await page.setViewportSize({width:320, height:680});
+  const current = snapshot();
+  const base = {source:"worker-local", revision:null, interval_s:60};
+  const sample = {checked_at:current.server_time - 3, block:current.last_round.block,
+    status:"pass", validator_ready:true, ready_miners:[1,2]};
+  const failed = {...sample, status:"fail", ready_miners:[1]};
+  let response = {status:503, json:{...base, status:"starting", samples:[] as typeof sample[]}};
+  await feed(page, () => current, () => response);
+  const initial = page.waitForResponse("**/health/monitor");
+  await page.goto("/console/live");
+  await initial;
+  const row = page.locator(".live-worker-check");
+  await expect(row).toContainText("Worker self-check");
+  await expect(row).toContainText("Every minute");
+  await expect(row).toContainText("Pending");
+  await expect(row.locator("time")).toHaveCount(0);
+
+  response = {status:200, json:{...base, status:"pass", samples:[{...failed, checked_at:sample.checked_at - 60}, sample]}};
+  await refresh(page).click();
+  await expect(row).toContainText("Passed");
+  await expect(row.locator("time")).toHaveAttribute("datetime", new Date(sample.checked_at * 1000).toISOString());
+  response = {status:503, json:{...base, status:"stale", samples:[{...sample, checked_at:current.server_time - 120}]}};
+  await refresh(page).click();
+  await expect(row).toContainText("Stale");
+  response = {status:503, json:{...base, status:"fail", samples:[failed]}};
+  await refresh(page).click();
+  await expect(row).toContainText("Failed");
+  await expect(status(page, "Online")).toBeVisible();
+
+  // A malformed success cannot keep the previous reading or pass with just one miner.
+  response = {status:200, json:{...base, status:"pass", samples:[{...sample, ready_miners:[1]}]}};
+  await refresh(page).click();
+  await expect(row).toContainText("Unavailable");
+  await expect(row.locator("time")).toHaveCount(0);
+  await expect(status(page, "Online")).toBeVisible();
+  await expect(rankings(page)).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test("historical rank counts infeasible schedules and can differ from the latest round", async ({page}) => {

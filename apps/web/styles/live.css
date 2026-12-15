@@ -165,6 +165,11 @@
 .live-validator .data-list > div { padding: 11px 0; }
 .live-validator .data-list dt { flex-shrink: 0; }
 .live-validator .data-list dd { text-wrap: balance; }
+.live-worker-check small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.live-worker-check strong { font-weight: 550; }
+.live-worker-check [data-check=pass] { color: var(--good); }
+.live-worker-check [data-check=fail] { color: var(--bad); }
+.live-worker-check [data-check=stale] { color: var(--gold); }
 .live-feed summary { cursor: pointer; gap: 9px; }
 .live-keys summary { color: var(--gold); font-size: 13px; padding: 10px 0; }
 .live-feed summary::-webkit-details-marker { display: none; }
