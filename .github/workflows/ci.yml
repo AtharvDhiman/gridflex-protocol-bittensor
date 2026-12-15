@@ -24,7 +24,7 @@ jobs:
         with:
           extra_args: --only-verified
   frontend:
-    # Playwright 1.58.2 has an Ubuntu 24.04 dependency set.
+    # Use the browser libraries already installed on the 24.04 hosted image.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -38,7 +38,8 @@ jobs:
       - run: sh scripts/setup.sh
       - run: npm audit --audit-level=high
         working-directory: apps/web
-      - run: npm exec -- playwright install --with-deps chromium
+      # Install the pinned Playwright browser without refreshing unrelated apt feeds.
+      - run: npm exec -- playwright install chromium
         working-directory: apps/web
       - run: uv run --locked python -m scripts.run_all_checks --frontend-only
       - name: Check standalone browser simulation with API access blocked
