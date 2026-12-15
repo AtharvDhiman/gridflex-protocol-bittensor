@@ -3,10 +3,10 @@
 GridFlex received 2 free test TAO and [registered NetUID 721](benchmarks/testnet/registration-721.json) on 15 December 2026 IST. Personal spend was ₹0. Use this subnet for subsequent operations. Keep recovery material offline and share public addresses only.
 
 1. Review the [testnet evidence](hackathon/TESTNET_EVIDENCE.md) before authorizing any remaining action on NetUID 721. Check the current free balance and fees against the [network runbook](docs/NETWORK_OPERATIONS.md). Keep all operations on testnet using free tokens.
-2. Use the [verified public round](benchmarks/testnet/weights-721.json) for replay. The temporary miner links are closed. For sustained live judging, arrange independent operators and uptime. Any new on-chain action needs separate approval.
+2. Use the [verified public round](benchmarks/testnet/weights-721.json) for replay. The original tunnels are closed. For current operations, check the [live leaderboard and validator monitor](https://atharvdhiman-gridflex-protocol.static.hf.space/console/live/index.html) and invite independent operators for multi-host trials. Any new on-chain action needs separate approval.
 3. Confirm eligibility with organizers after the missed proposal checkpoint. Checkpoint 2 for the working prototype closes on 22 December 2026 at 21:29 IST. Attach the public repository, working preview or walkthrough, pitch and testnet NetUID 721 in HackQuest. The published final deadline is **12 January 2027, 21:29 IST**. [Official competition](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
 
-4. Renew the [Altare worker authorization](docs/NETWORK_OPERATIONS.md#altare-always-free) before **15 March 2027 at 11:20 IST**. The host stays independent of the original PC between renewals. Treat the two replies per cycle as private evaluations.
+4. Renew the [Altare worker authorization](docs/NETWORK_OPERATIONS.md#altare-always-free) before **15 March 2027 at 11:20 IST**. The host stays independent of the original PC between renewals. Treat the two replies per cycle as single-operator off-chain evaluations.
 5. The separate Railway trial is optional. Its free credit can run out before 14 January 2027. Keep paid tiers disabled. Do not copy its volume, key material or certificate to Altare. The original Railway authorization expires on 15 March 2027 at 10:26 IST.
 
 The GitHub repository is public and Render uses the free tier. Hosted Supabase storage is optional and requires a configured project.

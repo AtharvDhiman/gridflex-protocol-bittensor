@@ -16,6 +16,8 @@ GridFlex registered and activated **NetUID 721** on the official Bittensor testn
 
 Validator UID 0 submitted **one finalized weight commitment** at `8661150-0006`. The [automatic reveal](benchmarks/testnet/weights-721.json) at block 8,661,474 assigned 50.11% to UID 1 and 49.89% to UID 2. Both miners ran under one operator over temporary HTTPS tunnels, now closed. The data was synthetic.
 
+Open the [live leaderboard and validator monitor](https://atharvdhiman-gridflex-protocol.static.hf.space/console/live/index.html) to follow [LinearDispatch · UID 1](https://gridflex-energy.go.altare.global/miners/1) and [PowerX · UID 2](https://gridflex-energy.go.altare.global/miners/2). UID 0 checks the testnet roster and permit, then verifies both signed HTTPS replies about every three minutes. The page refreshes every 30 seconds. A single operator runs all three sessions with synthetic challenges. Scores and proposed weights are off-chain. See the [public feed](https://gridflex-energy.go.altare.global/v1/live) or the [operator guide](docs/NETWORK_OPERATIONS.md#altare-always-free).
+
 Open the [Render network explorer](https://gridflex-protocol.onrender.com/console/network/#registration) to compare the latest finalized testnet state with the receipt, replay either archived network and export the schedules. The scenario studio runs simulations. Follow the [testnet evidence guide](hackathon/TESTNET_EVIDENCE.md) or run these read-only checks in the Linux or WSL subnet environment.
 
 ```sh

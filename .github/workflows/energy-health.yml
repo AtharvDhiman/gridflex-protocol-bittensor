@@ -1,0 +1,26 @@
+name: GridFlex public energy health
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "13,43 * * * *"
+permissions:
+  contents: read
+concurrency:
+  group: gridflex-public-energy-health
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: github.repository == 'AtharvDhiman/gridflex-protocol-bittensor' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/check_live_energy.py
+            /benchmarks/testnet/deployment-721.json
+            /benchmarks/testnet/weights-721.json
+      - name: Check public energy rounds and miner readiness
+        run: python3 -m scripts.check_live_energy

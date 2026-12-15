@@ -25,7 +25,7 @@ See [development status](DEVELOPMENT_STATUS.md) for baseline measurements and [e
 - [x] Fetched 24 attributed Open-Meteo forecast observations. Added dated energy CSV ingestion, a bounded cache and solar and wind conversion. Historical energy data remains an operator-supplied input or the existing CityLearn dataset.
 - [x] Added the GridFlex logo and favicon, existing-console ledger views, individual Attack Lab checks, session history, research exports and benchmark CSV. The operators' CLI and the public demo use distinct profiles.
 - [x] Verified temporary signed HTTPS, UID 0 permit and [testnet settlement](hackathon/TESTNET_EVIDENCE.md) for both miners on NetUID 721.
-- [x] Verified recurring [private off-chain rounds](docs/NETWORK_OPERATIONS.md#altare-always-free) with two solvers and a validator on one host.
+- [x] Verified recurring [signed off-chain rounds](docs/NETWORK_OPERATIONS.md#altare-always-free) with two public HTTPS solvers and a validator on one host. View the [live leaderboard and validator monitor](https://atharvdhiman-gridflex-protocol.static.hf.space/console/live/index.html).
 
 ## Still open
 

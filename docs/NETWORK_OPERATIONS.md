@@ -2,9 +2,9 @@
 
 ## Compact worker with delegated signing
 
-For an operator who keeps the three registered hotkeys offline between renewals, the [worker image](../infrastructure/energy-worker.Dockerfile) runs both energy solvers and the evaluator in one Python process. The solvers are private ASGI applications. They exchange signed requests and responses in memory, with separate temporary identities and a shared process boundary. No public HTTP endpoint or inbound port is needed.
+For an operator who keeps the three registered hotkeys offline between renewals, the [worker image](../infrastructure/energy-worker.Dockerfile) runs both energy solvers and the evaluator in one Python process. In the default mode the solvers are private ASGI applications. They exchange signed requests and responses in memory, with separate temporary identities and a shared process boundary. No public HTTP endpoint or inbound port is needed.
 
-The host reads the official NetUID 721 metagraph before each round. It checks the original public identities and validator permit, then evaluates only the authorized private participants. The resulting records use `offchain-delegated` and `network=offchain`. These are private dispatch results from one operator. They convey no on-chain authority, produce no cryptocurrency rewards, publish no axon and submit no weights. Never import them as direct registered-hotkey signatures or settled network rounds.
+The host reads the official NetUID 721 metagraph before each round. It checks the original public identities and validator permit, then evaluates only the authorized private participants. The resulting records use `offchain-delegated` and `network=offchain`. These are off-chain dispatch results from one operator. They convey no on-chain authority, produce no cryptocurrency rewards, publish no axon and submit no weights. Never import them as direct registered-hotkey signatures or settled network rounds.
 
 1. Use a private persistent volume at `/data`, one replica and a restart policy for process failures. Build from the project root with `infrastructure/energy-worker.Dockerfile`. No wallet, provider credential or data volume belongs in the build context.
 2. On first start the host generates three new session keys inside its volume. Retrieve the public JSON following `GRIDFLEX_PAIR` from the intended deployment log. Validate its source and save just the JSON as `.runtime/request.json`. Keep `sessions.json` on the server. An unpaired worker waits for authorization and performs no scoring.
@@ -24,13 +24,25 @@ The [Railway Free plan](https://docs.railway.com/pricing/free-plan) is usage-cap
 
 ### Altare Always Free
 
-The Singapore worker uses the [tested container build](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49469464303). In the [Docker app](https://docs.altare.gg/apps/docker) settings, keep the image pinned by digest, leave Port and Start command empty, and preserve the `/data` directory. The current allocation is 1 GiB memory, 75% CPU and 4 GiB disk. Keep the certificate in production variables only. Each additional host needs a separate volume, pairing request and authorization.
+The Singapore worker uses the [tested container build](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49484112091). In the [Docker app](https://docs.altare.gg/apps/docker) settings, preserve the private `/data` directory and use port 8080 for the public profile. Pin the worker image and set its start command as follows.
+
+```text
+ghcr.io/atharvdhiman/gridflex-energy-worker@sha256:89a7c3be2c7a705860d41d7b0fa7db0048060d677157b06c631b058f62674e05
+python -m scripts.energy_worker --public --origin https://gridflex-energy.go.altare.global
+```
+
+Keep the provider-managed HTTPS domain attached to this service. Only set the origin after confirming control of the domain and checking both public profiles. Without `--origin`, public mode evaluates through internal ASGI and reports that transport. Omitting both options restores fully private operation. The single worker keeps up to 60 scored summaries in `/data/gridflex/live-history.json`. A changed session binding discards the old history.
+
+The [live leaderboard and validator monitor](https://atharvdhiman-gridflex-protocol.static.hf.space/console/live/index.html) reads the [public feed](https://gridflex-energy.go.altare.global/v1/live). Open [LinearDispatch · UID 1](https://gridflex-energy.go.altare.global/miners/1) and [PowerX · UID 2](https://gridflex-energy.go.altare.global/miners/2) or append `/health/ready` to either URL. The public dispatch paths accept POST at `/miners/1/v1/dispatch` and `/miners/2/v1/dispatch`. The SDK signs the inner route `/v1/dispatch`. Only the allowlisted validator session may submit signed, fresh challenges after a roster check. Public access does not advertise on-chain axons or grant permission to perform arbitrary computation.
+
+The current allocation is 1 GiB memory, 75% CPU and 4 GiB disk. Keep the certificate in production variables only. Each additional host needs a separate volume, pairing request and authorization.
 
 - **Check progress.** In Console, look for two consecutive `signed` entries with increasing `observed_testnet_block`, `mode=offchain-delegated`, `verified_replies=2`, both schedules feasible and `chain_writes=false`. A running instance alone can be waiting for pairing or paused.
+- **Monitor from outside.** Run `python -m scripts.check_live_energy` from the repository root. The [health workflow](../.github/workflows/energy-health.yml) also runs on demand and is scheduled twice an hour. It fails if identities change, either miner is unavailable, authorization expires, validator permission goes missing or the latest verified pair is at least nine minutes old. The check reads public summaries and cannot independently replay private signatures. Check GitHub Actions for failures. After replacing a volume, compare and update all three public session pins in the checker against the new signed certificate.
 - **Renew.** Before expiry, check the saved public pairing request against the original host and the active certificate. Follow steps 3 and 4 above with a fresh output filename. In Settings → Image → How it runs, replace only `GRIDFLEX_AUTHORIZATION`. Save and check that rounds resume after the restart.
 - **Recover.** If the worker reports `paused`, check the expiry, official testnet connection, registered identities and validator permit. If the private volume is lost, pair a fresh installation. Never copy session seeds between hosts. A replacement host starts its own score history.
 
-The [Always Free plan](https://altare.gg/en/help/billing/free-package-limits) has no fixed expiry or idle sleep. The [service terms](https://altare.gg/en/terms) allow changes to resource limits and give no uptime guarantee. Use this profile only for private energy optimization, scoring and read-only observations.
+The [Always Free plan](https://altare.gg/en/help/billing/free-package-limits) has no fixed expiry or idle sleep. The [service terms](https://altare.gg/en/terms) allow changes to resource limits and give no uptime guarantee. Use this profile only for synthetic energy optimization, scoring and read-only observations. The current signing authorization expires on 15 March 2027 at 11:20:13 IST.
 
 ## Private GridFlex 721 services
 

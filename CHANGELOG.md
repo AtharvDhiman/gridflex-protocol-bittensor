@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 · Live energy leaderboard
+
+- Moved the two hosted solver routes to public HTTPS with signed challenges and a permit check before each round.
+- Added a mobile leaderboard, validator diagnostics and charts for up to 60 completed off-chain rounds. The monitor reports stale data, failed requests and authorization expiry.
+- Added a read-only GitHub Actions check for the public host, both miners, the permit, identities and recent results.
+
 ## 2026-12-15 · First testnet weight reveal
 
 - Verified one commitment and its automatic reveal for validator UID 0 on NetUID 721.

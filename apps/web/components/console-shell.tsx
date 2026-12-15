@@ -25,8 +25,8 @@ function Shell({children}:{children:React.ReactNode}){
   const openedBy=useRef<HTMLButtonElement>(null);
   const item=sections.find(([key])=>route(key)===path);
   const network=useQuery({queryKey:["network"],queryFn:({signal})=>request<State>("/api/v1/network/status",{},signal),
-    staleTime:45000,retry:false});
-  const mode=network.isPending?"Connecting":networkLabel(network.data,network.isError);
+    staleTime:45000,retry:false,enabled:item?.[0]!=="live"});
+  const mode=item?.[0]==="live"?"Testnet 721":network.isPending?"Connecting":networkLabel(network.data,network.isError);
 
   useEffect(()=>{
     try{

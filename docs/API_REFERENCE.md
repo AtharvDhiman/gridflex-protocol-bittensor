@@ -16,3 +16,17 @@ Run the gateway locally and open `/docs` for the OpenAPI interaction and request
 | GET /api/v1/benchmarks and /models | Recorded benchmark and model metadata |
 
 The public Render deployment serves a bundled historical localnet evaluation. Live chain status remains unconfigured there until an operator configures a verified feed.
+
+## Hosted energy monitor
+
+The [public worker](https://gridflex-energy.go.altare.global/) runs separately from the gateway. Its API is scoped to NetUID 721. The console reads this origin directly. The worker checks testnet membership and scores off-chain synthetic challenges.
+
+| Method and path | Behavior |
+| --- | --- |
+| GET /v1/live | Current validator permit, expiry, observed block, latest pair and at most 60 completed round summaries. The latest weights are local proposals. |
+| GET /health/ready | Worker readiness |
+| GET /miners/{uid} | Public profile, current readiness, registered address and latest score for UID 1 or 2 |
+| GET /miners/{uid}/health/ready | Solver health and delegated session address |
+| POST /miners/{uid}/v1/dispatch | Signed challenge for the allowlisted validator session. Requests without authentication return HTTP 401. |
+
+See [public operation and monitoring](NETWORK_OPERATIONS.md#altare-always-free) for the signing path, update interval, deployment command and external health checks.

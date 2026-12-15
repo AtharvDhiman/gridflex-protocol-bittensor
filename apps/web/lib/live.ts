@@ -1,0 +1,107 @@
+import { LIVE_ORIGIN } from "./live-origin";
+
+export interface MinerScore {
+  uid: 1 | 2;
+  reward: number;
+  latency_ms: number;
+  valid: boolean;
+}
+
+export interface RankedMiner extends MinerScore {
+  hotkey: string;
+  session: string;
+  strategy: string;
+  weight: number;
+}
+
+export interface ScoredRound<T extends MinerScore = MinerScore> {
+  block: number;
+  evaluated_at: number;
+  verified_replies: number;
+  miners: T[];
+}
+
+export interface LiveSnapshot {
+  schema: 1;
+  netuid: 721;
+  mode: "offchain-delegated";
+  operator_count: 1;
+  transport?: "public-https" | "private-asgi";
+  chain_writes: false;
+  interval_s: 180;
+  server_time: number;
+  status: "online" | "starting" | "paused" | "stale" | "expired";
+  validator: {uid: 0; hotkey: string; session: string; permit: boolean | null; expires_at: number};
+  last_round: ScoredRound<RankedMiner> | null;
+  history: ScoredRound[];
+}
+
+const record = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+const text = (value: unknown) => typeof value === "string" && value.length > 0 && value.length <= 128;
+const timestamp = (value: unknown): value is number => typeof value === "number" && value > 0 && value < 1e11;
+const fraction = (value: unknown) => typeof value === "number" && value >= 0 && value <= 1;
+
+function scoredRound(value: unknown, full: boolean): value is ScoredRound {
+  if (!record(value) || !Number.isSafeInteger(value.block) || Number(value.block) <= 0 ||
+    !timestamp(value.evaluated_at) || value.verified_replies !== 2 ||
+    !Array.isArray(value.miners) || value.miners.length !== 2) return false;
+  const miners: unknown[] = value.miners;
+  return miners.every(miner => record(miner) && (miner.uid === 1 || miner.uid === 2) &&
+    typeof miner.valid === "boolean" && fraction(miner.reward) &&
+    typeof miner.latency_ms === "number" && Number.isFinite(miner.latency_ms) && miner.latency_ms >= 0 &&
+    (!full || (text(miner.strategy) && text(miner.hotkey) && text(miner.session) && fraction(miner.weight)))) &&
+    new Set(value.miners.map(miner => miner.uid)).size === 2;
+}
+
+function consistentHistory(history: unknown, latest: unknown, serverTime: number) {
+  if (!Array.isArray(history) || history.length > 60) return false;
+  if (latest === null) return history.length === 0;
+  if (!scoredRound(latest, true)) return false;
+
+  let previous: ScoredRound | undefined;
+  for (const round of history) {
+    if (!scoredRound(round, false) || round.evaluated_at > serverTime ||
+      (previous && (round.block <= previous.block || round.evaluated_at < previous.evaluated_at))) return false;
+    previous = round;
+  }
+  if (!previous || previous.block !== latest.block || previous.evaluated_at !== latest.evaluated_at) return false;
+  // The worker sorts the live rankings by reward and keeps history in collection order.
+  return previous.miners.every(sample => {
+    const miner = latest.miners.find(row => row.uid === sample.uid);
+    return miner !== undefined && miner.reward === sample.reward &&
+      miner.latency_ms === sample.latency_ms && miner.valid === sample.valid;
+  });
+}
+
+// This view accepts the delegated worker's public summaries only. Recorded
+// scenarios and historical chain receipts have different provenance.
+function snapshot(value: unknown): value is LiveSnapshot {
+  if (!record(value) || value.schema !== 1 || value.netuid !== 721 ||
+    value.mode !== "offchain-delegated" || value.chain_writes !== false || value.operator_count !== 1 ||
+    value.interval_s !== 180 || !timestamp(value.server_time) ||
+    (value.transport !== undefined && value.transport !== "public-https" && value.transport !== "private-asgi") ||
+    typeof value.status !== "string" || !["online", "starting", "paused", "stale", "expired"].includes(value.status)) return false;
+  const v = value.validator;
+  return record(v) && v.uid === 0 && text(v.hotkey) && text(v.session) && timestamp(v.expires_at) &&
+    (typeof v.permit === "boolean" || v.permit === null) &&
+    consistentHistory(value.history, value.last_round, value.server_time);
+}
+
+export async function loadLiveSnapshot(signal: AbortSignal) {
+  const response = await fetch(LIVE_ORIGIN + "/v1/live", {
+    cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
+  });
+  if (!response.ok) throw new Error("Worker unavailable");
+  const data: unknown = await response.json();
+  if (!snapshot(data)) throw new Error("Invalid worker response");
+  return data;
+}
+
+export function feedState(data: LiveSnapshot, now: number) {
+  if (data.validator.expires_at <= now) return "expired";
+  if (data.status !== "online") return data.status;
+  if (!data.last_round) return "starting";
+  if (now - data.last_round.evaluated_at >= 3 * data.interval_s) return "stale";
+  return data.validator.permit === true ? "online" : "paused";
+}

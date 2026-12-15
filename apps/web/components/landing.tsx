@@ -115,6 +115,7 @@ export function Landing() {
       <header className="story-nav"><Brand/><nav aria-label="Main">
         <button onClick={()=>go(2)}>Platform</button><button onClick={()=>go(10.5)}>Solution <span>+</span></button>
         <Link href="/console/benchmarks">Benchmarks</Link><Link href="/console/network">Network</Link>
+        <Link className="story-live-link" href="/console/live">Live leaderboard</Link>
       </nav><Link href="/console" className="pill subdued">Open console <ArrowRight size={14}/></Link></header>
       <section className="story-copy hero-copy" ref={el=>{panels.current[0]=el;}}>
         <div className="eyebrow"><span aria-hidden="true"/>Grid intelligence</div>

@@ -6,7 +6,7 @@ The public demo is deployed on [Render Free](https://gridflex-protocol.onrender.
 
 ## Official testnet
 
-Funding and registration are complete. GridFlex received 2 free test TAO and [registered NetUID 721](benchmarks/testnet/registration-721.json) at `8660749-0006` on 15 December 2026 IST. Personal spend was ₹0. The [verified public round](hackathon/TESTNET_EVIDENCE.md) used two temporary HTTPS origins and one operator. Those endpoints are closed. The [Altare worker](docs/NETWORK_OPERATIONS.md#altare-always-free) checks the testnet roster and scores private rounds. Sustained public access and independent participation remain unverified. Keep signing keys and recovery material private.
+Funding and registration are complete. GridFlex received 2 free test TAO and [registered NetUID 721](benchmarks/testnet/registration-721.json) at `8660749-0006` on 15 December 2026 IST. Personal spend was ₹0. The [verified public round](hackathon/TESTNET_EVIDENCE.md) used two temporary HTTPS origins and one operator. Those endpoints are closed. The [Altare worker](docs/NETWORK_OPERATIONS.md#altare-always-free) now reaches both solvers over stable public HTTPS and publishes the [live leaderboard and validator monitor](https://atharvdhiman-gridflex-protocol.static.hf.space/console/live/index.html). Independent operators and long-term availability remain unverified. Keep signing keys and recovery material private.
 
 ## Competition eligibility
 

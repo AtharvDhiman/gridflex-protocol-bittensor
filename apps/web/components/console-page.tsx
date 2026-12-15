@@ -1,13 +1,14 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Download, FileJson, Play, Plus } from "lucide-react";
+import { ArrowRight, Download, FileJson, Play, Plus, Radio } from "lucide-react";
 import Link from "./site-link";
 import { useState } from "react";
 import { asset, exportFile, initial, request, timeline, type Bench, type Entry, type Model, type Run, type State } from "../lib/api";
 import { sections,type Section } from "../lib/navigation";
 import { Overview, DispatchDetail, TwinPanel } from "./operations";
 import { DispatchSignal } from "./dispatch-signal";
+import { LiveLeaderboard } from "./live-leaderboard";
 import { RegistrationLink, RegistrationProof } from "./registration-proof";
 import { SubnetRounds } from "./subnet-rounds";
 import { ScenarioStudio, Workspace } from "./scenario-studio";
@@ -20,6 +21,7 @@ const blurbs:Partial<Record<Section,string>>={
   scenarios:"Set demand conditions and compare candidate dispatch schedules.",
   twin:"Play back the grid, storage and EV flows from a verified simulation.",
   arena:"Compare competing strategies under the same physical constraints.",
+  live:"Follow both miners and the validator on NetUID 721. Scores come from signed off-chain rounds.",
   validators:"Review independent checks, commitments and submission evidence.",
   battery:"Track storage dispatch, state of charge and estimated wear.",
   ev:"Inspect charging allocation and departure requirements.",
@@ -83,6 +85,7 @@ export function ConsolePage({section}:{section:Section}){
   const liveRun=Boolean(current.data);
   const content=(()=>{
     switch(section){
+      case "live": return <LiveLeaderboard/>;
       case "scenarios": return <ScenarioStudio initialSettings={run?.scenario??initial} onRun={chooseRun}/>;
       case "blackout": return <><ScenarioStudio initialSettings={{...(run?.scenario??initial),kind:"outage"}} onRun={chooseRun} blackout/>{run?.scenario.kind==="outage"&&<DispatchDetail section="blackout" run={run} entry={best}/>}</>;
       case "workspace": return <Workspace run={run} onRun={chooseRun} liveRun={liveRun}/>;
@@ -118,6 +121,8 @@ export function ConsolePage({section}:{section:Section}){
         {section==="overview"&&<><Link className="pill gold" href="/console/scenarios"><Plus size={16}/> New simulation</Link>
           <Link className="pill subdued" href="/console/twin">Digital twin <ArrowRight size={14}/></Link>
           <a className="pill subdued" href="#judge-walkthrough">Judge walkthrough <ArrowRight size={14}/></a></>}
+        {["overview","arena","validators","network"].includes(section)&&
+          <Link href="/console/live" className="pill subdued" aria-label="Open live leaderboard"><Radio size={15}/> Live leaderboard</Link>}
         {run&&["twin","battery","ev","carbon","arena","validators"].includes(section)&&<>
           <button className="action" onClick={()=>exportFile("gridflex-dispatch.csv",exportsFor(run,best),"text/csv")}><Download size={14}/> CSV</button>
           <button className="action" onClick={()=>exportFile("gridflex-run.json",JSON.stringify(run,null,2),"application/json")}><FileJson size={14}/> JSON</button>

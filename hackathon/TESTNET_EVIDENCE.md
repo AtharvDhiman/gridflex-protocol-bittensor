@@ -20,6 +20,10 @@
 | Weight commitment | `8661150-0006`, signed by UID 0. Transaction hash `0xbfb1337fcbf105d117ac080758eef53f8e5f6822a436c081e454824030500736`. Fee 0 RAO. Owner balance 0.9979329 test TAO at that block. |
 | Automatic reveal | [Verified at block 8,661,474](../benchmarks/testnet/weights-721.json) on 15 December at 02:27:36 IST. Drand round 34,826,155. No second transaction. |
 
+## Follow current off-chain rounds
+
+The [live leaderboard and validator monitor](https://atharvdhiman-gridflex-protocol.static.hf.space/console/live/index.html) shows current delegated scoring for [LinearDispatch · UID 1](https://gridflex-energy.go.altare.global/miners/1) and [PowerX · UID 2](https://gridflex-energy.go.altare.global/miners/2) on one host. Check the [public feed](https://gridflex-energy.go.altare.global/v1/live) for advancing observed blocks, permit status, two verified replies and `transport=public-https`. Timing, scores and proposed weights are reported by this operator. They do not establish further transactions or independent participation. The receipts above describe the earlier round signed directly by registered keys.
+
 ## Check the public round
 
 Open the [network explorer](https://gridflex-protocol.onrender.com/console/network/#registration). Select **Check live testnet** to compare both historical block hashes, the subnet owner, three UID keys and the recorded weight row with one finalized head. This is a direct read from the official testnet RPC. It cannot establish that a miner is currently online. Under **Subnet rounds**, expand the public testnet entry and choose **Open round replay** to compare schedules or export the 48 miner intervals.

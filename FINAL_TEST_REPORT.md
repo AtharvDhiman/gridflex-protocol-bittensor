@@ -12,7 +12,7 @@
 | Public testnet registration | PASS | 2 free test TAO received, ₹0 personal spend. [NetUID 721](benchmarks/testnet/registration-721.json) registered at extrinsic `8660749-0006` on 15 December 2026 IST. Finalized head was 8,660,751 at verification. |
 | Public activation, profile and miner registration | PASS | The [deployment replay](benchmarks/testnet/deployment-721.json) verified eight finalized transactions, activation, identity, proof of work, two miner UIDs and balance reconciliation. |
 | Public signed ingress and weights | PASS | [Four signatures, two feasible schedules, a permitted validator and one finalized reveal](hackathon/TESTNET_EVIDENCE.md). The verifier matched `8661150-0006` with block 8,661,474. Both temporary HTTPS endpoints stopped after the round. |
-| Private hosted worker | PASS | After restart, the [Altare worker](DEVELOPMENT_STATUS.md) verified two signed schedules per cycle over consecutive rounds. Testnet access was read-only. |
+| Hosted energy worker | PASS | The [Altare worker](DEVELOPMENT_STATUS.md) verified two signed replies per cycle over public HTTPS in consecutive rounds. Both miner profiles and health checks responded, and unsigned submissions were rejected. Testnet access was read-only. |
 | Independent operators | BLOCKED | All three participating keys were operated by one person. Third-party participation has not been demonstrated. |
 | Analytics | PASS | New and historical 105-case benchmarks, 24 controlled checks, seven CityLearn slices, ONNX and PPO audit, 100 simulated peers and timed soak. Three requests timed out in the 1,355-request three-minute experiment. |
 | Hosted Supabase | BLOCKED | Both migrations passed in PostgreSQL 18 locally. No configured Supabase project was used for hosted acceptance. |

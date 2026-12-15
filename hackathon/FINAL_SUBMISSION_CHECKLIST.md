@@ -9,6 +9,7 @@
 - [x] Registered [official testnet NetUID 721](../benchmarks/testnet/registration-721.json) on 15 December 2026 IST at extrinsic `8660749-0006`.
 - [x] Verified [activation, public profile, PoW and two free miner registrations](../benchmarks/testnet/deployment-721.json).
 - [x] Verify two miner signatures and the [public weight commitment and reveal](TESTNET_EVIDENCE.md) using temporary HTTPS.
+- [x] Deploy stable HTTPS miner profiles and check the [live leaderboard and validator monitor](https://atharvdhiman-gridflex-protocol.static.hf.space/console/live/index.html) against signed off-chain rounds.
 - [ ] Confirm continuing operations for judging and distinguish the single-operator demo from third-party participation.
 - [ ] Check the working prototype checkpoint in HackQuest before 21:29 IST on 22 December 2026.
 - [x] Prepare the [three-minute recording](../apps/web/public/gridflex-testnet-721.mp4) and [demo notes](DEMO_VIDEO_SCRIPT.md).
