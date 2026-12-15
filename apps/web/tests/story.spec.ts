@@ -21,6 +21,44 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
+const orbitCenters = (page: Page) => page.locator(".orbit-canvas, .energy-node").evaluateAll(nodes =>
+  nodes.map(node => {
+    const rect = node.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }));
+
+const severalFrames = (page: Page) => page.evaluate(async () => {
+  for (let i = 0; i < 12; i++) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+});
+
+test("globe and links follow the cursor together and remain easy to click", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".orbit-canvas")).toHaveAttribute("width", /^\d+$/);
+  const origin = await orbitCenters(page);
+  expect(origin).toHaveLength(4);
+  for (const direction of [-1, 1]) {
+    await page.mouse.move(720 + direction * 660, 450 + direction * 380);
+    await expect.poll(async () => (await orbitCenters(page)).every(({ x, y }, i) =>
+      direction * (x - origin[i].x) > 4 && direction * (y - origin[i].y) > 4)).toBe(true);
+    for (const link of await page.locator(".energy-node").all()) {
+      await expect(link).toBeInViewport({ ratio: 0.99 });
+    }
+  }
+  // Use the same physical point throughout, so automatic locator retargeting
+  // cannot hide a button moving out from under the pointer.
+  const solar = page.getByRole("link", { name: "Solar energy forecasting" });
+  const { x, y } = await solar.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  });
+  await page.mouse.move(x, y);
+  await severalFrames(page);
+  await page.mouse.click(x, y);
+  await expect(page).toHaveURL(/\/console\/forecast\/?$/);
+});
+
 test("the globe follows display frames and stops painting on pause", async ({ page }) => {
   await page.goto("/");
   const play = page.getByRole("button", { name: "Play animation" });
@@ -89,7 +127,9 @@ test.describe("small touch screen without WebGL", () => {
     await expectChapter(page, "Intro");
     const launch = page.getByRole("link", { name: "Launch GridFlex" });
     const preview = page.getByRole("button", { name: "View platform" });
-    for (const action of [launch, preview, button(page, "Preview")]) {
+    const links = await page.locator(".energy-node").all();
+    expect(links).toHaveLength(3);
+    for (const action of [launch, preview, button(page, "Preview"), ...links]) {
       await expect(action).toBeInViewport({ ratio: 0.98 });
       await action.tap({ trial: true });
     }
@@ -106,6 +146,11 @@ test.describe("small touch screen without WebGL", () => {
 test("motion settings, energy links and compact navigation work by keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 744, height: 670 });
   await page.goto("/");
+  await expect(page.getByRole("button", { name: "Play animation" })).toBeVisible();
+  const fixed = await orbitCenters(page);
+  await page.mouse.move(50, 150);
+  await severalFrames(page);
+  expect(await orbitCenters(page)).toEqual(fixed);
   await page.getByRole("button", { name: "Play animation" }).click();
   await page.getByRole("button", { name: "Pause animation" }).click();
   await expect(page.getByRole("button", { name: "Play animation" })).toBeVisible();

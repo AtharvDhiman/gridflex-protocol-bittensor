@@ -4,7 +4,9 @@ Updated 2026-12-15 IST. GridFlex has a public Render demo, Bittensor testnet Net
 
 ## Animation performance · 15 December 2026 IST
 
-The globe follows the display refresh cycle. It caches the projected shell and particle background at the current resolution, interpolates moving glints between samples and uses pointer position only to adjust orientation. The scroll sequence compiles and paints WebGL in a worker where supported. It keeps only the latest pending frame and has a separate 2D fallback. Hidden tabs, paused scenes and stationary scroll-only chapters stop requesting frames.
+The globe, orbital scale and Solar, Storage and EV links now follow the mouse as one group. The group holds its position over each link and eases back to center when the pointer leaves the window. Touch scrolling, Pause and reduced motion keep the controls stationary. Local checks at six viewport sizes from 320 to 1440 CSS pixels confirmed that all three targets remained in view and moved with the globe.
+
+The globe follows the display refresh cycle. It caches the projected shell and particle background at the current resolution and interpolates moving glints between samples. Pointer position adjusts the tilt independently of the animation clock. The scroll sequence compiles and paints WebGL in a worker where supported. It keeps only the latest pending frame and has a separate 2D fallback. Hidden tabs, paused scenes and stationary scroll-only chapters stop requesting frames.
 
 In a local Chromium test on AMD graphics at 1440 × 900, the median interval between globe paints fell from 33.3 ms to 16.7 ms. The 390 × 844 emulated viewport showed the same change. These are local results from a 60 Hz test loop. Software rendering still showed an occasional startup delay. The story tests check redraws against browser frames, pause behavior and navigation without worker or WebGL support.
 

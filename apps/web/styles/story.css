@@ -8,7 +8,7 @@
   --foot: clamp(72px, 11svh, 108px);
   position: fixed;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   background: radial-gradient(ellipse at 79% 48%, #4b30124f, transparent 51%), var(--stage);
   color: #faf8f4;
   isolation: isolate;
@@ -136,12 +136,15 @@
 .hero-actions .subdued svg { color: #f4d497; }
 .orbital-scene {
   --sphere: min(34.5vw, 57svh);
+  --reach-x: min(3.45vw, 15%, 82px);
+  --reach-y: min(4svh, 16%, 64px);
   position: absolute;
   width: var(--sphere);
   aspect-ratio: 1;
   top: 49%;
   left: 74.5%;
   translate: -50% -50%;
+  will-change: transform;
   pointer-events: none;
 }
 .orbit-canvas { position: absolute; width: 200%; max-width: none; height: 160%; top: -30%; left: -50%; }
@@ -271,6 +274,10 @@
 .preview-links b,.preview-links small{display:block}
 .preview-links b{font-size:13px;font-weight:500}
 
+@media (min-width: 1081px) and (max-width: 1360px) {
+  /* Reserve room at the right edge for the Storage label. */
+  .orbital-scene { --reach-x: min(3.45vw, calc(9.25vw - 82px)); }
+}
 @media (max-width: 1080px) {
   .story-stage { --gutter: max(4.4vw, env(safe-area-inset-left), env(safe-area-inset-right)); }
   .story-nav nav { gap: 17px; }
@@ -344,6 +351,8 @@
   .story-stage::before { mask-image: radial-gradient(ellipse at 50% 32%, black, transparent 61%); }
   .orbital-scene {
     --sphere: min(60vw, 29svh);
+    --reach-x: min(10vw, 15%);
+    --reach-y: min(1.6svh, 6%);
     top: 28%;
     left: 50%;
   }
@@ -419,6 +428,7 @@
 }
 @media (max-height: 530px) and (orientation: landscape) {
   .story-stage { --bar: 55px; --foot: 49px; }
+  .orbital-scene { --reach-y: clamp(3px, 18svh - var(--bar), 4svh); }
   .story-nav .brand img { width: 28px; }
   .story-nav .pill.subdued { min-height: 34px; padding-block: 7px; }
   .story-copy:not(.solution-copy) { top: 50%; max-width: 55%; }

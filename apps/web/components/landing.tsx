@@ -71,12 +71,35 @@ export function Landing() {
     media.addEventListener("change",syncMotion);
     const sphere=globe.current?createEnergyGlobe(globe.current):undefined;
     const scene=backup.current?createFibreScene(backup.current):undefined;
+    const orbit=readout.current;
     let pointerX=0,pointerY=0,x=0,y=0,seconds=0;
     let travel=storyScrollLength(),width=innerWidth,reflow=0;
     let previous=performance.now(),smoothed=scrollY/travel*18,frame=0,lastT=-1,lastChapter=-1;
     const states=[-1,-1,-1,-1];
     function move(event:PointerEvent){
-      pointerX=event.clientX/innerWidth-.5;pointerY=event.clientY/innerHeight-.5;
+      if(event.pointerType==="touch"||!event.isPrimary||stopped.current)return;
+      // Hold the exact position under the cursor, even if the pointer got
+      // there before the scene finished easing towards it.
+      if(event.target instanceof Element&&event.target.closest(".energy-node")){
+        pointerX=x;pointerY=y;
+        return;
+      }
+      pointerX=event.clientX/innerWidth-.5;
+      pointerY=event.clientY/innerHeight-.5;
+    }
+    function centerOrbit(){
+      pointerX=0;pointerY=0;
+    }
+    function followPointer(dt:number){
+      if(!orbit||(x===pointerX&&y===pointerY))return;
+      const follow=1-Math.exp(-dt/105);
+      x=Math.abs(pointerX-x)<.0002?pointerX:x+(pointerX-x)*follow;
+      y=Math.abs(pointerY-y)<.0002?pointerY:y+(pointerY-y)*follow;
+      // Translate the globe, scale and links together on the compositor.
+      // The CSS limits change with the viewport without a layout read here.
+      orbit.style.transform=x||y
+        ? `translate3d(calc(var(--reach-x) * ${2*x}),calc(var(--reach-y) * ${2*y}),0)`
+        : "";
     }
     function requestPaint(){
       if(!frame&&!document.hidden)frame=requestAnimationFrame(paint);
@@ -84,6 +107,7 @@ export function Landing() {
     function cancelJump(){destination.current=null;}
     function visibility(){
       if(document.hidden){
+        centerOrbit();
         cancelAnimationFrame(frame);frame=0;
       }else{
         previous=performance.now();lastT=-1;requestPaint();
@@ -153,9 +177,7 @@ export function Landing() {
       const t=storyTime(smoothed);
       if(!stopped.current){
         seconds+=dt/1000;
-        const follow=1-Math.exp(-dt/180);
-        x+=(pointerX-x)*follow;
-        y+=(pointerY-y)*follow;
+        if(t<4.12)followPointer(dt);
       }
       if(t!==lastT)updatePanels(t);
       if(t<4.12)sphere?.paint(seconds,x,y);
@@ -167,6 +189,9 @@ export function Landing() {
     }
     wake.current=()=>{previous=performance.now();lastT=-1;requestPaint();};
     window.addEventListener("pointermove",move,{passive:true});
+    window.addEventListener("pointerover",move,{passive:true});
+    document.documentElement.addEventListener("pointerleave",centerOrbit);
+    window.addEventListener("blur",centerOrbit);
     window.addEventListener("resize",resize);
     window.addEventListener("scroll",requestPaint,{passive:true});
     window.addEventListener("wheel",cancelJump,{passive:true});
@@ -182,6 +207,10 @@ export function Landing() {
       window.removeEventListener("touchstart",cancelJump);
       window.removeEventListener("scrollend",cancelJump);
       window.removeEventListener("pointermove",move);
+      window.removeEventListener("pointerover",move);
+      document.documentElement.removeEventListener("pointerleave",centerOrbit);
+      window.removeEventListener("blur",centerOrbit);
+      if(orbit)orbit.style.transform="";
       document.removeEventListener("visibilitychange",visibility);
       observer.disconnect();
       media.removeEventListener("change",syncMotion);

@@ -215,11 +215,11 @@ export function createEnergyGlobe(canvas: HTMLCanvasElement) {
         flare(distance*Math.cos(a),distance*Math.sin(a),size*6);
       }
       ctx.globalAlpha=1;
-      const tilt=-.43+pointerY*.09+Math.cos(time*.15)*.026;
+      const tilt=-.43+pointerY*.2+Math.cos(time*.15)*.026;
       orbit(false,time,tilt);
       ctx.save();
-      // Pointer motion changes orientation only. Never move the clock backwards.
-      ctx.rotate(-.35+pointerY*.06+pointerX*.07);
+      // Keep the current flowing independently of the cursor's direction.
+      ctx.rotate(-.35+pointerY*.1+pointerX*.18);
       ctx.globalCompositeOperation="source-over";
       ctx.save();
       ctx.rotate(time*.029);
