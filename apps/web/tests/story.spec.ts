@@ -11,6 +11,16 @@ const chapters = (page: Page) => page.getByRole("navigation", { name: "Story cha
 const button = (page: Page, name: keyof typeof headings) =>
   chapters(page).getByRole("button", { name, exact: true });
 
+test.describe("First paint",()=>{
+  test.use({javaScriptEnabled:false});
+  test("the film is accessible before the player is ready",async({page})=>{
+    await page.goto("/");
+    const link=page.getByRole("link",{name:"Watch demo"});
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href","/gridflex-testnet-721.mp4");
+  });
+});
+
 async function expectChapter(page: Page, name: keyof typeof headings) {
   await expect(button(page, name)).toHaveAttribute("aria-current", "step");
   await expect(chapters(page).locator('[aria-current="step"]')).toHaveCount(1);

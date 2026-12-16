@@ -55,6 +55,8 @@ An empty list means there are no recorded timer runs. Compare the timestamps and
 
 The [Supabase timer](SUPABASE.md#github-actions-backup) independently dispatches once per ten-minute slot. A delayed native GitHub event no longer replaces a dispatch. To verify an automatic dispatch, match its stored GitHub run ID with the event, start time and conclusion. Compare two consecutive slots to assess cadence. A successful manual test alone cannot verify either timer.
 
+GitHub [workflow notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs) cover failed runs for the triggering account according to its notification preferences. They cannot report a missing run. Review the cron history separately, especially before renewing the 90-day Actions credential. Rotate it in the dedicated project's Vault, keeping the existing name. Never put the value into a workflow input.
+
 The [Always Free plan](https://altare.gg/en/help/billing/free-package-limits) has no fixed expiry or idle sleep. The [service terms](https://altare.gg/en/terms) allow changes to resource limits and give no uptime guarantee. Use this profile only for synthetic energy optimization, scoring and read-only observations. The current signing authorization expires on 15 March 2027 at 11:20:13 IST.
 
 ## Private GridFlex 721 services

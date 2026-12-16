@@ -2,6 +2,14 @@
 
 Updated 2026-12-17 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Hosted verification and meter replay · 17 December 2026 IST
+
+Supabase recorded a fixed dispatch at [00:44:01 IST](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49881754301) and another at [00:54:01 IST](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49883860329). The stored run IDs matched two successful GitHub `workflow_dispatch` events created 600 seconds apart. The ten most recent five-minute worker checks also passed. Future runner start times can vary.
+
+Render and the static Space both serve the new workspace, configuration and browser solver. [All four CI jobs](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49883185486) and all eight Render HTTP probes passed. An early tap on the original server-rendered film button could precede React startup. The first paint now serves a direct link until the inline player is ready.
+
+The [meter replay](docs/METER_REPLAY.md) uses 38,880 historical readings and two hypothetical rates. The time-of-use model cost €13.19 less over 27 days, while the mean daily peak rose from 3.71 to 4.31 kW. The flat-rate model showed no cost difference. These are simulated outcomes for one historical load.
+
 ## Cloud workspace and fixed monitoring slots · 17 December 2026 IST
 
 The dedicated Supabase Free project now stores up to 50 [private simulations](docs/PRIVATE_WORKSPACE.md) per confirmed account. The hosted read-only SQL checks confirmed the single owner policy, four restricted functions and existing gateway grants. Real calculations ran on the device at 320 and 1400 pixels using simulated sign-in and storage in the UI tests. The 35 browser tests passed. Disposable PostgreSQL tests verified isolation between two users, anonymous denial and a 50-save limit under 64 simultaneous requests. Real user sign-in and cross-device recovery still require a confirmed account. The guest API remains separate.

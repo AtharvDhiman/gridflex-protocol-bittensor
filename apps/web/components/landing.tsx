@@ -2,7 +2,7 @@
 
 import Link from "./site-link";
 import { Activity, ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, BatteryCharging, Cpu, Gauge, Menu, Pause, Play, PlugZap, Radio, ShieldCheck, Sun, X, Zap } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Brand } from "./brand";
 import { createEnergyGlobe } from "../lib/energy-globe";
 import { createFibreScene } from "../lib/fibre-scene";
@@ -17,6 +17,20 @@ const stats = [
 ];
 
 const destinations=[0,2,10.5,18];
+const filmUrl="/gridflex-testnet-721.mp4";
+const subscribeToMount=()=>()=>{};
+const mounted=()=>true;
+const prerendered=()=>false;
+
+function WatchDemo({onPlay}:{onPlay:()=>void}){
+  // A plain media link works on the very first paint, before React can
+  // handle a click. Upgrade to the in-page player once connected.
+  const interactive=useSyncExternalStore(subscribeToMount,mounted,prerendered);
+  const label=<><Play size={15} fill="currentColor"/>Watch demo</>;
+  return interactive
+    ? <button className="pill subdued" onClick={onPlay} aria-haspopup="dialog">{label}</button>
+    : <a className="pill subdued" href={filmUrl}>{label}</a>;
+}
 
 function storyScrollLength(){
   const documentScroller=document.scrollingElement;
@@ -33,7 +47,7 @@ export function Landing() {
     film.current.showModal();
     if(!video.src){
       video.poster="/gridflex-cover.jpg";
-      video.src="/gridflex-testnet-721.mp4";
+      video.src=filmUrl;
     }
     // Native controls remain available if the browser blocks playback.
     void video.play().catch(()=>{});
@@ -263,7 +277,7 @@ export function Landing() {
         <h1 aria-label="Next-generation energy networks"><span aria-hidden="true">Next-generation</span><br/><span className="hero-accent" aria-hidden="true">energy networks.</span></h1>
         <p>AI miners compete to route and store power. Independent validators check each plan against the physical limits of the grid.</p>
         <div className="hero-actions"><Link href="/console" className="pill primary">Launch GridFlex <ArrowUpRight size={19}/></Link>
-          <button className="pill subdued" onClick={playFilm} aria-haspopup="dialog"><Play size={15} fill="currentColor"/>Watch demo</button></div>
+          <WatchDemo onPlay={playFilm}/></div>
       </section>
       <div className="orbital-scene" ref={readout}>
         <canvas className="orbit-canvas" aria-hidden="true" ref={globe}/>
@@ -332,7 +346,7 @@ export function Landing() {
       <video controls playsInline preload="none" ref={player} aria-label="GridFlex narrated showcase">
         <track kind="captions" src="/gridflex.en.vtt" srcLang="en" label="English"/>
       </video>
-      <a href="/gridflex-testnet-721.mp4" target="_blank" rel="noopener">Open full HD video <ArrowUpRight size={14}/></a>
+      <a href={filmUrl} target="_blank" rel="noopener">Open full HD video <ArrowUpRight size={14}/></a>
     </dialog>
   </>;
 }

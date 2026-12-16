@@ -13,6 +13,8 @@ Use the [quick start](QUICKSTART.md) for native setup on Windows or Linux. Defau
 
 ### Free browser edition
 
+Run `node apps/web/scripts/check-public-release.mjs` to check the deployed Render video and cloud entry page at 320 and 1366 pixels. With Chrome installed, it checks for a media request before the click, playback, seeking, closing, the sign-in form and the guest route. To check the static Space, pass `https://atharvdhiman-gridflex-protocol.static.hf.space` as its argument. The script sends no login or save requests.
+
 The [public Space](https://huggingface.co/spaces/AtharvDhiman/gridflex-protocol) uses the [static SDK](https://huggingface.co/docs/hub/spaces-sdks-static). The [scenario studio](https://atharvdhiman-gridflex-protocol.static.hf.space/console/scenarios/index.html) uses explicit `index.html` paths so deep links and refreshes work on the static host. No sign-in or running Render service is needed to simulate. The links to API documentation still open Render. Its [free web service](https://render.com/docs/free) can sleep after 15 idle minutes.
 
 From the repository root, build and check the exact files to be published.
