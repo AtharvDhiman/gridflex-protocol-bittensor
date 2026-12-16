@@ -20,4 +20,4 @@
 | Live subnet operations | Verify miner reachability and weight settlement separately | [Testnet evidence](TESTNET_EVIDENCE.md) |
 | Commercial pitch | Prepared | [Pitch deck](PITCH_DECK.md) |
 
-HackQuest states January 12, 2027, 23:59 UTC+8, which is January 12, 21:29 IST. The proposal checkpoint closed December 9, 2026 on the schedule. The next working prototype checkpoint is listed through December 22. Eligibility after the missed proposal needs confirmation from the organizer. [Official event](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
+HackQuest states January 19, 2027, 23:59 UTC+8, which is January 19, 21:29 IST. The proposal checkpoint closed December 9, 2026 on the schedule. The next working prototype checkpoint is listed through December 22. Eligibility after the missed proposal needs confirmation from the organizer. [Official event](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)

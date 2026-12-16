@@ -1,18 +1,15 @@
-# Three-minute GridFlex walkthrough
+# GridFlex narrated showcase
 
-[Watch the captioned recording](https://gridflex-protocol.onrender.com/gridflex-testnet-721.mp4) · [Run the interactive demo](https://gridflex-protocol.onrender.com/console/#judge-walkthrough) · [Review the signed round](TESTNET_EVIDENCE.md)
-
-This screen recording uses the deployed Render preview. It shows two different operations. The public simulation runs lightweight strategies. The testnet segment checks a finalized head against an earlier weight reveal and replays archived, signed dispatches.
+[Watch the narrated film](https://gridflex-protocol.onrender.com/gridflex-testnet-721.mp4) · [Run the interactive demo](https://gridflex-protocol.onrender.com/console/#judge-walkthrough) · [Review the signed round](TESTNET_EVIDENCE.md)
 
 | Time | Screen and explanation |
 | --- | --- |
-| 00:00–00:20 | Introduce a campus where rooftop solar generation and evening electricity peaks occur at different times. |
-| 00:20–00:40 | Show the GridFlex validator workflow. Explain why Bittensor hotkeys give each competing miner an identifiable submission. |
-| 00:40–01:10 | Create Riverbank Campus with 94 kWh of EV demand and a $0.42 peak tariff. Run the simulation and compare EcoMind and GridAlpha. |
-| 01:10–01:40 | Inspect energy balance, battery and EV checks. Move the carbon slider to test how the hypothetical reward changes. |
-| 01:40–02:05 | Run 24 controlled adversarial checks. Open the energy imbalance and inspect the reward gate. |
-| 02:05–02:30 | Check NetUID 721 against the official testnet. Inspect the recorded weight reveal, open the single-operator round, inspect the last interval and export CSV. The original HTTPS tunnels have closed. |
-| 02:30–02:50 | Show the 105-case benchmark and illustrate how a prospective site could evaluate savings against meter data. |
-| 02:50–03:00 | Invite independent operators and sites to run a pilot. |
+| 00:00–00:24 | An evening surge in electricity demand coincides with fading sunlight. Can a campus store solar power for later? |
+| 00:24–00:46 | Compare two dispatch strategies for Riverbank Campus with a 94 kWh EV deadline and a $0.42 peak tariff. |
+| 00:46–01:10 | The validator checks hourly energy balance and equipment limits. Show a rejected proposal and all 24 controlled checks. |
+| 01:10–01:39 | Follow energy flows through the digital twin. The winning schedule lowers the simulated daily bill by 12%. |
+| 01:39–02:00 | Compare seven strategies across 105 synthetic scenarios. The baseline and selected schedule were both feasible in 98 cases. A field pilot is still needed. |
+| 02:00–02:32 | Replay recorded Bittensor testnet evidence for NetUID 721. The leaderboard shows signed off-chain evaluations by two miners and one validator under one operator. |
+| 02:32–02:43 | Invite viewers to try their own scenario and scan the demo QR code. |
 
-The video has English on-screen captions and no audio. The on-chain demonstration uses the public snapshot recorded during filming. The live check in the application will return a later head.
+The English narration uses a synthetic voice. [Read the captions](../apps/web/public/gridflex.en.vtt). The live dashboard will show a later block than the one captured in the film.

@@ -8,4 +8,4 @@ GridFlex registered [NetUID 721](../benchmarks/testnet/registration-721.json) on
 
 The source history begins with the dispatch prototype and Energy Fibres console on 13 December. The interface adapts a supplied design brief. The December Bittensor work includes signed competition, scoring, on-chain settlement and replay.
 
-[Public source](https://github.com/AtharvDhiman/gridflex-protocol-bittensor) · [Three-minute walkthrough](https://gridflex-protocol.onrender.com/gridflex-testnet-721.mp4) · [Short pitch](PITCH_DECK.md)
+[Public source](https://github.com/AtharvDhiman/gridflex-protocol-bittensor) · [Narrated walkthrough](https://gridflex-protocol.onrender.com/gridflex-testnet-721.mp4) · [Short pitch](PITCH_DECK.md)

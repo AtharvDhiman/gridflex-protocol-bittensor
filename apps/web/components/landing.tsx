@@ -25,6 +25,19 @@ function storyScrollLength(){
 
 export function Landing() {
   const [demo,setDemo]=useState<Run>();
+  const film=useRef<HTMLDialogElement>(null);
+  const player=useRef<HTMLVideoElement>(null);
+  function playFilm(){
+    const video=player.current;
+    if(!video||!film.current)return;
+    film.current.showModal();
+    if(!video.src){
+      video.poster="/gridflex-cover.jpg";
+      video.src="/gridflex-testnet-721.mp4";
+    }
+    // Native controls remain available if the browser blocks playback.
+    void video.play().catch(()=>{});
+  }
   const track=useRef<HTMLDivElement>(null);
   useEffect(()=>{const controller=new AbortController();void asset<Run>("/demo.json",controller.signal).then(setDemo).catch(()=>{});return ()=>controller.abort();},[]);
   const winner=demo?.miners.find(x=>x.name===demo.winner);
@@ -152,6 +165,7 @@ export function Landing() {
     }
     function paint(now:number){
       frame=0;
+      if(film.current?.open)return;
       if(reflow>0&&--reflow===0)syncViewport();
       const target=Math.max(0,Math.min(18,scrollY/travel*18));
       const dt=Math.max(0,Math.min(50,now-previous));
@@ -249,7 +263,7 @@ export function Landing() {
         <h1 aria-label="Next-generation energy networks"><span aria-hidden="true">Next-generation</span><br/><span className="hero-accent" aria-hidden="true">energy networks.</span></h1>
         <p>AI miners compete to route and store power. Independent validators check each plan against the physical limits of the grid.</p>
         <div className="hero-actions"><Link href="/console" className="pill primary">Launch GridFlex <ArrowUpRight size={19}/></Link>
-          <button className="pill subdued" onClick={()=>go(18)}><Play size={15} fill="currentColor"/>View platform</button></div>
+          <button className="pill subdued" onClick={playFilm} aria-haspopup="dialog"><Play size={15} fill="currentColor"/>Watch demo</button></div>
       </section>
       <div className="orbital-scene" ref={readout}>
         <canvas className="orbit-canvas" aria-hidden="true" ref={globe}/>
@@ -308,5 +322,17 @@ export function Landing() {
         </div>
       </footer>
     </main>
+    <dialog ref={film} className="showcase-player" aria-labelledby="showcase-title"
+      onClick={event=>{if(event.target===event.currentTarget)film.current?.close();}}
+      onClose={()=>{player.current?.pause();wake.current();}}>
+      <div className="showcase-toolbar">
+        <h2 id="showcase-title">GridFlex Protocol <span>2:43</span></h2>
+        <button type="button" aria-label="Close video" onClick={()=>film.current?.close()}><X size={20}/></button>
+      </div>
+      <video controls playsInline preload="none" ref={player} aria-label="GridFlex narrated showcase">
+        <track kind="captions" src="/gridflex.en.vtt" srcLang="en" label="English"/>
+      </video>
+      <a href="/gridflex-testnet-721.mp4" target="_blank" rel="noopener">Open full HD video <ArrowUpRight size={14}/></a>
+    </dialog>
   </>;
 }

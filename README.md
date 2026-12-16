@@ -57,4 +57,4 @@ Benchmark and model samples use generated profiles. Model output is experimental
 
 [MIT License](LICENSE)
 
-[Watch the three-minute public testnet demo](https://gridflex-protocol.onrender.com/gridflex-testnet-721.mp4) · [Original local demo](artifacts/gridflex-walkthrough.webm) · [Measured benchmark](benchmarks/measured.json)
+[Watch the narrated GridFlex demo (2m 43s)](https://gridflex-protocol.onrender.com/gridflex-testnet-721.mp4) · [Original local demo](artifacts/gridflex-walkthrough.webm) · [Measured benchmark](benchmarks/measured.json)

@@ -23,7 +23,7 @@ async function caption(text,delay=4200){
 try{
   await page.goto("/");await page.getByRole("heading",{name:"Next-generation energy networks"}).waitFor();
   await caption("GridFlex Protocol · Competing dispatch strategies for building energy.",5200);
-  await page.getByRole("button",{name:"View platform"}).click();
+  await page.getByRole("button",{name:"Preview",exact:true}).click();
   await page.getByRole("heading",{name:"Energy Command Center"}).waitFor();
   await caption("The dashboard preview uses a recorded synthetic run.",3600);
   await page.locator(".preview-head").getByRole("link",{name:"Open console"}).click();

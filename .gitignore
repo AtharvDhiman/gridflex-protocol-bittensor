@@ -21,3 +21,4 @@ test-results/
 apps/web/public/ort/
 .hypothesis/
 artifacts/.capture/
+/showcase/*.mp4

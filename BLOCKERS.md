@@ -10,7 +10,7 @@ Funding and registration are complete. GridFlex received 2 free test TAO and [re
 
 ## Competition eligibility
 
-The Federation was contacted on December 15 about eligibility after the missed proposal checkpoint. Await organizer confirmation before submitting the working prototype. The official January 12, 2027 deadline is 23:59 UTC+8, or 21:29 IST. The official listing requires a live public testnet subnet and its NetUID. [Official schedule and requirements](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
+The Federation was contacted on December 15 about eligibility after the missed proposal checkpoint. Await organizer confirmation before submitting the working prototype. The official January 19, 2027 deadline is 23:59 UTC+8, or 21:29 IST. The official listing requires a live public testnet subnet and its NetUID. [Official schedule and requirements](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
 
 ## Validation environment
 

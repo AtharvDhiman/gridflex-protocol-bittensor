@@ -161,7 +161,7 @@ test.describe("small touch screen without WebGL", () => {
     await page.goto("/");
     await expectChapter(page, "Intro");
     const launch = page.getByRole("link", { name: "Launch GridFlex" });
-    const preview = page.getByRole("button", { name: "View platform" });
+    const preview = page.getByRole("button", { name: "Watch demo" });
     const links = await page.locator(".energy-node").all();
     expect(links).toHaveLength(3);
     for (const action of [launch, preview, button(page, "Preview"), ...links]) {

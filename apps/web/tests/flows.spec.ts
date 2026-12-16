@@ -15,7 +15,7 @@ test("scroll story and console navigation",async({page})=>{
   await page.locator(".preview-head").getByRole("link",{name:"Open console"}).click();
   await expect(page.getByRole("heading",{name:"Command center"})).toBeVisible();
   await expect(page.getByRole("heading",{name:"Energy dispatch"})).toBeVisible();
-  const video=page.getByRole("link",{name:"Watch 3-minute demo"});
+  const video=page.getByRole("link",{name:"Watch narrated demo · 2:43"});
   await expect(video).toHaveAttribute("href","/gridflex-testnet-721.mp4");
   const media=await page.request.head("/gridflex-testnet-721.mp4");
   expect(media.ok()).toBeTruthy();
@@ -168,7 +168,13 @@ for(const viewport of [{width:320,height:568},{width:390,height:844},{width:844,
       await page.emulateMedia({reducedMotion:"reduce"});
       await page.goto("/");
       await expect(page.getByRole("heading",{name:"Next-generation energy networks"})).toBeInViewport();
-      await page.getByRole("button",{name:"View platform"}).tap();
+      await page.getByRole("button",{name:"Watch demo"}).tap();
+      const viewer=page.getByRole("dialog",{name:/GridFlex Protocol/});
+      await expect(viewer).toBeInViewport();
+      await expect(viewer.locator("video")).toHaveAttribute("src","/gridflex-testnet-721.mp4");
+      await viewer.getByRole("button",{name:"Close video"}).tap();
+      await expect(viewer).toBeHidden();
+      await page.getByRole("button",{name:"Preview",exact:true}).tap();
       await expect(page.getByRole("heading",{name:"Energy Command Center"})).toBeInViewport();
       await page.locator(".preview-head").getByRole("link",{name:"Open console"}).tap();
       await expect(page.getByRole("heading",{name:"Command center"})).toBeVisible();

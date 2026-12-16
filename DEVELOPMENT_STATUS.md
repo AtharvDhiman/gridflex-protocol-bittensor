@@ -1,6 +1,16 @@
 # Development status
 
-Updated 2026-12-16 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
+Updated 2026-12-17 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
+
+## Showcase release · 17 December 2026 IST
+
+The home page now has a mobile-friendly film player. It loads the 43.94 MB narrated copy on demand, pauses the background animation during playback and links to the [public MP4](apps/web/public/gridflex-testnet-721.mp4). The console walkthrough links to the same file. The recording includes captions, with an [English transcript](apps/web/public/gridflex.en.vtt) also available. The [HackQuest schedule](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) lists 22 December at 21:29 IST for the prototype and 19 January 2027 at 21:29 IST for the final submission.
+
+## Local narrated showcase · 16 December 2026 IST
+
+The local `showcase/` folder contains a 2 minute 43 second Full HD master, a smaller sharing copy, a cover image and English SRT captions. The film uses original music, synthetic English narration and application footage. It distinguishes the Riverbank simulation and [105-scenario benchmark](docs/FINAL_BENCHMARK_REPORT.md) from recorded Bittensor testnet evidence and the single operator's off-chain leaderboard. The earlier video was still online at the time of local export.
+
+Both MP4s decoded through all 4,876 frames at 30 fps. The master measured −15.74 LUFS and the sharing copy measured −15.77 LUFS. Neither audio track clipped. Both closing QR codes decoded to the [public demo](https://gridflex-protocol.onrender.com/).
 
 ## GitHub timer backup · 16 December 2026 IST
 

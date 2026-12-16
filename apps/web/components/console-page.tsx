@@ -60,7 +60,7 @@ function JudgeWalkthrough(){
       </ol>
       <div className="form-actions">
         <Link className="pill gold" href="/console/scenarios"><Play size={15}/> Start with a scenario</Link>
-        <a className="pill subdued" href="/gridflex-testnet-721.mp4">Watch 3-minute demo <ArrowRight size={15}/></a>
+        <a className="pill subdued" href="/gridflex-testnet-721.mp4">Watch narrated demo · 2:43 <ArrowRight size={15}/></a>
       </div>
     </Card>
   </div>;

@@ -1,0 +1,201 @@
+WEBVTT
+
+1
+00:00:01.210 --> 00:00:02.672
+It's six in the evening.
+
+2
+00:00:02.982 --> 00:00:05.924
+The sun is setting. A campus fleet plugs in.
+
+3
+00:00:06.084 --> 00:00:08.467
+And that's when electricity costs the most.
+
+4
+00:00:08.967 --> 00:00:12.769
+What if we saved some of that midday sunshine for the evening rush?
+
+5
+00:00:13.009 --> 00:00:15.321
+How much power would we still need to buy?
+
+6
+00:00:15.931 --> 00:00:17.902
+This is GridFlex Protocol.
+
+7
+00:00:18.242 --> 00:00:20.468
+It turns a campus energy forecast
+
+8
+00:00:20.478 --> 00:00:23.771
+into a competition for the best operating plan.
+
+9
+00:00:24.271 --> 00:00:26.439
+Let's run a day at Riverbank Campus.
+
+10
+00:00:26.659 --> 00:00:30.482
+The fleet needs 94 kWh before departure.
+
+11
+00:00:30.693 --> 00:00:34.336
+At peak times, each kilowatt-hour costs 42 cents.
+
+12
+00:00:34.696 --> 00:00:38.877
+Two solvers get the same forecast, prices, and equipment limits.
+
+13
+00:00:39.137 --> 00:00:41.543
+Each builds a schedule, hour by hour.
+
+14
+00:00:41.753 --> 00:00:45.467
+When should the battery charge? When should it supply the buildings?
+
+15
+00:00:45.787 --> 00:00:49.169
+Before comparing costs, the validator checks the physics.
+
+16
+00:00:49.389 --> 00:00:53.521
+Every hour, the energy coming in must match the energy going out.
+
+17
+00:00:53.631 --> 00:00:56.734
+The battery has limits. And the fleet has a deadline.
+
+18
+00:00:57.144 --> 00:01:00.229
+So what happens if a solver invents electricity
+
+19
+00:01:00.239 --> 00:01:02.353
+to make its bill look cheaper?
+
+20
+00:01:02.593 --> 00:01:06.150
+The numbers don't balance. The reward drops to zero.
+
+21
+00:01:06.430 --> 00:01:09.909
+Here, the validator passed all 24 controlled tests.
+
+22
+00:01:10.269 --> 00:01:12.100
+Now, watch the digital twin.
+
+23
+00:01:12.360 --> 00:01:14.810
+We can follow power from the solar panels,
+
+24
+00:01:14.820 --> 00:01:17.455
+through the battery, and out to the campus.
+
+25
+00:01:17.855 --> 00:01:19.760
+Back at Riverbank, the winning plan
+
+26
+00:01:19.770 --> 00:01:22.602
+charges the battery through the middle of the day.
+
+27
+00:01:22.862 --> 00:01:26.405
+The fleet gets all 94 kWh, on time.
+
+28
+00:01:26.845 --> 00:01:32.116
+Peak demand falls from 62.3 to 50.9 kW.
+
+29
+00:01:32.376 --> 00:01:35.527
+The simulated daily bill drops by 12%.
+
+30
+00:01:35.727 --> 00:01:39.162
+That's $30.40 in one modeled day.
+
+31
+00:01:39.552 --> 00:01:41.966
+Does that hold up beyond a single campus?
+
+32
+00:01:42.186 --> 00:01:47.027
+We tested seven strategies across 105 simulated scenarios.
+
+33
+00:01:47.267 --> 00:01:49.229
+Every case had a feasible plan.
+
+34
+00:01:49.609 --> 00:01:53.071
+In the 98 cases where the baseline also passed,
+
+35
+00:01:53.191 --> 00:01:57.404
+the selected plan cost about $48 less, on average.
+
+36
+00:01:57.684 --> 00:01:59.646
+A field pilot is the next test.
+
+37
+00:02:00.066 --> 00:02:01.962
+So where does Bittensor come in?
+
+38
+00:02:02.241 --> 00:02:05.520
+On testnet, GridFlex is subnet 721.
+
+39
+00:02:05.759 --> 00:02:07.425
+Miners sign their schedules,
+
+40
+00:02:07.435 --> 00:02:10.573
+so the validator can check who submitted each plan.
+
+41
+00:02:10.953 --> 00:02:15.111
+Open the recorded round. Replay any hour, and inspect the score.
+
+42
+00:02:15.341 --> 00:02:17.937
+For this round, the blockchain also confirms
+
+43
+00:02:17.947 --> 00:02:20.206
+the weights assigned to both miners.
+
+44
+00:02:20.606 --> 00:02:24.178
+The live leaderboard shows two miners and one validator.
+
+45
+00:02:24.418 --> 00:02:27.265
+Every three minutes, they run another signed round.
+
+46
+00:02:27.445 --> 00:02:29.571
+Today, one operator runs all three,
+
+47
+00:02:29.581 --> 00:02:31.777
+and these checks happen off-chain.
+
+48
+00:02:32.287 --> 00:02:33.855
+Try a campus of your own.
+
+49
+00:02:33.865 --> 00:02:36.672
+Change the tariff, and see which plan wins.
+
+50
+00:02:36.982 --> 00:02:40.876
+GridFlex Protocol. Every schedule comes with evidence.

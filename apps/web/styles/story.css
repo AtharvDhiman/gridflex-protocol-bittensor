@@ -449,3 +449,21 @@
   .hero-copy p { font-size: 11.5px; }
 }
 @media (forced-colors: active) { .hero-accent { color: CanvasText; } }
+
+/* Load the film only on demand so the landing animation stays lightweight. */
+html:has(.showcase-player[open]) { overflow:hidden; }
+.showcase-player { margin:auto; background:#11110f; color:#fffbef; width:min(94vw,1160px,calc((100dvh - 108px)*16/9)); max-width:100%; max-height:98dvh; padding:0; border:1px solid #f0d29447; border-radius:16px; box-shadow:0 24px 120px #000b; }
+.showcase-player::backdrop { background:rgb(6 6 5 / 92%); }
+.showcase-toolbar,.showcase-player>a { display:flex; align-items:center; gap:6px; }
+.showcase-toolbar { justify-content:space-between; padding:4px 8px 4px 18px; }
+.showcase-toolbar h2 { font-size:clamp(14px,1.5vw,18px); font-weight:500; }
+.showcase-toolbar span { color:#d5c5a6; margin-left:8px; font-size:12px; font-variant-numeric:tabular-nums; }
+.showcase-toolbar button { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; }
+.showcase-toolbar button:hover { background:#ffffff14; }
+.showcase-player video { display:block; background:#000; width:100%; aspect-ratio:16/9; }
+.showcase-player>a { font-size:13px; color:#f8d48f; justify-content:center; min-height:44px; }
+.showcase-player :focus-visible { outline:2px solid #ffe2ad; outline-offset:-3px; }
+@media (max-height: 335px) {
+  .showcase-player { width:min(96vw,calc((100dvh - 60px)*16/9)); }
+  .showcase-player>a { display:none; }
+}
