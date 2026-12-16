@@ -1,0 +1,70 @@
+# Private cloud workspace
+
+Open **Workspace** at `/console/workspace/` and sign in using an email account on
+the GridFlex Supabase project. Create a scenario, run it on the device and choose
+**Save with result**. Use **Save to cloud** to store settings before running. A
+save creates a copy, so an earlier result stays available after a tariff change.
+Sign in on another device to reopen the copy. Deleting a save removes that
+copy from the account.
+
+Each account can keep 50 copies. Each copy has up to 4 KiB of settings and an
+optional result of up to 256 KiB, measured as PostgreSQL JSON text. When all
+slots are full, the owner can remove an old save to free one. Data survives
+browser restarts and Render redeploys while the Supabase project is retained.
+Free-plan availability and capacity still apply.
+
+## Storage and provenance
+
+The browser runs the private solver in a WebAssembly worker. Selecting Save sends
+the current settings and optional simulation result directly to Supabase. The
+database checks the input ranges, result size, simulation label and matching
+scenario. Results remain user-provided simulations. The database does not
+recompute them or certify their accuracy.
+
+Four RPCs run with the signed-in user's privileges. Row-level security uses
+`auth.uid()` and requires a non-anonymous account. The database supplies the
+owner, timestamp and ID. An account cannot nominate a different owner.
+
+| RPC | Result |
+| --- | --- |
+| `gf_workspace_save(p_scenario,p_result)` | A new UUID. The result argument is optional. |
+| `gf_workspace_list()` | The account's summaries, most recent first, with a `has_result` flag. |
+| `gf_workspace_get(p_id)` | One saved copy, or null if unavailable. |
+| `gf_workspace_delete(p_id)` | True when the account removed a copy. |
+
+Each returned record carries `user-simulation` provenance. These RPCs do
+not publish validator evidence, change the leaderboard, submit chain writes
+or enqueue jobs. The guest demo's temporary job store and the separate
+[gateway and worker](SUPABASE.md#check-application-access) have independent
+lifecycles. Render's `/health/ready` describes the gateway store only.
+
+## Configure a dedicated deployment
+
+1. Complete the [first three migrations](SUPABASE.md#first-installation) on
+   the dedicated project. Run the [workspace migration](../supabase/migrations/202612170001_private_workspace.sql)
+   in the same project. Keep `gridflex_workspace` outside the Data API's exposed
+   schemas. The four callable functions live in `public`.
+2. Run [workspace checks](../scripts/verify_workspace.sql) and
+   [existing gateway checks](../scripts/verify_supabase.sql). Both are read-only.
+   They verify database grants and isolated reads. They do not register users,
+   send email or test a hosted sign-in.
+3. Set `apps/web/public/cloud.json` with just `url` (the project's HTTPS origin)
+   and `publishableKey` (its `sb_publishable_` key). The file is public.
+   Follow [Supabase's key guidance](https://supabase.com/docs/guides/getting-started/api-keys).
+   Never include elevated keys, passwords or session tokens.
+4. In Supabase Auth, check email/password sign-in, the site URL and the exact
+   workspace redirect URL of each deployed frontend before testing confirmation
+   or password recovery. Open the link in the same browser that requested it.
+   [Default Supabase email delivery](https://supabase.com/docs/guides/auth/auth-smtp)
+   is restricted to project team addresses. Existing confirmed users can sign
+   in. General registration with email confirmation or password recovery needs
+   a configured mail provider. Keep email verification enabled.
+5. For an end-to-end test, use two authorized accounts and synthetic data.
+   Save under the first account, sign out and confirm the second account
+   cannot see the save. Sign back in from a second browser, load the copy,
+   compare the settings and result and remove the test copy.
+
+For local database tests, run [postgres_test.sql](../scripts/postgres_test.sql)
+only in a disposable empty PostgreSQL cluster. It sets up mock Auth users,
+reapplies the workspace migration and runs [workspace fixtures](../scripts/test_workspace.sql)
+for ownership, anonymous access, input validation, deletion and capacity.

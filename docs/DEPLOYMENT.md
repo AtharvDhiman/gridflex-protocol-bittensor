@@ -37,7 +37,7 @@ node apps/web/scripts/check-browser.mjs https://atharvdhiman-gridflex-protocol.s
 
 Quick mode loads up to 16 MB of computation assets. Full mode loads up to 35 MB including SciPy, and can use substantial memory. Outages select Full automatically. The worker shuts down after one minute of inactivity. The last result stays in the tab if session storage is enabled. The only live chain operation is an optional read of public testnet state.
 
-This service has no always-running server, private workspace, database or wallet. A continuous competition still needs reachable miner processes, a validator and access to operator-controlled signing keys. Keep the keys off static hosts. The original Render image uses its existing lightweight dependencies.
+Both web editions connect to the [private cloud workspace](PRIVATE_WORKSPACE.md) directly from the browser using a publishable key. The static Space runs without a server or wallet. The Render frontend build includes the same browser solver for signed-in users. Render's Python API still uses lightweight dependencies. A continuous competition needs reachable miner processes, a validator and access to operator-controlled signing keys. Keep those keys off static hosts.
 
 ### Compose
 
@@ -57,6 +57,6 @@ The existing Render deployment uses a root Dockerfile that builds the static fro
 
 For a split workspace deployment, use the Vercel project root `apps/web`, set `NEXT_PUBLIC_GRIDFLEX_API` and deploy `infrastructure/api.Dockerfile` as its FastAPI backend. Set `GRIDFLEX_ORIGINS` to the frontend origin. Vercel Hobby is available for eligible personal, noncommercial projects. [Vercel Hobby](https://vercel.com/docs/plans/hobby)
 
-For persistence, create an approved Free Supabase workspace and apply the SQL migration. Configure `GRIDFLEX_SUPABASE_URL`, anon key and backend-only service key. Send a valid Supabase access token for authenticated jobs. Run the local worker with the matching HTTPS API URL and worker token by using `uv run --locked python -m workers.jobs` or `docker compose up --build worker`. It polls for a leased job and returns the result. The browser accepts its workspace session token in Settings. Keep worker and database secrets out of browser-exposed variables.
+For optional server-side queue processing, configure a separate gateway with `GRIDFLEX_SUPABASE_URL`, anon key and backend-only service key after applying the gateway SQL migrations. Send a valid Supabase access token for authenticated jobs. Run the local worker with the matching HTTPS API URL and worker token by using `uv run --locked python -m workers.jobs` or `docker compose up --build worker`. It polls for a leased job and returns the result. Keep worker and database secrets out of browser-exposed variables.
 
 Use `uv run --locked python -m scripts.verify_deployment --web URL --expect-mode public-demo --expect-profile render-preview --output .runtime/deployment-check.json` after an approved deploy. The check reads health, provenance, benchmarks and frontend assets, and exits nonzero on a failure. The web preview uses the same API origin. For split development, add `--api URL` to check a separate origin. Successful HTTP probes establish availability, while the [testnet guide](TESTNET_GUIDE.md) covers independent registered participant and weight verification.

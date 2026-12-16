@@ -32,7 +32,8 @@ try{
     await page.getByRole("link",{name:"Launch GridFlex"}).first().click();
     await page.waitForURL(origin+"/console/index.html");
     await page.locator("a.mode").filter({hasText:"Browser simulation"}).first().waitFor();
-    await page.locator(width===360?".mobile-dock a[href='/console/scenarios/index.html']":"a.side-project").click();
+    const nav = width === 360 ? ".mobile-dock" : ".side nav";
+    await page.locator(nav + " a[href='/console/scenarios/index.html']").click();
     await page.getByLabel("Scenario name").waitFor();
     await page.reload({waitUntil:"domcontentloaded"});
     await page.locator("a.mode").filter({hasText:"Browser simulation"}).first().waitFor();
@@ -65,7 +66,8 @@ try{
       await navigate("economics");
       await page.getByRole("button",{name:"Simulate costs"}).click();
       await status("Scenario calculated.");
-      await navigate("workspace");
+      await page.locator("a.side-project").click();
+      await page.waitForURL(origin+"/console/workspace/index.html");
       await page.getByRole("button",{name:"Recover last job"}).click();
       await status("Recovered your last simulation.");
       await navigate("settings");

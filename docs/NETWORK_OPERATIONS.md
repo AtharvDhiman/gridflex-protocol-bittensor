@@ -53,7 +53,7 @@ gh run list --workflow energy-schedule.yml --event schedule --limit 10 --json cr
 
 An empty list means there are no recorded timer runs. Compare the timestamps and conclusions with the [database query](../scripts/verify_worker_monitor.sql). A failed check with a worker error is evidence the timer ran. A missing entry has a different meaning. [GitHub documents possible delays and dropped events](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows#scheduled-workflows-running-at-unexpected-times).
 
-The [Supabase backup](SUPABASE.md#github-actions-backup) checks for missing native events two minutes after each planned start. To verify an automatic dispatch, match its stored GitHub run ID with the event, start time and conclusion. Compare two consecutive slots to assess cadence. A successful manual test alone cannot verify either timer.
+The [Supabase timer](SUPABASE.md#github-actions-backup) independently dispatches once per ten-minute slot. A delayed native GitHub event no longer replaces a dispatch. To verify an automatic dispatch, match its stored GitHub run ID with the event, start time and conclusion. Compare two consecutive slots to assess cadence. A successful manual test alone cannot verify either timer.
 
 The [Always Free plan](https://altare.gg/en/help/billing/free-package-limits) has no fixed expiry or idle sleep. The [service terms](https://altare.gg/en/terms) allow changes to resource limits and give no uptime guarantee. Use this profile only for synthetic energy optimization, scoring and read-only observations. The current signing authorization expires on 15 March 2027 at 11:20:13 IST.
 

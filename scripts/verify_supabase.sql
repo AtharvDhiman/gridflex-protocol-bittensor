@@ -1,4 +1,5 @@
--- Run after all three migrations, using the project SQL editor. This checks
+-- Run after the original three migrations or after adding the private workspace.
+-- See verify_workspace.sql for the separate authenticated RPC surface. This checks
 -- effective privileges (including inherited grants), not just policy names.
 begin read only;
 set local search_path = pg_catalog;
@@ -94,7 +95,13 @@ begin
     end if;
   end loop;
   if (select count(*) from pg_proc where pronamespace='public'::regnamespace
-      and left(proname,3)='gf_') <> 10 then
+      and left(proname,3)='gf_'
+      and not (to_regclass('gridflex_workspace.entries') is not null and oid=any(array[
+        to_regprocedure('public.gf_workspace_save(jsonb,jsonb)'),
+        to_regprocedure('public.gf_workspace_list()'),
+        to_regprocedure('public.gf_workspace_get(uuid)'),
+        to_regprocedure('public.gf_workspace_delete(uuid)')
+      ]))) <> 10 then
     raise exception 'Unexpected GridFlex function count. Review extra functions or overloads';
   end if;
   foreach fn in array array[

@@ -2,6 +2,14 @@
 
 Updated 2026-12-17 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Cloud workspace and fixed monitoring slots · 17 December 2026 IST
+
+The dedicated Supabase Free project now stores up to 50 [private simulations](docs/PRIVATE_WORKSPACE.md) per confirmed account. The hosted read-only SQL checks confirmed the single owner policy, four restricted functions and existing gateway grants. Real calculations ran on the device at 320 and 1400 pixels using simulated sign-in and storage in the UI tests. The 35 browser tests passed. Disposable PostgreSQL tests verified isolation between two users, anonymous denial and a 50-save limit under 64 simultaneous requests. Real user sign-in and cross-device recovery still require a confirmed account. The guest API remains separate.
+
+The [ten-minute timer](docs/SUPABASE.md#github-actions-backup) now dispatches on every reserved slot. Previously a delayed native event could suppress a scheduled dispatch. The existing timer, history and independent five-minute worker checks remain in place. Local PostgreSQL tests covered fresh setup, upgrades, duplicate suppression and failed requests.
+
+The [film deployment](https://gridflex-protocol.onrender.com/gridflex-testnet-721.mp4) at commit `78cdf49` passed [CI](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49880966092). The copy served by Render matched all 43,935,577 bytes of the local video and responded correctly to range requests at the start, middle and end.
+
 ## Showcase release · 17 December 2026 IST
 
 The home page now has a mobile-friendly film player. It loads the 43.94 MB narrated copy on demand, pauses the background animation during playback and links to the [public MP4](apps/web/public/gridflex-testnet-721.mp4). The console walkthrough links to the same file. The recording includes captions, with an [English transcript](apps/web/public/gridflex.en.vtt) also available. The [HackQuest schedule](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) lists 22 December at 21:29 IST for the prototype and 19 January 2027 at 21:29 IST for the final submission.

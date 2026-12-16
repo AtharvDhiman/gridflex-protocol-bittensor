@@ -3,8 +3,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Cpu, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { apiBase, browserEdition, hour, lightPreview, money, number, post, request, type Model } from "../lib/api";
+import { apiBase, hour, lightPreview, money, number, post, request, type Model } from "../lib/api";
 import { Card, KPI, Plot } from "./visuals";
+import Link from "./site-link";
 
 export function Forecast({models}:{models:Model[]}){
   const [name,setName]=useState("demand"),[status,setStatus]=useState(""),[active,setActive]=useState<number[]>();
@@ -152,18 +153,19 @@ export function SettingsView(){
     try{return typeof document!=="undefined"&&localStorage.getItem("gridflex-theme")==="light"?"light":"dark";}
     catch{return "dark";}
   });
-  return <Card title="Workspace preferences" detail={browserEdition?"This edition runs locally in your browser.":"Credential changes apply to this tab."}>
+  return <Card title="Workspace preferences" detail={lightPreview?"Manage your account in the cloud workspace.":"Local gateway credentials apply to this tab."}>
     <form onSubmit={e=>{e.preventDefault();const form=new FormData(e.currentTarget),token=String(form.get("token")??"").trim();
       document.documentElement.dataset.theme=theme;
       try{
-        if(!browserEdition){
+        if(!lightPreview){
           if(token)sessionStorage.setItem("gridflex-token",token);else sessionStorage.removeItem("gridflex-token");
         }
         localStorage.setItem("gridflex-theme",theme);
       }catch{setStatus("Theme applied. Browser storage is disabled.");return;}
       void qc.invalidateQueries();setStatus("Preferences saved.");}}>
       <div className="form-grid"><label>Appearance<select value={theme} onChange={e=>setTheme(e.target.value)}><option value="dark">Warm dark</option><option value="light">Warm light</option></select></label>
-        {!browserEdition&&<label>Workspace access token<input type="password" name="token" placeholder="Paste a workspace access token" autoComplete="off"/></label>}</div>
-      <div className="form-actions"><button className="pill gold" type="submit">Save preferences</button></div><p role="status" className="feedback">{status}</p>
+        {!lightPreview&&<label>Local gateway token<input type="password" name="token" placeholder="Paste a gateway access token" autoComplete="off"/></label>}</div>
+      <div className="form-actions"><button className="pill gold" type="submit">Save preferences</button>
+        <Link className="action" href="/console/workspace">Cloud workspace</Link></div><p role="status" className="feedback">{status}</p>
     </form></Card>;
 }

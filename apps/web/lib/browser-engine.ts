@@ -1,4 +1,4 @@
-import type { Job, Probe, RoundPage, RoundReplay } from "./api";
+import type { Job, Probe, RoundPage, RoundReplay, Run, Settings } from "./api";
 
 interface Archive { index: RoundPage; details: Record<string,RoundReplay>; cases: string[] }
 let recording:Promise<Archive>|undefined;
@@ -44,6 +44,12 @@ function calculate(action:string,data:unknown,full:boolean){
     };
     engine.postMessage({action,data,full});
   });
+}
+
+// A private result belongs to the signed-in panel. Keep it out of guest
+// recovery, the preview API and browser storage even when the solver is shared.
+export function privateSimulation(settings: Settings, full: boolean) {
+  return calculate("simulation", settings, full) as Promise<Run>;
 }
 
 // History never leaves this tab. Keep simulation recovery independent of later

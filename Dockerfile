@@ -6,6 +6,10 @@ COPY apps/web/scripts ./scripts
 RUN npm ci --no-fund
 COPY apps/web/ ./
 RUN npm run build
+# Provide the same on-device solver for private accounts as the static edition.
+# The browser downloads this bundle only when a user runs a private simulation.
+COPY gridflex/ /gridflex/
+RUN node scripts/prepare-browser.mjs
 
 FROM python:3.12.11-slim
 WORKDIR /opt/gridflex

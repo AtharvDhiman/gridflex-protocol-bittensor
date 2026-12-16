@@ -8,6 +8,9 @@ create table auth.users (id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
+create function auth.jwt() returns jsonb language sql stable as $$
+  select nullif(current_setting('request.jwt.claims',true),'')::jsonb
+$$;
 grant usage on schema public,auth to authenticated,anon,service_role;
 \ir verify_supabase_preflight.sql
 \ir ../supabase/migrations/202612130001_gridflex.sql
@@ -83,3 +86,8 @@ end $$;
 reset role;
 \ir verify_supabase.sql
 select 'GridFlex PostgreSQL migrations, worker leases, RLS and publications verified' as result;
+\ir ../supabase/migrations/202612170001_private_workspace.sql
+\ir ../supabase/migrations/202612170001_private_workspace.sql
+\ir verify_supabase.sql
+\ir verify_workspace.sql
+\ir test_workspace.sql

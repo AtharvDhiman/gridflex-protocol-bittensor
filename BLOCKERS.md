@@ -2,7 +2,7 @@
 
 ## Public publication and deployment
 
-The public demo is deployed on [Render Free](https://gridflex-protocol.onrender.com/) and the owner approved making the [GitHub repository](https://github.com/AtharvDhiman/gridflex-protocol-bittensor) public. Its public visibility was verified on 14 December. [Supabase Free](docs/SUPABASE.md) stores the historical archive. Authenticated hosted workspaces still need a separately configured gateway and job worker.
+The public demo is deployed on [Render Free](https://gridflex-protocol.onrender.com/). The [GitHub repository](https://github.com/AtharvDhiman/gridflex-protocol-bittensor) is public. [Supabase Free](docs/SUPABASE.md) stores the historical archive and [private workspace saves](docs/PRIVATE_WORKSPACE.md). Private calculations run on the user's device. A separate gateway and worker would be needed to run private calculations in a hosted server queue.
 
 ## Official testnet
 

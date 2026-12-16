@@ -1,6 +1,8 @@
 .git
 .venv
 .runtime
+**/.runtime
+showcase/
 **/node_modules
 **/.next
 **/out

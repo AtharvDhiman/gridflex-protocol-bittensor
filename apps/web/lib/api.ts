@@ -56,7 +56,7 @@ export async function request<T>(route:string, init?:RequestInit, signal?:AbortS
   }
   let token:string|null=null;
   // Browsers can block storage even when public requests are allowed.
-  if(typeof window!=="undefined"){
+  if(!lightPreview&&typeof window!=="undefined"){
     try{token=sessionStorage.getItem("gridflex-token");}catch{/* Continue as a guest. */}
   }
   const response=await fetch(apiBase+route,{...init,signal,headers:{...(typeof init?.body==="string"?{"Content-Type":"application/json"}:{}),

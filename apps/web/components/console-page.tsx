@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { ArrowRight, Download, FileJson, Play, Plus, Radio } from "lucide-react";
 import Link from "./site-link";
 import { useState } from "react";
@@ -15,6 +16,10 @@ import { ScenarioStudio, Workspace } from "./scenario-studio";
 import { Arena, Attack, Benchmark, Incentives, Network, Validator } from "./subnet-views";
 import { Developer, Economics, Forecast, Health, ModelRegistry, ROI, SettingsView } from "./tools-views";
 import { Card } from "./visuals";
+
+const CloudWorkspace=dynamic(()=>import("./cloud-workspace").then(module=>module.CloudWorkspace),{
+  loading:()=> <p className="muted" role="status">Opening your workspace…</p>,
+});
 
 const blurbs:Partial<Record<Section,string>>={
   overview:"Compare energy dispatch and validator results for the active scenario.",
@@ -88,7 +93,9 @@ export function ConsolePage({section}:{section:Section}){
       case "live": return <LiveLeaderboard/>;
       case "scenarios": return <ScenarioStudio initialSettings={run?.scenario??initial} onRun={chooseRun}/>;
       case "blackout": return <><ScenarioStudio initialSettings={{...(run?.scenario??initial),kind:"outage"}} onRun={chooseRun} blackout/>{run?.scenario.kind==="outage"&&<DispatchDetail section="blackout" run={run} entry={best}/>}</>;
-      case "workspace": return <Workspace run={run} onRun={chooseRun} liveRun={liveRun}/>;
+      case "workspace": return <CloudWorkspace guestRun={current.data}>
+        <Workspace run={run} onRun={chooseRun} liveRun={liveRun}/>
+      </CloudWorkspace>;
       case "network": return <Network chain={chain.data} unavailable={chain.isError} loading={chain.isPending}
         reload={()=>void chain.refetch()}/>;
       case "attack": return <Attack baseline={recorded.data?.adversarial}/>;

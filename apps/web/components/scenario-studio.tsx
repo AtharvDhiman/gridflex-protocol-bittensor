@@ -37,18 +37,39 @@ const templates:readonly (Partial<Settings>&{name:string;kind:string})[]=[
   {name:"Renewable forecast uncertainty",kind:"uncertain",uncertainty:.25},
 ];
 
-export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSettings:Settings;onRun:(data:Run)=>void;blackout?:boolean}){
+type PrivateStudio = {
+  report?: Run;
+  onEdit: () => void;
+  onBusy: (busy:boolean) => void;
+  save: (scenario:Settings, result?:Run) => Promise<void>;
+};
+export function ScenarioStudio({initialSettings,onRun,blackout=false,cloud}:{
+  initialSettings:Settings;onRun:(data:Run)=>void;blackout?:boolean;cloud?:PrivateStudio;
+}){
   const [form,setForm]=useState(initialSettings),[busy,setBusy]=useState(false),[status,setStatus]=useState("");
-  const [result,setResult]=useState<Run>();
-  const [extended,setExtended]=useState(false);
-  const full=browserEdition&&(extended||form.kind==="outage");
+  const [result,setResult]=useState<Run|undefined>(cloud?.report);
+  const [extended,setExtended]=useState((cloud?.report?.miners.length??0)>2);
+  const onDevice=browserEdition||Boolean(cloud);
+  const full=onDevice&&(extended||form.kind==="outage");
   const qc=useQueryClient();
   async function execute(save:boolean){
-    if(!save)setResult(undefined);
-    setBusy(true);setStatus(save?"Saving scenario…":browserEdition?
+    if(!save){setResult(undefined);cloud?.onEdit();}
+    setBusy(true);cloud?.onBusy(true);
+    setStatus(save?"Saving scenario…":onDevice?
       "Loading the solver and verifying schedules on this device…":"Queuing dispatch verification…");
     try{
-      if(save){
+      if(cloud){
+        if(form.name.trim().length<2)throw Error("Enter a name with at least two characters.");
+        if(save){
+          await cloud.save(form,result);
+          setStatus(result?"Scenario and result saved to your cloud workspace.":"Scenario saved to your cloud workspace.");
+        }else{
+          const {privateSimulation}=await import("../lib/browser-engine");
+          const value=await privateSimulation(form,full);
+          onRun(value);setResult(value);
+          setStatus(value.winner?`Selected ${value.winner}. Save the result to open it on another device.`:`Simulation status: ${value.status}.`);
+        }
+      }else if(save){
         const entry=await post<Settings&{id:string}>("/api/v1/scenarios",form);
         setStatus(`${entry.name} saved.`);void qc.invalidateQueries({queryKey:["scenarios"]});
       }else{
@@ -59,17 +80,18 @@ export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSe
         onRun(value);setResult(value);
         setStatus(value.winner?`Verified. Selected strategy: ${value.winner}.`:`Completed with status: ${value.status}.`);
       }
-    }catch(error){setStatus((error as Error).message);}finally{setBusy(false);}
+    }catch(error){setStatus((error as Error).message);}finally{setBusy(false);cloud?.onBusy(false);}
   }
   const input=(key:keyof Settings,label:string,min:number,max:number,step:number)=><label key={key}>{label}
     <input type="number" min={min} max={max} step={step} required value={form[key]} onChange={e=>setForm({...form,[key]:Number(e.target.value)})}/></label>;
-  const requiresOptimizer=!browserEdition&&lightPreview&&form.kind==="outage";
+  const requiresOptimizer=!onDevice&&lightPreview&&form.kind==="outage";
   const hoursLeft=24-form.outage_start;
-  return <Card title={blackout?"Outage configuration":"Scenario configuration"} detail={browserEdition?
+  return <Card title={cloud?"Private scenario":blackout?"Outage configuration":"Scenario configuration"} detail={cloud?
+    "Calculate on this device. Save a copy to your account when ready.":browserEdition?
     "Simulation on this device · No wallet needed":lightPreview?"Public simulation · lightweight strategies":"Synthetic load and pricing profiles"}>
     <form onSubmit={e=>{e.preventDefault();void execute((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="save");}}>
-      <div className="form-grid" inert={busy} onChangeCapture={()=>{setResult(undefined);setStatus("");}}>
-        {browserEdition&&<label>Browser solver<select value={full?"full":"quick"} disabled={busy||form.kind==="outage"}
+      <div className="form-grid" inert={busy} onChangeCapture={()=>{setResult(undefined);setStatus("");cloud?.onEdit();}}>
+        {onDevice&&<label>Browser solver<select value={full?"full":"quick"} disabled={busy||form.kind==="outage"}
           onChange={e=>setExtended(e.target.value==="full")}>
           <option value="quick">Quick · 2 strategies</option><option value="full">Full · 6 strategies</option>
         </select></label>}
@@ -87,15 +109,18 @@ export function ScenarioStudio({initialSettings,onRun,blackout=false}:{initialSe
       </div>
       {form.kind==="outage"&&hoursLeft>0&&hoursLeft<form.outage_hours&&
         <p className="muted" role="note">The simulation ends at midnight and covers only {hoursLeft} of the {form.outage_hours} requested outage hours.</p>}
-      {browserEdition&&<p className="muted">First run loads up to {full?"35":"16"} MB. {form.kind==="outage"?"Outage scenarios use full optimization. ":""}Your inputs stay in this tab.</p>}
+      {onDevice&&<p className="muted">First run loads up to {full?"35":"16"} MB. {form.kind==="outage"?"Outage scenarios use full optimization. ":""}
+        {cloud?"Only saved data syncs to the cloud.":"Your inputs stay in this tab."}</p>}
       <div className="form-actions"><button className="pill gold" disabled={busy||requiresOptimizer} type="submit"><Play size={15}/> Run simulation</button>
-        {!lightPreview&&<button className="action" disabled={busy} type="submit" value="save"><Save size={15}/> Save scenario</button>}
-        {lightPreview&&!browserEdition&&<a className="action" target="_blank" rel="noopener noreferrer"
+        {cloud?<button className="action" disabled={busy} type="submit" value="save"><Save size={15}/> {result?"Save with result":"Save to cloud"}</button>:
+          !lightPreview&&<button className="action" disabled={busy} type="submit" value="save"><Save size={15}/> Save scenario</button>}
+        {!cloud&&<Link href="/console/workspace" className="action">Cloud workspace <ArrowRight size={14}/></Link>}
+        {lightPreview&&!onDevice&&<a className="action" target="_blank" rel="noopener noreferrer"
           href={`https://atharvdhiman-gridflex-protocol.static.hf.space/console/${requiresOptimizer?"blackout":"scenarios"}/index.html`}>
           {requiresOptimizer?"Open outage simulator":"Try all 6 strategies"} <ArrowRight size={14}/>
         </a>}
-        {result&&<Link className="small-link" href="/console">View result <ArrowRight size={14}/></Link>}</div>
-      {lightPreview&&!browserEdition&&<p className="muted">The browser edition opens in a new tab with its own inputs. Full mode loads up to 35 MB.</p>}
+        {result&&!cloud&&<Link className="small-link" href="/console">View result <ArrowRight size={14}/></Link>}</div>
+      {lightPreview&&!onDevice&&<p className="muted">The browser edition opens in a new tab with its own inputs. Full mode loads up to 35 MB.</p>}
       <p className="feedback" role="status">{requiresOptimizer?"Choose the browser edition for outage verification.":status}</p>
     </form>
   </Card>;
@@ -116,12 +141,12 @@ export function Workspace({run,onRun,liveRun=false}:{run?:Run;onRun:(run:Run)=>v
       setStatus(`Imported ${result.length} scenarios.`);await qc.invalidateQueries({queryKey:["scenarios"]});
     }catch(error){setStatus((error as Error).message);}
   }
-  return <><Card title="Saved scenarios" detail={browserEdition?"Browser edition · Last result in this tab":lightPreview?"Public demo · One-hour simulation jobs":"CSV headers can include name, kind, seed, battery_kwh and ev_kwh."}
+  return <><Card title={lightPreview?"Guest session":"Local scenarios"} detail={browserEdition?"Browser edition · Last result in this tab":lightPreview?"Public demo · One-hour simulation jobs":"CSV headers can include name, kind, seed, battery_kwh and ev_kwh."}
     extra={!lightPreview&&<><button className="action" onClick={()=>file.current?.click()}><Upload size={15}/> Import CSV</button><input hidden ref={file} type="file" accept=".csv,text/csv"
       onChange={e=>{const found=e.target.files?.[0];if(found)void importCsv(found);e.target.value="";}}/></>}>
     <div className="list-rows">{scenarios.data?.saved.map(row=><button className="list-row" key={row.id} onClick={()=>{setSelected(row);setStatus(`Loaded ${row.name}.`);}}>
       <strong>{row.name}</strong><span>{row.kind} · Seed {row.seed}</span><ArrowRight size={15}/></button>)}</div>
-    {!scenarios.data?.saved.length&&<p className="muted">{lightPreview?"Saved scenarios require a local or authenticated workspace.":
+    {!scenarios.data?.saved.length&&<p className="muted">{lightPreview?"Sign in to save a scenario across devices.":
       scenarios.isPending?"Loading saved scenarios…":scenarios.isError?"Connect a local or authenticated workspace to view saved scenarios.":"No saved scenarios yet."}</p>}
     <div className="form-actions"><Link href="/console/scenarios" className="action">Create scenario</Link>
       <button className="action" onClick={async()=>{let id:string|null;
@@ -130,7 +155,7 @@ export function Workspace({run,onRun,liveRun=false}:{run?:Run;onRun:(run:Run)=>v
           if(data.result&&data.status==="complete"){onRun(data.result);setStatus("Recovered your last simulation.");}
           else setStatus(`Job ${id.slice(0,8)} is ${data.status}.`);
         }catch(error){setStatus((error as Error).message);}}}>Recover last job</button>
-      <a className="small-link" href={apiBase+"/docs"}>API documentation</a></div>
+      {!browserEdition&&<a className="small-link" href={apiBase+"/docs"}>API documentation</a>}</div>
     <p className="feedback" role="status">{status}</p>
   </Card>
     {run&&<Card title="Current simulation report" detail={liveRun?"Simulation run":"Recorded simulation"} className="workspace-report"

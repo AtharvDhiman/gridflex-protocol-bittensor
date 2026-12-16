@@ -80,8 +80,8 @@ function Shell({children}:{children:React.ReactNode}){
     <aside ref={drawer} id="console-navigation" className={`side ${open?"side-open":""}`}
       role={open?"dialog":undefined} aria-modal={open?true:undefined} aria-label={open?"Workspace menu":undefined}>
       <div className="side-logo"><Brand/><button ref={closeButton} aria-label="Close navigation" className="mobile-menu" onClick={()=>setOpen(false)}><PanelLeftClose size={20}/></button></div>
-      <Link href="/console/scenarios" className="side-project" onClick={()=>setOpen(false)}>
-        <span className="project-icon"><Zap size={16}/></span><span><strong>GridFlex workspace</strong><small>Energy intelligence</small></span><ArrowUpRight size={13}/>
+      <Link href="/console/workspace" className="side-project" onClick={()=>setOpen(false)}>
+        <span className="project-icon"><Zap size={16}/></span><span><strong>GridFlex workspace</strong><small>Cloud &amp; saved scenarios</small></span><ArrowUpRight size={13}/>
       </Link>
       <nav aria-label="Console navigation">
         {groups.map(group=><div className="nav-group" key={group.name}><span>{group.name}</span>

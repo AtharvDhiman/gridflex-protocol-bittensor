@@ -1,28 +1,39 @@
--- One-time companion to install_worker_monitor.sql on the dedicated Free project.
+-- Install or upgrade the fixed ten-minute timer on the dedicated Free project.
 -- Never paste a credential into SQL. Only the Vault UI receives the owner's token.
 begin;
 do $$
+declare
+  ticks regclass := to_regclass('gridflex_health.github_ticks');
+  timer regprocedure := to_regprocedure('gridflex_health.check_github_timer()');
 begin
   if has_schema_privilege('anon', 'gridflex_health', 'usage')
      or has_schema_privilege('authenticated', 'gridflex_health', 'usage')
      or to_regclass('vault.decrypted_secrets') is null
-     or not exists (select 1 from cron.job where jobname = 'gridflex-721-health' and active)
-     or exists (select 1 from cron.job where jobname = 'gridflex-721-github') then
+     or not exists (select 1 from cron.job where jobname = 'gridflex-721-health' and active) then
     raise exception 'Check the private monitoring schema, Vault and existing jobs';
+  end if;
+  if ticks is null and timer is null
+     and not exists (select from cron.job where jobname = 'gridflex-721-github') then
+    create table gridflex_health.github_ticks (
+      slot_utc timestamptz primary key,
+      checked_at timestamptz not null default clock_timestamp(),
+      decision text not null check (decision in ('waiting_for_vault', 'native', 'dispatched')),
+      run_id bigint check (run_id > 0),
+      check ((decision = 'waiting_for_vault') = (run_id is null))
+    );
+    alter table gridflex_health.github_ticks enable row level security;
+    revoke all on gridflex_health.github_ticks from public, anon, authenticated;
+  elsif ticks is null or timer is null
+     or not exists (select from pg_class where oid = ticks and relrowsecurity)
+     or not exists (select from cron.job where jobname = 'gridflex-721-github'
+                    and schedule = '4,14,24,34,44,54 * * * *'
+                    and command = 'select gridflex_health.check_github_timer()') then
+    raise exception 'Unexpected GridFlex timer configuration. Check the existing job and table';
   end if;
 end $$;
 
-create table gridflex_health.github_ticks (
-  slot_utc timestamptz primary key,
-  checked_at timestamptz not null default clock_timestamp(),
-  decision text not null check (decision in ('waiting_for_vault', 'native', 'dispatched')),
-  run_id bigint check (run_id > 0),
-  check ((decision = 'waiting_for_vault') = (run_id is null))
-);
-alter table gridflex_health.github_ticks enable row level security;
-revoke all on gridflex_health.github_ticks from public, anon, authenticated;
-
-create function gridflex_health.check_github_timer() returns void
+-- Replace only the dispatcher on upgrade. Keep the existing history and job ID.
+create or replace function gridflex_health.check_github_timer() returns void
 language plpgsql security invoker
 set search_path = pg_catalog, gridflex_health, pg_temp
 as $$
@@ -35,7 +46,6 @@ declare
     gridflex_health.http_header('X-GitHub-Api-Version', '2026-03-10')
   ];
   reply gridflex_health.http_response;
-  runs jsonb;
   recorded bigint;
   credential text;
 begin
@@ -47,40 +57,14 @@ begin
 
   select decrypted_secret into credential from vault.decrypted_secrets
     where name = 'gridflex_721_actions';
-  if credential is not null then
-    if credential !~ '^github_pat_[a-zA-Z0-9_]+$' then
-      raise exception 'Expected a fine-grained GitHub token in Vault';
-    end if;
-    headers := array_append(headers, gridflex_health.http_header('Authorization', 'Bearer ' || credential));
-  end if;
-
-  -- Never forward credentials to a URL supplied by an API response or a caller.
-  begin
-    reply := gridflex_health.http(('GET', endpoint || '/runs?event=schedule&branch=main&per_page=2',
-      headers, null, null)::gridflex_health.http_request);
-    runs := reply.content::jsonb -> 'workflow_runs';
-  exception when others then
-    raise exception 'GitHub timer lookup failed';
-  end;
-  if reply.status is distinct from 200 or jsonb_typeof(runs) is distinct from 'array' then
-    raise exception 'GitHub timer lookup returned HTTP %', reply.status;
-  end if;
-  -- A failed health check still proves the timer fired. Never mask it with a retry.
-  begin
-    select (r ->> 'id')::bigint into recorded from jsonb_array_elements(runs) r
-      where r ->> 'event' = 'schedule' and r ->> 'head_branch' = 'main'
-        and (r ->> 'created_at')::timestamptz > tick - interval '10 minutes'
-        and (r ->> 'created_at')::timestamptz <= clock_timestamp()
-      order by (r ->> 'created_at')::timestamptz desc limit 1;
-  exception when others then
-    raise exception 'Invalid GitHub timer history';
-  end;
-  if recorded is not null then
-    update gridflex_health.github_ticks set decision = 'native', run_id = recorded where slot_utc = tick;
-    return;
-  end if;
   if credential is null then return; end if;
+  if credential !~ '^github_pat_[a-zA-Z0-9_]+$' then
+    raise exception 'Expected a fine-grained GitHub token in Vault';
+  end if;
+  headers := array_append(headers, gridflex_health.http_header('Authorization', 'Bearer ' || credential));
 
+  -- Native events can arrive late. They never consume a fixed dispatch slot.
+  -- Only send the credential to the fixed workflow endpoint above.
   begin
     reply := gridflex_health.http(('POST', endpoint || '/dispatches', headers, 'application/json',
       jsonb_build_object('ref', 'main', 'inputs', jsonb_build_object('backup_slot',
@@ -97,7 +81,8 @@ begin
 end $$;
 revoke all on function gridflex_health.check_github_timer() from public, anon, authenticated;
 
--- Give the native schedule two minutes before checking the preceding ten minutes.
+-- Do not reset the job or unpause a paused timer during an upgrade.
 select cron.schedule('gridflex-721-github', '4,14,24,34,44,54 * * * *',
-  'select gridflex_health.check_github_timer()') as github_job;
+  'select gridflex_health.check_github_timer()') as github_job
+where not exists (select from cron.job where jobname = 'gridflex-721-github');
 commit;
