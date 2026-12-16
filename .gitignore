@@ -22,3 +22,6 @@ apps/web/public/ort/
 .hypothesis/
 artifacts/.capture/
 /showcase/*.mp4
+# Local export copies. The web cover and VTT are in apps/web/public.
+/showcase/GridFlex-Cover.jpg
+/showcase/GridFlex-Protocol-Showcase.en.srt

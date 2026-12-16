@@ -1,0 +1,24 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//GridFlex Protocol//Operations review//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:gridflex-721-review-20270301@gridflex.local
+DTSTAMP:20261216T193000Z
+DTSTART:20270301T053000Z
+DTEND:20270301T060000Z
+SUMMARY:GridFlex 721 - renew worker access and check Actions expiry
+DESCRIPTION:Renew the Altare certificate on the original signing PC.\n
+ Check GitHub Actions token expiry and rotate in Supabase Vault.\n
+ Check two verified replies and two automatic dispatches.
+URL:https://github.com/AtharvDhiman/gridflex-protocol-bittensor/blob
+ /main/docs/NETWORK_OPERATIONS.md
+CLASS:PRIVATE
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+TRIGGER:-PT30M
+ACTION:DISPLAY
+DESCRIPTION:Review GridFlex renewals before the March deadlines.
+END:VALARM
+END:VEVENT
+END:VCALENDAR

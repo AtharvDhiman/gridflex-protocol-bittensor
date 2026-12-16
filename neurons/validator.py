@@ -21,6 +21,7 @@ from gridflex.transport import query
 
 
 log = logging.getLogger("gridflex.validator")
+TRIAL_MODE = "offchain-trial"
 
 
 async def round_scores(
@@ -86,7 +87,9 @@ async def round_scores(
     for peer in state["participants"]:
         if peer["uid"] == validator["uid"] or peer["permit"]:
             continue
-        if peer_sockets is not None or peer_apps is not None:
+        if mode == TRIAL_MODE:
+            address = peers.get(peer["uid"])
+        elif peer_sockets is not None or peer_apps is not None:
             # Private deployments must never fall back to an advertised IP.
             private = peer_sockets if peer_sockets is not None else peer_apps
             address = f"http://miner{peer['uid']}" if peer["uid"] in private else None
@@ -113,9 +116,7 @@ async def round_scores(
             for peer, origin in candidates
         }
     elif peer_apps is not None:
-        mounts = {
-            origin: httpx.ASGITransport(app=peer_apps[peer["uid"]]) for peer, origin in candidates
-        }
+        mounts = {origin: httpx.ASGITransport(app=peer_apps[peer["uid"]]) for peer, origin in candidates}
     async with httpx.AsyncClient(
         timeout=2,
         limits=limits,
@@ -185,13 +186,25 @@ async def round_scores(
     }
 
 
-def read_peers(mode, values):
+def read_peers(mode, values, *, only_peers=False):
     from urllib.parse import urlsplit
 
     peers = {}
     for value in values:
         key, address = value.split("=", 1)
+        uid = int(key)
         url = urlsplit(address)
+        if only_peers:
+            if uid < 0 or uid in peers:
+                raise ValueError("Each trial peer requires a unique nonnegative UID")
+            if (
+                url.port == 0
+                or "@" in address
+                or "?" in address
+                or "#" in address
+                or any(ch.isspace() for ch in address)
+            ):
+                raise ValueError("Invalid trial peer origin")
         if url.username or url.password or url.path or url.fragment or url.query:
             raise ValueError("Peer address must be an HTTP origin")
         if mode == "localnet":
@@ -199,23 +212,71 @@ def read_peers(mode, values):
                 raise ValueError("Local peer must use a loopback endpoint")
         elif url.scheme != "https" or not url.hostname:
             raise ValueError("Explicit public peer requires HTTPS")
-        peers[int(key)] = address
+        peers[uid] = address
+    if only_peers and not peers:
+        raise ValueError("--only-peers requires at least one --peer")
     return peers
 
 
-async def main_async(args):
-    import bittensor as bt
+async def run_trial(args, wallet, scoring, history_policy):
+    """Score one explicit group with no ledger, historical scores or settlement path."""
+    peers = args.peers
+    identity = wallet.hotkey.ss58_address
+    async with asyncio.timeout(90):
+        async with client_for(args.mode, args.rpc) as chain:
+            source = await snapshot(chain, args.mode, args.netuid)
+        selected = [p for p in source["participants"] if p["uid"] in peers]
+        if (
+            len(selected) != len(peers)
+            or {p["uid"] for p in selected} != set(peers)
+            or any(
+                p["permit"] is not False or not p["hotkey"] or p["hotkey"] == identity for p in selected
+            )
+        ):
+            raise ValueError("Every trial UID must identify a registered non-validator miner")
+        # Preserve the source network as an observation only. No advertised endpoint is used.
+        state = {
+            "network": "offchain",
+            "block": source["block"],
+            "participants": [
+                p for p in source["participants"] if p["uid"] in peers or p["hotkey"] == identity
+            ],
+        }
+        report = await round_scores(
+            None,
+            TRIAL_MODE,
+            args.netuid,
+            wallet,
+            WeightBook(**history_policy),
+            peers,
+            state=state,
+            concurrency=args.concurrency,
+            scoring=scoring,
+            campus_ac=args.campus_ac,
+        )
+    report.pop("score_hotkeys", None)
+    report.update(
+        network="offchain",
+        netuid=args.netuid,
+        hotkey=identity,
+        chain_writes=False,
+        trial_weights=report.pop("proposed_weights", {}),
+        observation={k: source[k] for k in ("mode", "network", "block", "snapshot_at")},
+        trial_uids=sorted(peers),
+    )
+    target = Path(".runtime/trials") / f"{uuid.uuid4().hex}.json"
+    save_json(target, report)
+    print(json.dumps({"mode": TRIAL_MODE, "status": report["status"], "evidence": str(target)}))
 
+
+async def main_async(args):
     wallet = wallet_for(args.wallet, args.hotkey, args.wallet_path)
     identity = wallet.hotkey.ss58_address
-    ledger = RoundLedger(args.ledger)
-    target = Path(args.evidence)
     scoring = (
         reward_weights(json.loads(Path(args.scoring).read_text(encoding="utf-8")))
         if args.scoring
         else None
     )
-    peers = read_peers(args.mode, args.peer)
     history_policy = {
         "decay": args.decay,
         "freshness": args.freshness,
@@ -223,6 +284,13 @@ async def main_async(args):
         "minimum": args.cold_start,
         "duplicate_policy": "observe",
     }
+    if args.only_peers:
+        return await run_trial(args, wallet, scoring, history_policy)
+    import bittensor as bt
+
+    peers = args.peers
+    ledger = RoundLedger(args.ledger)
+    target = Path(args.evidence)
     delay = args.interval
     while True:
         try:
@@ -324,8 +392,13 @@ def main():
     cli.add_argument("--hotkey", default=os.getenv("BITTENSOR_WALLET_HOTKEY"))
     cli.add_argument("--wallet-path", default=os.getenv("BITTENSOR_WALLET_PATH") or None)
     cli.add_argument("--peer", action="append", default=[], help="UID=HTTP_ORIGIN")
-    cli.add_argument("--evidence", default=".runtime/validator.json")
-    cli.add_argument("--ledger", default=os.getenv("GRIDFLEX_ROUND_LEDGER") or ".runtime/rounds.db")
+    cli.add_argument(
+        "--only-peers",
+        action="store_true",
+        help="One off-chain trial using only explicit --peer origins. Saves under .runtime/trials/",
+    )
+    cli.add_argument("--evidence")
+    cli.add_argument("--ledger")
     cli.add_argument("--interval", type=int, default=os.getenv("BITTENSOR_VALIDATOR_INTERVAL") or 0)
     cli.add_argument("--concurrency", type=int, default=8)
     cli.add_argument("--scoring", help="JSON file with the six reward weights")
@@ -343,8 +416,19 @@ def main():
     args = cli.parse_args()
     try:
         validate_netuid(args.netuid)
+        args.peers = read_peers(args.mode, args.peer, only_peers=args.only_peers)
     except ValueError as error:
         cli.error(str(error))
+    if args.only_peers:
+        if args.submit or args.confirm is not None or args.interval:
+            cli.error("--only-peers runs once and forbids submission or confirmation")
+        if args.ledger is not None or args.evidence is not None:
+            cli.error("--only-peers uses isolated evidence and no ledger")
+    else:
+        if args.ledger is None:
+            args.ledger = os.getenv("GRIDFLEX_ROUND_LEDGER") or ".runtime/rounds.db"
+        if args.evidence is None:
+            args.evidence = ".runtime/validator.json"
     if not args.wallet or not args.hotkey:
         cli.error("Set the wallet name and hotkey")
     if args.interval != 0 and not 15 <= args.interval <= 3600:

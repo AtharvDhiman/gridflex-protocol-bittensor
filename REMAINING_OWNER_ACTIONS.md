@@ -9,4 +9,6 @@ GridFlex received 2 free test TAO and [registered NetUID 721](benchmarks/testnet
 4. Renew the [Altare worker authorization](docs/NETWORK_OPERATIONS.md#altare-always-free) before **15 March 2027 at 11:20 IST**. The host stays independent of the original PC between renewals. Treat the two replies per cycle as single-operator off-chain evaluations.
 5. The separate Railway trial is optional. Its free credit can run out before 14 January 2027. Keep paid tiers disabled. Do not copy its volume, key material or certificate to Altare. The original Railway authorization expires on 15 March 2027 at 10:26 IST.
 
-The GitHub repository is public and Render uses the free tier. [Supabase Free](docs/SUPABASE.md) holds the archived evidence. To run authenticated cloud jobs, provision a dedicated gateway with private credentials and a worker. Keep guest demo jobs isolated.
+Use the [March renewal reminder](docs/gridflex-renewals.ics) to review the 90-day GitHub Actions credential and renew the off-chain worker authorization from the original PC. Check the actual credential expiry in GitHub before rotation.
+
+The [private workspace](docs/PRIVATE_WORKSPACE.md) saves account data in Supabase Free. Calculations run on the user's device. An optional dedicated server queue would require a separate gateway and worker. Keep guest demo jobs isolated.

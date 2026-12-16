@@ -1,5 +1,7 @@
 # Validator guide
 
+For a consented [independent operator trial](INDEPENDENT_TRIAL.md), use `--only-peers` with explicit origins. It runs once, isolates its report and forbids settlement. An ordinary `--peer` override still allows other registered miners to receive challenges.
+
 Use a pre-registered hotkey with a current validator permit. Run separate configurations for independent hotkeys. A dry round scores peers discovered in the metagraph or explicitly mapped by UID. The report includes the initial commitment and post-round reveal.
 
 ```sh

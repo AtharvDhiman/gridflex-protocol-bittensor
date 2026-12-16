@@ -2,6 +2,12 @@
 
 Updated 2026-12-17 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Independent trial preparation · 17 December 2026 IST
+
+The [trial CLI](docs/INDEPENDENT_TRIAL.md) can limit a single evaluation to approved miners with `--only-peers`. It uses isolated scores and a separate evidence path, and blocks on-chain submission. Fifteen mocked tests covered these boundaries. No new independent miner, validator or field site participated. The [renewal calendar](docs/gridflex-renewals.ics) is an importable reminder for the owner. Signing keys remain on the original computer.
+
+The local Python suite passed 217 checks with four skips. [Release CI](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49884877858) passed for the updated player. The [browser release check](apps/web/scripts/check-public-release.mjs) passed against both Render and Hugging Face at 320 and 1366 pixels. The film played in Full HD, sought to the closing sequence and stopped on close. The private sign-in form and guest navigation loaded on both hosts.
+
 ## Hosted verification and meter replay · 17 December 2026 IST
 
 Supabase recorded a fixed dispatch at [00:44:01 IST](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49881754301) and another at [00:54:01 IST](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49883860329). The stored run IDs matched two successful GitHub `workflow_dispatch` events created 600 seconds apart. The ten most recent five-minute worker checks also passed. Future runner start times can vary.
