@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-const origin = new URL(process.argv[2] ?? "https://gridflex-protocol.onrender.com").origin;
+const origin = new URL(process.argv.slice(2).find(arg=>!arg.startsWith("--")) ?? "https://gridflex-protocol.onrender.com").origin;
+const requireGitHub = process.argv.includes("--require-github");
 const browser = await chromium.launch({channel:process.env.GRIDFLEX_CHROME_CHANNEL || "chrome",
   args:["--enable-unsafe-swiftshader", "--mute-audio"]});
 try {
@@ -31,6 +32,12 @@ try {
     await page.getByRole("region",{name:"Private cloud workspace"}).waitFor();
     await page.getByLabel("Email address").waitFor();
     await page.getByRole("link",{name:"Continue as a guest"}).waitFor();
+    if(requireGitHub){
+      const github = page.getByRole("button",{name:"Continue with GitHub"});
+      await github.waitFor();
+      assert.ok(await github.isEnabled(), "GitHub sign-in must be available");
+      console.log(origin,width,"GitHub sign-in available");
+    }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.deepEqual(errors,[]);
     console.log(origin,width,"passed: on-demand 1080p playback, seek, close, private sign-in form, guest link and layout");

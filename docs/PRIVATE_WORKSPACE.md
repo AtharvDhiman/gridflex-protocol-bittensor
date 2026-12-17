@@ -1,7 +1,11 @@
 # Private cloud workspace
 
-Open **Workspace** at `/console/workspace/` and sign in using an email account on
-the GridFlex Supabase project. Create a scenario, run it on the device and choose
+Open [Workspace on Render](https://gridflex-protocol.onrender.com/console/workspace/)
+or the [static workspace](https://atharvdhiman-gridflex-protocol.static.hf.space/console/workspace/index.html).
+When **Continue with GitHub** is available, use it to create an account or sign
+in. Approve the profile and email request on GitHub and return to GridFlex in
+the same tab. Existing confirmed email accounts can also sign in with a password.
+Create a scenario, run it on the device and choose
 **Save with result**. Use **Save to cloud** to store settings before running. A
 save creates a copy, so an earlier result stays available after a tariff change.
 Sign in on another device to reopen the copy. Deleting a save removes that
@@ -68,3 +72,31 @@ For local database tests, run [postgres_test.sql](../scripts/postgres_test.sql)
 only in a disposable empty PostgreSQL cluster. It sets up mock Auth users,
 reapplies the workspace migration and runs [workspace fixtures](../scripts/test_workspace.sql)
 for ownership, anonymous access, input validation, deletion and capacity.
+
+## Public GitHub sign-in
+
+1. In the dedicated Supabase project, open Authentication and select the
+   [GitHub provider](https://supabase.com/docs/guides/auth/social-login/auth-github).
+   Copy the displayed HTTPS callback URL ending in `/auth/v1/callback`.
+2. Use that URL for the GitHub OAuth app's authorization callback. Put the
+   client ID and secret only in the Supabase provider settings and enable
+   GitHub. Keep email verification on. No repository permission is needed.
+3. Under [Auth redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls),
+   allow exactly the two workspace URLs linked above and use the Render workspace
+   as the default. The frontend uses the current site's canonical workspace
+   path. It ignores arbitrary return destinations.
+4. Verify `Continue with GitHub` in a fresh browser session. If it is missing,
+   check the connection, provider configuration, browser storage and HTTPS.
+   The signed-out page displays the button when Supabase's public settings
+   report that GitHub is enabled. Guest use and email sign-in remain independent.
+5. Verify a real account using the save and reopen test above before claiming
+   a successful end-to-end login. Provider and callback fixtures in browser
+   tests exercise the real SDK without contacting GitHub or creating accounts.
+
+The client uses [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow).
+It keeps the sign-in flow identifier in the initiating tab and removes the
+callback query on return. The workspace stores the Supabase session for the
+tab, discards the provider's access and refresh tokens before persistence, and
+does not request extra GitHub scopes. It uses Supabase's standard GitHub
+[email scope](https://github.com/supabase/auth/blob/master/internal/api/provider/github.go).
+The owner can disable public GitHub sign-in from the provider dashboard.

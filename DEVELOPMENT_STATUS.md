@@ -2,6 +2,14 @@
 
 Updated 2026-12-17 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Account access and pilot preparation · 17 December 2026 IST
+
+GitHub is enabled in the dedicated Supabase project's public authentication settings. The [workspace](docs/PRIVATE_WORKSPACE.md) checks provider availability before showing the sign-in button. It uses the exact Render or static Space callback for the current host, drops GitHub credentials before saving the Supabase session and clears a pending GitHub flow before email sign-in or recovery. Email delivery remains limited to the project team. A provider setting and browser fixtures alone cannot verify a real account.
+
+The public [operator invitation](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/issues/1) and [read-only site invitation](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/issues/2) are open. The [local collector](docs/METER_PILOT.md) checks interval coverage and freshness before simulating a battery schedule. The Python suite passed 238 tests with four skips, including 21 new pilot tests using synthetic inputs. No volunteer, live site or additional operator has been verified.
+
+The Federation inquiry remains unanswered. The [prototype checkpoint](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) closes on 22 December 2026 at 21:29 IST. Submission awaits eligibility confirmation. A local reminder is scheduled for 1 March 2027 at 11:00 IST to review worker authorization and the Actions credential. No renewal, additional chain transaction or paid upgrade occurred.
+
 ## Independent trial preparation · 17 December 2026 IST
 
 The [trial CLI](docs/INDEPENDENT_TRIAL.md) can limit a single evaluation to approved miners with `--only-peers`. It uses isolated scores and a separate evidence path, and blocks on-chain submission. Fifteen mocked tests covered these boundaries. No new independent miner, validator or field site participated. The [renewal calendar](docs/gridflex-renewals.ics) is an importable reminder for the owner. Signing keys remain on the original computer.

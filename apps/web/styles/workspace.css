@@ -29,6 +29,17 @@
 .cloud-privacy svg { color: var(--good); flex-shrink: 0; }
 .cloud-fields { min-width: 0; border: 0; margin: 0; padding: 0; display: grid; gap: 14px; }
 .cloud-fields h2 { font-size: 21px; font-weight: 500; }
+.cloud-github, .cloud-divider {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.cloud-github {
+  min-height: 46px; padding: 8px 12px; border: 1px solid var(--signal-border);
+  border-radius: 11px; background: var(--light); color: var(--bg);
+  font-size: 14px; font-weight: 600;
+}
+.cloud-github:hover { background: var(--gold); }
+.cloud-divider { font-size: 12px; color: var(--muted); }
+.cloud-divider::before, .cloud-divider::after { content: ""; height: 1px; flex: 1; background: var(--line); }
 .cloud-fields label { display: grid; gap: 6px; font-size: 13px; }
 .console-frame .cloud-fields input, .console-frame .cloud-shelf input {
   width: 100%; min-height: 44px; border-color: var(--line); padding-inline: 13px;

@@ -31,6 +31,14 @@ function storageFor(project: string) {
         },
         setItem(key: string, value: string) {
           const [store, name] = entry(key);
+          // GridFlex only needs a Supabase session. The OAuth provider's own
+          // credentials must never be persisted, including on session refresh.
+          if (key === storageKey) {
+            const session = JSON.parse(value);
+            delete session.provider_token;
+            delete session.provider_refresh_token;
+            value = JSON.stringify(session);
+          }
           store.setItem(name, value);
         },
         removeItem(key: string) {
@@ -52,7 +60,7 @@ async function connect() {
   if (!host || typeof publishableKey !== "string" || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)) {
     throw Error("Workspace configuration unavailable.");
   }
-  return createClient(url, publishableKey, {
+  const db = createClient(url, publishableKey, {
     auth: {...storageFor(host[1]), flowType: "pkce", detectSessionInUrl: false},
     global: {fetch: (url, init) => fetch(url, {
       ...init,
@@ -61,14 +69,79 @@ async function connect() {
       signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
     })},
   });
+  async function githubAvailable(signal: AbortSignal) {
+    // Keep this check independent of account data. A deployment can enable
+    // the provider without rebuilding or giving the frontend an OAuth secret.
+    if (!navigator.onLine || !window.isSecureContext || !crypto.subtle) return false;
+    const response = await fetch(new URL("/auth/v1/settings", url), {
+      headers: {apikey: publishableKey},
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+    });
+    return response.ok && (await response.json()).external?.github === true;
+  }
+  return {db, githubAvailable};
 }
 
-let client: Promise<SupabaseClient> | undefined;
+let client: ReturnType<typeof connect> | undefined;
 export function cloudClient() {
   return client ??= connect().catch(error => {
     client = undefined;
     throw error;
   });
+}
+
+export function workspaceRedirect() {
+  const root = "/console/workspace/";
+  return location.origin + (location.host === "atharvdhiman-gridflex-protocol.static.hf.space"
+    ? root + "index.html" : root);
+}
+
+// Keep the callback allowlist exact. The SDK stores a unique PKCE verifier
+// for each flow. Remember only that flow's identifier within the initiating tab.
+const githubFlow = "gridflex-github-flow";
+
+// The tab can also return from GitHub via Back, with no callback. Discard
+// that pending flow before starting email auth so its verifier cannot win.
+export function takeGitHubFlow() {
+  try {
+    const flow = sessionStorage.getItem(githubFlow);
+    sessionStorage.removeItem(githubFlow);
+    return flow;
+  } catch {
+    // Password sign-in can still use an in-memory session without storage.
+    return null;
+  }
+}
+
+export async function startGitHub(db: SupabaseClient) {
+  if (!navigator.onLine || !window.isSecureContext || !crypto.subtle) throw Error("Sign-in unavailable");
+  const {data, error} = await db.auth.signInWithOAuth({
+    provider: "github",
+    options: {redirectTo: workspaceRedirect(), skipBrowserRedirect: true},
+  });
+  if (error || !data.flowId || !data.url) throw Error("Sign-in unavailable");
+  sessionStorage.setItem(githubFlow, data.flowId);
+  location.assign(data.url);
+}
+
+export async function finishSignIn(db: SupabaseClient) {
+  const callback = new URL(location.href);
+  const hash = new URLSearchParams(callback.hash.slice(1));
+  const code = callback.searchParams.get("code");
+  const error = callback.searchParams.get("error") || hash.get("error");
+  if (!code && !error && !hash.has("access_token")) return {};
+  history.replaceState(history.state, "", callback.pathname);
+  const storedFlow = takeGitHubFlow();
+  if (error === "access_denied") return {notice:"Sign-in cancelled. You can try again or continue as a guest."};
+  // Never display OAuth error descriptions, tokens or other callback data.
+  const flowId = callback.searchParams.get("sb_flow_id") || storedFlow;
+  const exchange = code && !error && await db.auth.exchangeCodeForSession(code, flowId ? {flowId} : undefined);
+  if (!exchange || exchange.error) return {notice:"Sign-in could not be completed. Try again in the same browser."};
+  return {recovery:"redirectType" in exchange.data && exchange.data.redirectType === "recovery"};
 }
 
 // Public simulations go through lib/api. Only this client can access a private

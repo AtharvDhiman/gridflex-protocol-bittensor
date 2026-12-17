@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { ArrowRight, Cloud, LockKeyhole, LogOut, RefreshCw } from "lucide-react";
-import { cloudClient } from "../lib/cloud";
+import { ArrowRight, Cloud, Github, LockKeyhole, LogOut, RefreshCw } from "lucide-react";
+import { cloudClient, finishSignIn, startGitHub, takeGitHubFlow, workspaceRedirect } from "../lib/cloud";
 import type { Run } from "../lib/api";
 import { PrivateLibrary } from "./private-library";
 import Link from "./site-link";
@@ -32,8 +32,35 @@ function AccountForm({db, recovery, complete, notice}: {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(notice);
   const [address, setAddress] = useState("");
+  const [github, setGithub] = useState(false);
   const forgot = mode === "Reset password";
   const create = mode === "Create account";
+  useEffect(() => {
+    if (recovery) return;
+    const life = new AbortController();
+    const {signal} = life;
+    function checkProvider() {
+      cloudClient().then(c => c.githubAvailable(signal)).then(enabled => {
+        if (!signal.aborted) setGithub(enabled);
+      }).catch(() => { if (!signal.aborted) setGithub(false); });
+    }
+    checkProvider();
+    window.addEventListener("online", checkProvider, {signal});
+    window.addEventListener("offline", () => setGithub(false), {signal});
+    window.addEventListener("pageshow", () => setBusy(false), {signal});
+    return () => life.abort();
+  }, [recovery]);
+  async function continueWithGitHub() {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      await startGitHub(db);
+    } catch {
+      setMessage("GitHub sign-in is unavailable. Allow browser storage or try again later.");
+      setBusy(false);
+    }
+  }
   function change(next: AuthView) {
     setMessage("");
     setMode(next);
@@ -44,7 +71,8 @@ function AccountForm({db, recovery, complete, notice}: {
     const values = new FormData(event.currentTarget);
     const email = address.trim();
     const password = String(values.get("password") ?? "");
-    const redirectTo = location.origin + location.pathname.replace(/\/workspace$/, "/workspace/");
+    takeGitHubFlow();
+    const redirectTo = workspaceRedirect();
     setBusy(true);
     setMessage("");
     try {
@@ -81,6 +109,12 @@ function AccountForm({db, recovery, complete, notice}: {
     </div>
     <form onSubmit={submit} aria-label={mode}>
       <fieldset disabled={busy} className="cloud-fields">
+        {github && !forgot && !recovery && <>
+          <button type="button" className="cloud-github" onClick={continueWithGitHub}>
+            <Github size={18} aria-hidden="true"/> Continue with GitHub
+          </button>
+          <div className="cloud-divider">or use email</div>
+        </>}
         {!recovery && !forgot && <div className="cloud-tabs">
           {([login, "Create account"] as const).map(name =>
             <button type="button" key={name} aria-pressed={mode === name} onClick={() => change(name)}>{name}</button>)}
@@ -92,7 +126,7 @@ function AccountForm({db, recovery, complete, notice}: {
           <input key={mode} required type="password" name="password" minLength={mode === login ? 1 : 8}
             autoComplete={mode === login ? "current-password" : "new-password"}
             placeholder={mode === login ? undefined : "At least 8 characters"}/></label>}
-        {(create || forgot) && <p className="muted">Email delivery may be limited to project team members.</p>}
+        {(create || forgot) && <p className="muted">Email links are available to project team members.{github && create && " Other users can continue with GitHub."}</p>}
         <div className="cloud-inline">
           <button className="pill gold" type="submit">{busy ? "Working…" : forgot ? "Send reset link" : mode}<ArrowRight size={15}/></button>
           {mode === login && <button type="button" className="text-button" onClick={() => change("Reset password")}>Forgot password?</button>}
@@ -117,19 +151,12 @@ export function CloudWorkspace({guestRun, children}: {guestRun?: Run; children: 
     let mounted = true;
     let unsubscribe: (() => void) | undefined;
     async function connect() {
-      const client = await cloudClient();
+      const {db: client} = await cloudClient();
       if (!mounted) return;
-      const callback = new URL(location.href);
-      const code = callback.searchParams.get("code");
-      const error = callback.searchParams.get("error") || new URLSearchParams(callback.hash.slice(1)).get("error");
-      if (code || error) {
-        const flowId = callback.searchParams.get("sb_flow_id");
-        history.replaceState(history.state, "", callback.pathname);
-        const exchange = code && await client.auth.exchangeCodeForSession(code, flowId ? {flowId} : undefined);
-        if (!mounted) return;
-        if (!exchange || exchange.error) setNotice("This link is unavailable. Sign in or request a fresh link in this browser.");
-        else setRecovery("redirectType" in exchange.data && exchange.data.redirectType === "recovery");
-      }
+      const result = await finishSignIn(client);
+      if (!mounted) return;
+      if (result.notice) setNotice(result.notice);
+      if (result.recovery) setRecovery(true);
       setDb(client);
       const {data} = client.auth.onAuthStateChange((_event, session) => {
         if (!mounted) return;

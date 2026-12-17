@@ -10,7 +10,11 @@ Funding and registration are complete. GridFlex received 2 free test TAO and [re
 
 ## Competition eligibility
 
-The Federation was contacted on December 15 about eligibility after the missed proposal checkpoint. Await organizer confirmation before submitting the working prototype. The official January 19, 2027 deadline is 23:59 UTC+8, or 21:29 IST. The official listing requires a live public testnet subnet and its NetUID. [Official schedule and requirements](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
+The Federation was contacted on December 15 about eligibility after the missed proposal checkpoint. Await organizer confirmation before submitting the working prototype. The [official schedule](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) lists two deadlines at 21:29 IST. The prototype checkpoint closes on 22 December 2026 and the final submission closes on 19 January 2027. The listing requires a live public testnet subnet and its NetUID.
+
+## External trials
+
+The [independent operator call](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/issues/1) needs an operator outside the project. The [meter pilot](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/issues/2) needs a volunteer with site authorization and a current interval export. The [local pilot workflow](docs/METER_PILOT.md) has been tested with fixtures. Historical replay and synthetic inputs cannot establish performance at a live site.
 
 ## Validation environment
 

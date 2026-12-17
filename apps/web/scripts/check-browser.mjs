@@ -7,6 +7,9 @@ const browser=await chromium.launch({args:["--enable-unsafe-swiftshader"]});
 try{
   for(const width of [360,1440]){
     const context=await browser.newContext({viewport:{width,height:860},serviceWorkers:"block"});
+    // The local server stands in for already downloaded assets. Simulate an
+    // offline device and still reject every API or third-party request below.
+    await context.addInitScript(()=>Object.defineProperty(navigator,"onLine",{value:false}));
     const errors=[];
     await context.route("**/*",route=>{
       const url=new URL(route.request().url());

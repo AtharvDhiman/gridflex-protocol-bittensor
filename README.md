@@ -10,11 +10,13 @@ See the [engineering report](FINAL_DEVELOPMENT_REPORT.md), [implementation track
 
 ## Public testnet and demo
 
-[Watch the film](https://gridflex-protocol.onrender.com/gridflex-testnet-721.mp4) or open the [cloud workspace](https://gridflex-protocol.onrender.com/console/workspace/). Sign in to save up to 50 scenarios and results across devices. Private simulations run in your browser. Only an explicit save sends the inputs and optional result to Supabase. [Account access and limits](docs/PRIVATE_WORKSPACE.md)
+[Watch the film](https://gridflex-protocol.onrender.com/gridflex-testnet-721.mp4) or open the [cloud workspace](https://gridflex-protocol.onrender.com/console/workspace/). Choose **Continue with GitHub** to save up to 50 scenarios and results across devices. Private simulations run in your browser. Only an explicit save sends the inputs and optional result to Supabase. [Account access and limits](docs/PRIVATE_WORKSPACE.md)
 
 The [household meter replay](docs/METER_REPLAY.md) tests how battery dispatch affects cost and peak demand across 27 days of measured consumption under two hypothetical tariffs.
 
 For reproducible tests outside the hosted pair, see the [independent operator trial](docs/INDEPENDENT_TRIAL.md). It covers offline reproduction and an optional single round limited to agreed miners. The hosted deployment still has one operator.
+
+We welcome [independent miners and validators](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/issues/1) and [volunteers for a read-only meter pilot](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/issues/2). The [pilot guide](docs/METER_PILOT.md) explains how to check intervals and model battery dispatch locally. Comment only to express interest. Keep readings, contact details and credentials private.
 
 Open [GridFlex on Hugging Face](https://atharvdhiman-gridflex-protocol.static.hf.space/) or go straight to [Scenario studio](https://atharvdhiman-gridflex-protocol.static.hf.space/console/scenarios/index.html). The free browser edition runs the verifier and optimizer on your device, including when the Render API is asleep. Choose **Quick** for two strategies or **Full** for six. Use [Network](https://atharvdhiman-gridflex-protocol.static.hf.space/console/network/index.html#registration) to compare the archived receipts with finalized testnet state. Running a scenario creates a simulation and never signs a transaction.
 
