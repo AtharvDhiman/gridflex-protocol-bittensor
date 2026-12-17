@@ -4,7 +4,11 @@ Updated 2026-12-17 IST. GridFlex has a public Render demo, Bittensor testnet Net
 
 ## Account access and pilot preparation · 17 December 2026 IST
 
-GitHub is enabled in the dedicated Supabase project's public authentication settings. The [workspace](docs/PRIVATE_WORKSPACE.md) checks provider availability before showing the sign-in button. It uses the exact Render or static Space callback for the current host, drops GitHub credentials before saving the Supabase session and clears a pending GitHub flow before email sign-in or recovery. Email delivery remains limited to the project team. A provider setting and browser fixtures alone cannot verify a real account.
+GitHub sign-in is live on [Render](https://gridflex-protocol.onrender.com/console/workspace/) and the [static Space](https://atharvdhiman-gridflex-protocol.static.hf.space/console/workspace/index.html). The [workspace](docs/PRIVATE_WORKSPACE.md) checks provider availability, uses an exact redirect for each host, drops GitHub credentials before persisting the Supabase session and clears a pending GitHub flow before email signup or recovery. GitHub requested read-only email access. Email delivery remains limited to the project team.
+
+One real account saved a synthetic campus simulation on the Space, signed out and reopened it on Render after a fresh login. Seed 721, baseline $237.03, plan $211.20 and peak 50.6 kW matched. Deleting the temporary copy and reloading returned the account to zero saves. Both sites were signed out. This was a cross-origin check in one browser. Separate accounts were tested with fixtures only.
+
+[Release CI](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49980609776) passed all four jobs. The local production build passed 41 browser tests and the static export passed eight workspace tests. The [release check](apps/web/scripts/check-public-release.mjs) with `--require-github` passed on both hosts at widths of 320 and 1366 pixels, including the sign-in button, guest link and video playback. All eight Render HTTP probes passed.
 
 The public [operator invitation](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/issues/1) and [read-only site invitation](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/issues/2) are open. The [local collector](docs/METER_PILOT.md) checks interval coverage and freshness before simulating a battery schedule. The Python suite passed 238 tests with four skips, including 21 new pilot tests using synthetic inputs. No volunteer, live site or additional operator has been verified.
 

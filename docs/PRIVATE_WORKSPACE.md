@@ -100,3 +100,12 @@ tab, discards the provider's access and refresh tokens before persistence, and
 does not request extra GitHub scopes. It uses Supabase's standard GitHub
 [email scope](https://github.com/supabase/auth/blob/master/internal/api/provider/github.go).
 The owner can disable public GitHub sign-in from the provider dashboard.
+
+To verify that a release offers the GitHub button without signing in or
+creating a record, run these checks from the repository root. Each checks
+320 px and 1366 px widths, guest access and demo playback as well.
+
+```sh
+node apps/web/scripts/check-public-release.mjs https://gridflex-protocol.onrender.com --require-github
+node apps/web/scripts/check-public-release.mjs https://atharvdhiman-gridflex-protocol.static.hf.space --require-github
+```
