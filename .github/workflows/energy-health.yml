@@ -13,9 +13,12 @@ jobs:
   monitor:
     if: github.repository == 'AtharvDhiman/gridflex-protocol-bittensor' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
+        id: primary
+        timeout-minutes: 1
+        continue-on-error: true
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -23,8 +26,31 @@ jobs:
             /scripts/check_live_energy.py
             /benchmarks/testnet/deployment-721.json
             /benchmarks/testnet/weights-721.json
+      - name: Retry incomplete checkout in a fresh folder
+        if: ${{ !cancelled() && steps.primary.outcome != 'success' }}
+        id: retry
+        uses: actions/checkout@v6
+        timeout-minutes: 2
+        with:
+          path: retry-monitor
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/check_live_energy.py
+            /benchmarks/testnet/deployment-721.json
+            /benchmarks/testnet/weights-721.json
       - name: Check public energy rounds and miner readiness
+        if: ${{ !cancelled() }}
+        env:
+          PRIMARY: ${{ steps.primary.outcome }}
+          RETRY: ${{ steps.retry.outcome }}
         run: |
           set -eo pipefail
+          if [[ "$PRIMARY" != success ]]; then
+            echo "::warning::Initial checkout failed. Retry result $RETRY."
+            echo "Initial checkout failed. Retry result $RETRY." >> "$GITHUB_STEP_SUMMARY"
+            [[ "$RETRY" == success ]] || exit 1
+            cd retry-monitor
+          fi
           echo "Trigger: $GITHUB_EVENT_NAME · $(date -u '+%Y-%m-%d %H:%M UTC')" >> "$GITHUB_STEP_SUMMARY"
           python3 -m scripts.check_live_energy 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

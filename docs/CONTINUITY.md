@@ -20,6 +20,14 @@ The local run took 21.93 seconds including setup and restarts. Round time in the
 
 The hosted worker makes its selection only after the validator verifies the response, checks the physical schedule and confirms a positive reward. With a missing peer it requires a recognized transient transport error and the expected remaining signer and strategy. It keeps the leaderboard paused and publishes only short-lived selection metadata at [the continuity endpoint](https://gridflex-energy.go.altare.global/v1/continuity). It cannot control equipment or write to the blockchain. The worker retries once after 12 seconds with fresh authorization checks. Failed authentication produces no advisory. The last complete pair remains visible as historical data. A total host outage still interrupts both solvers.
 
+## What the public worker reported during the release
+
+The [rolling public sample](../benchmarks/continuity/public-worker-20261219.json) covers 05:24:35 to 08:25:29 UTC on 19 December. All 60 stored pairs reported two verified, feasible submissions. Observed testnet blocks increased from 8,692,803 to 8,693,708. The median gap between stored rounds was 184.18 seconds and the largest was 184.80 seconds. Reported latency at the 95th percentile was 415.36 ms for UID 1 and 509.77 ms for UID 2, using the 57th sorted observation per solver.
+
+These are summaries from the single operator running two solvers on the same host with synthetic data. The window spans a worker update and two reward policies. A recorded block timestamps the roster check. There was no weight submission. This feed stores recent pairs, so it cannot count every failed attempt or establish uninterrupted access. The public endpoint briefly returned HTTP 503 during replacement. The [separate 48-hour external checks](NETWORK_OPERATIONS.md#measured-ten-minute-coverage) also record failures.
+
+To inspect a newer window use the [public feed](https://gridflex-energy.go.altare.global/v1/live) and select only `schema`, `netuid`, `mode`, `operator_count`, `transport`, `interval_s`, `status`, `chain_writes`, `server_time` and `history`. The [offline checks](../tests/test_monitor_coverage.py) recalculate timing and counts for the archived window. They cannot independently verify signatures from public summaries.
+
 ## Reproduction on separate runners
 
 | Recorded run | Local process stages | Simulated peers verified | p95 at 100 peers | 15-second sample |

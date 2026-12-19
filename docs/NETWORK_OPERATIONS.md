@@ -57,6 +57,29 @@ An empty list means there are no recorded timer runs. Compare the timestamps and
 
 The [Supabase timer](SUPABASE.md#github-actions-backup) independently dispatches once per ten-minute slot. A delayed native GitHub event no longer replaces a dispatch. To verify an automatic dispatch, match its stored GitHub run ID with the event, start time and conclusion. Compare two consecutive slots to assess cadence. A successful manual test alone cannot verify either timer.
 
+#### Measured ten-minute coverage
+
+The [public run records](../benchmarks/continuity/health-20261217-19.csv) cover the 48 hours from 17 December 2026 at 08:20 UTC up to 19 December at 08:20 UTC. GitHub created one labeled dispatch per expected slot, **288/288** within three seconds of the scheduled minute. Of those, **285 succeeded**. The native GitHub schedule created ten additional successful runs. The records distinguish the event types. A dispatch label alone cannot identify who initiated it.
+
+| Run | Outcome | What was observed |
+| --- | --- | --- |
+| [17 Dec 13:04](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/50059364871) | Failed | The HTTPS readiness request timed out. |
+| [18 Dec 20:04](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/50377868120) | Failed | Checkout could not reach GitHub. The worker check never ran. |
+| [18 Dec 23:24](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/50409909565) | Cancelled | Checkout did not finish within the job budget. The worker check never ran. |
+
+These are sampled checks of the two hosted solvers and validator. A successful check verifies the worker's public report of fresh signatures and the expected identities. It does not replay the private round or establish continuous availability. For example, a brief HTTP 503 during the 19 December worker replacement occurred between observations.
+
+After this window the workflow gained one bounded checkout retry in a fresh folder. The checker retries an interrupted connection once after two seconds and emits a warning. An HTTP error, malformed response, wrong identity, stale pair or failed validation still fails immediately. Both attempts must use the pinned workflow revision. A failed final checkout fails the job. Historical outcomes remain unchanged.
+
+To compare the [workflow history](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/workflows/energy-schedule.yml) while GitHub retains it, run the following from the repository. Each CSV row records the public run ID, event, UTC slot from the dispatch title, creation and update times, attempt, conclusion and revision. The offline test checks that the recorded slots are distinct and complete.
+
+```sh
+gh run list --workflow energy-schedule.yml --branch main --limit 360 \
+  --created '2026-12-17T08:20:00Z..2026-12-19T08:19:59Z' \
+  --json databaseId,event,displayTitle,createdAt,updatedAt,attempt,conclusion,headSha
+python -m pytest -q tests/test_monitor_coverage.py
+```
+
 GitHub [workflow notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs) cover failed runs for the triggering account according to its notification preferences. They cannot report a missing run. Review the cron history separately, especially before renewing the 90-day Actions credential. Rotate it in the dedicated project's Vault, keeping the existing name. Never put the value into a workflow input.
 
 The [Always Free plan](https://altare.gg/en/help/billing/free-package-limits) has no fixed expiry or idle sleep. The [service terms](https://altare.gg/en/terms) allow changes to resource limits and give no uptime guarantee. Use this profile only for synthetic energy optimization, scoring and read-only observations. The current signing authorization expires on 15 March 2027 at 11:20:13 IST.

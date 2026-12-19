@@ -6,7 +6,7 @@
 | Technical execution | 25% | [Testnet commitment and reveal](TESTNET_EVIDENCE.md), signed recovery and [interactive evidence](https://gridflex-protocol.onrender.com/console/evidence/) |
 | Market relevance and commercial potential | 15% | [Monthly billing comparison](../docs/SITE_ECONOMICS.md) with a demand charge, cycling wear and service fees |
 | Suitability for Bittensor | 10% | [Solver loss and centralized comparisons](../docs/HELDOUT_DISPATCH.md) show the value and limits of redundancy |
-| Scalability and economic sustainability | 10% | [Two cloud runs and separate verification](../docs/CONTINUITY.md), [zero-emission pricing model](../docs/ECONOMIC_MODEL.md) |
+| Scalability and economic sustainability | 10% | [100 simulated miners for five minutes](../docs/SCALABILITY_REPORT.md), [two cloud runs and hosted telemetry](../docs/CONTINUITY.md), [pricing without token revenue](../docs/ECONOMIC_MODEL.md) |
 | Go-to-market strategy | 10% | [Pilot plan and pricing experiments](GO_TO_MARKET.md) |
 
 | Deliverable | Status | Evidence |

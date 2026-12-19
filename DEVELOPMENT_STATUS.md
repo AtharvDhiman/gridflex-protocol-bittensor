@@ -2,6 +2,14 @@
 
 Updated 2026-12-19 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
+## Production verification and monitoring · 19 December 2026 IST
+
+The [five-minute load test](docs/SCALABILITY_REPORT.md#five-minutes-with-100-simulated-miners) verified 23,900 of 23,900 replies from 100 simulated GridAlpha services on one machine. The Render leaderboard showed both actual hosted profiles and passed ten additional UI cases with controlled feeds.
+
+[Render](https://gridflex-protocol.onrender.com/console/evidence/) deployed `ee71dc9` on its existing Free service. Eight HTTP deployment checks and the 320 and 1366 px interaction tests passed against production. The [browser edition](https://atharvdhiman-gridflex-protocol.static.hf.space/console/evidence/index.html) ran simulations at 360 and 1440 px with API access blocked. [CI](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/50464639881) passed all four jobs including 44 browser tests. [A second recovery run](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/50464640871) passed both Linux versions and signed replay.
+
+The public worker [reported 120 valid replies](docs/CONTINUITY.md#what-the-public-worker-reported-during-the-release) across 60 stored off-chain rounds. The [external monitoring sample](docs/NETWORK_OPERATIONS.md#measured-ten-minute-coverage) covers 288 ten-minute slots. All were triggered and 285 succeeded. Two attempts stopped at checkout and one readiness request timed out. The workflow now allows a second checkout and the public checker retries a dropped connection once. Six offline workflow cases verified selection of the correct folder and failure propagation. Local tests passed 296 with four platform or SDK skips. The monitoring change does not affect the worker image, timers, credentials or web deployment.
+
 ## Evidence lab and worker rollout · 19 December 2026 IST
 
 The [interactive evidence view](apps/web/components/evidence-lab.tsx) compares a signed process recovery, [180 held-out synthetic cases](docs/HELDOUT_DISPATCH.md), [equivalent-plan weights](docs/REWARD_POLICY.md) and [historical household load](docs/SITE_ECONOMICS.md). The household example fails the assumed €5 monthly fee. No field savings, paying customers or independent operators are claimed. The owner retained the two existing GitHub invitations.

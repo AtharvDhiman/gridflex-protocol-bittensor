@@ -52,21 +52,31 @@ def registered():
     return keys
 
 
-def fetch(path):
+def _request(path):
     # Fixed HTTPS origin, no credential sources, cookies or redirect following.
+    with closing(http.client.HTTPSConnection(HOST, timeout=12)) as conn:
+        conn.request("GET", path, headers={"Accept": "application/json", "Cache-Control": "no-cache"})
+        response = conn.getresponse()
+        require(response.status == 200, f"{path} returned HTTP {response.status}")
+        require(response.headers.get_content_type() == "application/json", f"{path} expected JSON")
+        raw = response.read(65_537)
+        require(len(raw) <= 65_536, f"{path} response too large")
+        data = json.loads(raw)
+        require(type(data) is dict, f"{path} expected a JSON object")
+        return data
+
+
+def fetch(path):
+    """One retry for an interrupted connection. HTTP and validation failures stand."""
     try:
-        with closing(http.client.HTTPSConnection(HOST, timeout=12)) as conn:
-            conn.request(
-                "GET", path, headers={"Accept": "application/json", "Cache-Control": "no-cache"}
+        try:
+            return _request(path)
+        except (TimeoutError, ConnectionError, http.client.IncompleteRead) as exc:
+            print(
+                f"::warning::{path} interrupted ({type(exc).__name__}), retrying once", file=sys.stderr
             )
-            response = conn.getresponse()
-            require(response.status == 200, f"{path} returned HTTP {response.status}")
-            require(response.headers.get_content_type() == "application/json", f"{path} expected JSON")
-            raw = response.read(65_537)
-            require(len(raw) <= 65_536, f"{path} response too large")
-            data = json.loads(raw)
-            require(type(data) is dict, f"{path} expected a JSON object")
-            return data
+            time.sleep(2)
+            return _request(path)
     except (OSError, http.client.HTTPException, ValueError, RecursionError) as exc:
         raise CheckFailed(f"{path} request or decoding failed ({type(exc).__name__})") from None
 

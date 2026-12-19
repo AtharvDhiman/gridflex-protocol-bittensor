@@ -1,0 +1,1273 @@
+{
+  "schema": 1,
+  "netuid": 721,
+  "mode": "offchain-delegated",
+  "operator_count": 1,
+  "transport": "public-https",
+  "interval_s": 180,
+  "status": "online",
+  "chain_writes": false,
+  "server_time": 1797668892.652032,
+  "history": [
+    {
+      "block": 8692803,
+      "evaluated_at": 1797657875.2432728,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.669775745074138,
+          "latency_ms": 287.4243671540171,
+          "valid": true,
+          "weight": 0.5016532852946931
+        },
+        {
+          "uid": 2,
+          "reward": 0.6666993413963888,
+          "latency_ms": 368.7064989935607,
+          "valid": true,
+          "weight": 0.49834671470530695
+        }
+      ]
+    },
+    {
+      "block": 8692818,
+      "evaluated_at": 1797658059.5551422,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7108597594148861,
+          "latency_ms": 327.48560002073646,
+          "valid": true,
+          "weight": 0.5020561245254034
+        },
+        {
+          "uid": 2,
+          "reward": 0.7028631364761251,
+          "latency_ms": 453.5587199497968,
+          "valid": true,
+          "weight": 0.49794387547459656
+        }
+      ]
+    },
+    {
+      "block": 8692834,
+      "evaluated_at": 1797658243.565055,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.684979595794568,
+          "latency_ms": 253.6482911091298,
+          "valid": true,
+          "weight": 0.5017497772141897
+        },
+        {
+          "uid": 2,
+          "reward": 0.6819211437012587,
+          "latency_ms": 331.49271993897855,
+          "valid": true,
+          "weight": 0.49825022278581027
+        }
+      ]
+    },
+    {
+      "block": 8692849,
+      "evaluated_at": 1797658428.1426492,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7229966767384951,
+          "latency_ms": 295.10724591091275,
+          "valid": true,
+          "weight": 0.5019136518119875
+        },
+        {
+          "uid": 2,
+          "reward": 0.7168505495086203,
+          "latency_ms": 417.93540213257074,
+          "valid": true,
+          "weight": 0.4980863481880124
+        }
+      ]
+    },
+    {
+      "block": 8692864,
+      "evaluated_at": 1797658612.4530616,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6946237913199095,
+          "latency_ms": 278.5088720265776,
+          "valid": true,
+          "weight": 0.501822838634341
+        },
+        {
+          "uid": 2,
+          "reward": 0.6897627043281709,
+          "latency_ms": 509.77098289877176,
+          "valid": true,
+          "weight": 0.498177161365659
+        }
+      ]
+    },
+    {
+      "block": 8692880,
+      "evaluated_at": 1797658796.7103958,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6792039192975011,
+          "latency_ms": 302.51867906190455,
+          "valid": true,
+          "weight": 0.5017435932797741
+        },
+        {
+          "uid": 2,
+          "reward": 0.6758150883727513,
+          "latency_ms": 391.31326391361654,
+          "valid": true,
+          "weight": 0.49825640672022586
+        }
+      ]
+    },
+    {
+      "block": 8692895,
+      "evaluated_at": 1797658980.719116,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7962456681173127,
+          "latency_ms": 266.8565351050347,
+          "valid": true,
+          "weight": 0.5012185085736054
+        },
+        {
+          "uid": 2,
+          "reward": 0.7949174928794449,
+          "latency_ms": 318.5283951461315,
+          "valid": true,
+          "weight": 0.49878149142639466
+        }
+      ]
+    },
+    {
+      "block": 8692911,
+      "evaluated_at": 1797659165.0977037,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6657953213568126,
+          "latency_ms": 301.0773081332445,
+          "valid": true,
+          "weight": 0.5013092995033344
+        },
+        {
+          "uid": 2,
+          "reward": 0.6617376238605167,
+          "latency_ms": 438.95436683669686,
+          "valid": true,
+          "weight": 0.49869070049666553
+        }
+      ]
+    },
+    {
+      "block": 8692926,
+      "evaluated_at": 1797659349.1754127,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7237131758964541,
+          "latency_ms": 313.1922469474375,
+          "valid": true,
+          "weight": 0.5005092539933853
+        },
+        {
+          "uid": 2,
+          "reward": 0.7272105315833836,
+          "latency_ms": 379.3868168722838,
+          "valid": true,
+          "weight": 0.49949074600661464
+        }
+      ]
+    },
+    {
+      "block": 8692941,
+      "evaluated_at": 1797659533.5889986,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7174398166751104,
+          "latency_ms": 369.19316300190985,
+          "valid": true,
+          "weight": 0.5007326182223754
+        },
+        {
+          "uid": 2,
+          "reward": 0.712216155969627,
+          "latency_ms": 495.55663391947746,
+          "valid": true,
+          "weight": 0.49926738177762464
+        }
+      ]
+    },
+    {
+      "block": 8692957,
+      "evaluated_at": 1797659717.6498494,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6805420421804396,
+          "latency_ms": 285.29088804498315,
+          "valid": true,
+          "weight": 0.5008862993140113
+        },
+        {
+          "uid": 2,
+          "reward": 0.6763807238381265,
+          "latency_ms": 391.35270309634507,
+          "valid": true,
+          "weight": 0.49911370068598865
+        }
+      ]
+    },
+    {
+      "block": 8692972,
+      "evaluated_at": 1797659902.0135982,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7415222256955847,
+          "latency_ms": 384.07632801681757,
+          "valid": true,
+          "weight": 0.5008039422115281
+        },
+        {
+          "uid": 2,
+          "reward": 0.7403680398090052,
+          "latency_ms": 434.86050702631474,
+          "valid": true,
+          "weight": 0.49919605778847187
+        }
+      ]
+    },
+    {
+      "block": 8692987,
+      "evaluated_at": 1797660086.0233219,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6711768082910451,
+          "latency_ms": 289.3616890069097,
+          "valid": true,
+          "weight": 0.5007217538625912
+        },
+        {
+          "uid": 2,
+          "reward": 0.6690578969127567,
+          "latency_ms": 332.2262510191649,
+          "valid": true,
+          "weight": 0.49927824613740884
+        }
+      ]
+    },
+    {
+      "block": 8693003,
+      "evaluated_at": 1797660270.3423567,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6964091312236667,
+          "latency_ms": 330.8105261530727,
+          "valid": true,
+          "weight": 0.5011454998619113
+        },
+        {
+          "uid": 2,
+          "reward": 0.6924407332589708,
+          "latency_ms": 475.3291259985417,
+          "valid": true,
+          "weight": 0.49885450013808874
+        }
+      ]
+    },
+    {
+      "block": 8693018,
+      "evaluated_at": 1797660454.6761553,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6557558145712162,
+          "latency_ms": 291.30882397294044,
+          "valid": true,
+          "weight": 0.5010148407996916
+        },
+        {
+          "uid": 2,
+          "reward": 0.6532421991890885,
+          "latency_ms": 317.96438712626696,
+          "valid": true,
+          "weight": 0.49898515920030845
+        }
+      ]
+    },
+    {
+      "block": 8693033,
+      "evaluated_at": 1797660639.0018582,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6503984739682364,
+          "latency_ms": 429.2816510424018,
+          "valid": true,
+          "weight": 0.5008423994366595
+        },
+        {
+          "uid": 2,
+          "reward": 0.6488665744353976,
+          "latency_ms": 492.84159392118454,
+          "valid": true,
+          "weight": 0.4991576005633405
+        }
+      ]
+    },
+    {
+      "block": 8693049,
+      "evaluated_at": 1797660823.1142807,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6609782560573193,
+          "latency_ms": 377.5035731960088,
+          "valid": true,
+          "weight": 0.5010096580064682
+        },
+        {
+          "uid": 2,
+          "reward": 0.65770423530016,
+          "latency_ms": 508.4205020684749,
+          "valid": true,
+          "weight": 0.4989903419935317
+        }
+      ]
+    },
+    {
+      "block": 8693064,
+      "evaluated_at": 1797661007.3773785,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6633799401814063,
+          "latency_ms": 302.1378400735557,
+          "valid": true,
+          "weight": 0.5010795109714742
+        },
+        {
+          "uid": 2,
+          "reward": 0.6602799850956491,
+          "latency_ms": 413.01588620990515,
+          "valid": true,
+          "weight": 0.4989204890285258
+        }
+      ]
+    },
+    {
+      "block": 8693079,
+      "evaluated_at": 1797661191.2928278,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6782509080911481,
+          "latency_ms": 315.62147894874215,
+          "valid": true,
+          "weight": 0.5008380888675196
+        },
+        {
+          "uid": 2,
+          "reward": 0.6772458901859197,
+          "latency_ms": 328.6797699984163,
+          "valid": true,
+          "weight": 0.49916191113248043
+        }
+      ]
+    },
+    {
+      "block": 8693095,
+      "evaluated_at": 1797661375.4716017,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6685487208925962,
+          "latency_ms": 302.49618785455823,
+          "valid": true,
+          "weight": 0.5007784558963599
+        },
+        {
+          "uid": 2,
+          "reward": 0.6667537088865803,
+          "latency_ms": 365.54183694534004,
+          "valid": true,
+          "weight": 0.49922154410363995
+        }
+      ]
+    },
+    {
+      "block": 8693110,
+      "evaluated_at": 1797661559.3696873,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.715330093753675,
+          "latency_ms": 328.9164388552308,
+          "valid": true,
+          "weight": 0.5006603857086673
+        },
+        {
+          "uid": 2,
+          "reward": 0.7144779787645368,
+          "latency_ms": 364.0970438718796,
+          "valid": true,
+          "weight": 0.49933961429133267
+        }
+      ]
+    },
+    {
+      "block": 8693125,
+      "evaluated_at": 1797661743.5578272,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.5906303011261324,
+          "latency_ms": 298.26860991306603,
+          "valid": true,
+          "weight": 0.5007752969339688
+        },
+        {
+          "uid": 2,
+          "reward": 0.587334253460017,
+          "latency_ms": 402.17496384866536,
+          "valid": true,
+          "weight": 0.4992247030660311
+        }
+      ]
+    },
+    {
+      "block": 8693141,
+      "evaluated_at": 1797661927.52601,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.5869505456985271,
+          "latency_ms": 286.15315700881183,
+          "valid": true,
+          "weight": 0.5016503898087458
+        },
+        {
+          "uid": 2,
+          "reward": 0.5766080127537738,
+          "latency_ms": 332.38235814496875,
+          "valid": true,
+          "weight": 0.49834961019125423
+        }
+      ]
+    },
+    {
+      "block": 8693156,
+      "evaluated_at": 1797662111.6892502,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6940927910239797,
+          "latency_ms": 271.5231978800148,
+          "valid": true,
+          "weight": 0.5016818335125433
+        },
+        {
+          "uid": 2,
+          "reward": 0.6906769007333804,
+          "latency_ms": 378.07611213065684,
+          "valid": true,
+          "weight": 0.49831816648745675
+        }
+      ]
+    },
+    {
+      "block": 8693171,
+      "evaluated_at": 1797662295.870589,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7244720669807152,
+          "latency_ms": 304.6179621014744,
+          "valid": true,
+          "weight": 0.5016724017534043
+        },
+        {
+          "uid": 2,
+          "reward": 0.7208295535191436,
+          "latency_ms": 426.30716995336115,
+          "valid": true,
+          "weight": 0.4983275982465956
+        }
+      ]
+    },
+    {
+      "block": 8693187,
+      "evaluated_at": 1797662480.1399884,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6548125901056789,
+          "latency_ms": 296.1809290573001,
+          "valid": true,
+          "weight": 0.5017128767333531
+        },
+        {
+          "uid": 2,
+          "reward": 0.65169982893651,
+          "latency_ms": 378.27615696005523,
+          "valid": true,
+          "weight": 0.498287123266647
+        }
+      ]
+    },
+    {
+      "block": 8693202,
+      "evaluated_at": 1797662664.1682496,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6870510312898135,
+          "latency_ms": 275.03151819109917,
+          "valid": true,
+          "weight": 0.5015389549899286
+        },
+        {
+          "uid": 2,
+          "reward": 0.6843626387144501,
+          "latency_ms": 329.9973427783698,
+          "valid": true,
+          "weight": 0.4984610450100713
+        }
+      ]
+    },
+    {
+      "block": 8693218,
+      "evaluated_at": 1797662848.428394,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7160357076582764,
+          "latency_ms": 311.08902394771576,
+          "valid": true,
+          "weight": 0.5011691547841247
+        },
+        {
+          "uid": 2,
+          "reward": 0.7125449334892159,
+          "latency_ms": 413.13831391744316,
+          "valid": true,
+          "weight": 0.4988308452158753
+        }
+      ]
+    },
+    {
+      "block": 8693233,
+      "evaluated_at": 1797663032.3671486,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6582545442380817,
+          "latency_ms": 300.5929889623076,
+          "valid": true,
+          "weight": 0.5010879971139662
+        },
+        {
+          "uid": 2,
+          "reward": 0.655914869965444,
+          "latency_ms": 383.72065918520093,
+          "valid": true,
+          "weight": 0.4989120028860337
+        }
+      ]
+    },
+    {
+      "block": 8693248,
+      "evaluated_at": 1797663216.6633058,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.680323355107467,
+          "latency_ms": 305.38473604246974,
+          "valid": true,
+          "weight": 0.5010391106435023
+        },
+        {
+          "uid": 2,
+          "reward": 0.6776426821101779,
+          "latency_ms": 419.0704741049558,
+          "valid": true,
+          "weight": 0.4989608893564977
+        }
+      ]
+    },
+    {
+      "block": 8693264,
+      "evaluated_at": 1797663400.732618,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.70672725962627,
+          "latency_ms": 296.36349296197295,
+          "valid": true,
+          "weight": 0.5011134084112385
+        },
+        {
+          "uid": 2,
+          "reward": 0.7028874803166058,
+          "latency_ms": 428.75844007357955,
+          "valid": true,
+          "weight": 0.4988865915887615
+        }
+      ]
+    },
+    {
+      "block": 8693279,
+      "evaluated_at": 1797663584.977121,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6699699557437758,
+          "latency_ms": 353.13178203068674,
+          "valid": true,
+          "weight": 0.5008488824158261
+        },
+        {
+          "uid": 2,
+          "reward": 0.6697699856049003,
+          "latency_ms": 393.8740862067789,
+          "valid": true,
+          "weight": 0.49915111758417385
+        }
+      ]
+    },
+    {
+      "block": 8693294,
+      "evaluated_at": 1797663769.280548,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6818146609541862,
+          "latency_ms": 344.2114891950041,
+          "valid": true,
+          "weight": 0.5009053951745981
+        },
+        {
+          "uid": 2,
+          "reward": 0.6785013222100545,
+          "latency_ms": 514.6880641113967,
+          "valid": true,
+          "weight": 0.4990946048254018
+        }
+      ]
+    },
+    {
+      "block": 8693310,
+      "evaluated_at": 1797663953.401019,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7090918622713887,
+          "latency_ms": 331.80975704453886,
+          "valid": true,
+          "weight": 0.5006623895356311
+        },
+        {
+          "uid": 2,
+          "reward": 0.7089793922676039,
+          "latency_ms": 319.18037706054747,
+          "valid": true,
+          "weight": 0.4993376104643688
+        }
+      ]
+    },
+    {
+      "block": 8693325,
+      "evaluated_at": 1797664137.3858535,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6555640200246495,
+          "latency_ms": 326.12241990864277,
+          "valid": true,
+          "weight": 0.5006863297300249
+        },
+        {
+          "uid": 2,
+          "reward": 0.6532241607125628,
+          "latency_ms": 396.0584830492735,
+          "valid": true,
+          "weight": 0.4993136702699752
+        }
+      ]
+    },
+    {
+      "block": 8693340,
+      "evaluated_at": 1797664321.9016566,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6632261384487524,
+          "latency_ms": 362.45858389884233,
+          "valid": true,
+          "weight": 0.5007662520735546
+        },
+        {
+          "uid": 2,
+          "reward": 0.6598307478029694,
+          "latency_ms": 480.2550030872226,
+          "valid": true,
+          "weight": 0.4992337479264453
+        }
+      ]
+    },
+    {
+      "block": 8693356,
+      "evaluated_at": 1797664505.93916,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6853934750313819,
+          "latency_ms": 253.11770499683917,
+          "valid": true,
+          "weight": 0.5009381420412764
+        },
+        {
+          "uid": 2,
+          "reward": 0.6823808515067901,
+          "latency_ms": 358.1985530909151,
+          "valid": true,
+          "weight": 0.49906185795872354
+        }
+      ]
+    },
+    {
+      "block": 8693371,
+      "evaluated_at": 1797664690.2734473,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7185818098857621,
+          "latency_ms": 303.5937240347266,
+          "valid": true,
+          "weight": 0.5010123364079545
+        },
+        {
+          "uid": 2,
+          "reward": 0.7148324657269476,
+          "latency_ms": 440.93223195523024,
+          "valid": true,
+          "weight": 0.4989876635920454
+        }
+      ]
+    },
+    {
+      "block": 8693386,
+      "evaluated_at": 1797664874.3728573,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7009192393954303,
+          "latency_ms": 338.96908699534833,
+          "valid": true,
+          "weight": 0.5013944157858702
+        },
+        {
+          "uid": 2,
+          "reward": 0.6954240170820242,
+          "latency_ms": 481.4355450216681,
+          "valid": true,
+          "weight": 0.4986055842141299
+        }
+      ]
+    },
+    {
+      "block": 8693402,
+      "evaluated_at": 1797665058.7319615,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6771964979469006,
+          "latency_ms": 322.50501099042594,
+          "valid": true,
+          "weight": 0.5015289591084041
+        },
+        {
+          "uid": 2,
+          "reward": 0.672633566800804,
+          "latency_ms": 431.9233449641615,
+          "valid": true,
+          "weight": 0.49847104089159583
+        }
+      ]
+    },
+    {
+      "block": 8693417,
+      "evaluated_at": 1797665242.8982637,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6670629708380427,
+          "latency_ms": 333.24852702207863,
+          "valid": true,
+          "weight": 0.5014402368755624
+        },
+        {
+          "uid": 2,
+          "reward": 0.6641480772801004,
+          "latency_ms": 428.1199472025037,
+          "valid": true,
+          "weight": 0.4985597631244376
+        }
+      ]
+    },
+    {
+      "block": 8693432,
+      "evaluated_at": 1797665427.3460867,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7044936867199851,
+          "latency_ms": 322.8173509705812,
+          "valid": true,
+          "weight": 0.5015067511713808
+        },
+        {
+          "uid": 2,
+          "reward": 0.7001680174059217,
+          "latency_ms": 433.80069616250694,
+          "valid": true,
+          "weight": 0.49849324882861923
+        }
+      ]
+    },
+    {
+      "block": 8693448,
+      "evaluated_at": 1797665611.503201,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7694476652277992,
+          "latency_ms": 356.2134129460901,
+          "valid": true,
+          "weight": 0.5018568022143071
+        },
+        {
+          "uid": 2,
+          "reward": 0.7614704315430265,
+          "latency_ms": 496.5036939829588,
+          "valid": true,
+          "weight": 0.498143197785693
+        }
+      ]
+    },
+    {
+      "block": 8693463,
+      "evaluated_at": 1797665795.7265291,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7723309192613442,
+          "latency_ms": 309.6074790228158,
+          "valid": true,
+          "weight": 0.501393822740221
+        },
+        {
+          "uid": 2,
+          "reward": 0.7713594933947377,
+          "latency_ms": 350.0294720288366,
+          "valid": true,
+          "weight": 0.4986061772597789
+        }
+      ]
+    },
+    {
+      "block": 8693478,
+      "evaluated_at": 1797665979.6239073,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.5804059375596966,
+          "latency_ms": 325.51745790988207,
+          "valid": true,
+          "weight": 0.5011673345971394
+        },
+        {
+          "uid": 2,
+          "reward": 0.5791182588602903,
+          "latency_ms": 330.79090691171587,
+          "valid": true,
+          "weight": 0.4988326654028607
+        }
+      ]
+    },
+    {
+      "block": 8693494,
+      "evaluated_at": 1797666164.0357487,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6815166515430938,
+          "latency_ms": 385.37812302820385,
+          "valid": true,
+          "weight": 0.5012527458419082
+        },
+        {
+          "uid": 2,
+          "reward": 0.6775653061884642,
+          "latency_ms": 487.91145998984575,
+          "valid": true,
+          "weight": 0.49874725415809185
+        }
+      ]
+    },
+    {
+      "block": 8693509,
+      "evaluated_at": 1797666348.142744,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7113207709655032,
+          "latency_ms": 291.10089084133506,
+          "valid": true,
+          "weight": 0.5013255837148072
+        },
+        {
+          "uid": 2,
+          "reward": 0.706694356622759,
+          "latency_ms": 460.8714368660003,
+          "valid": true,
+          "weight": 0.4986744162851929
+        }
+      ]
+    },
+    {
+      "block": 8693524,
+      "evaluated_at": 1797666532.9438205,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.790488184579769,
+          "latency_ms": 285.70823511108756,
+          "valid": true,
+          "weight": 0.5015614179336286
+        },
+        {
+          "uid": 2,
+          "reward": 0.7822372558222978,
+          "latency_ms": 637.5274190213531,
+          "valid": true,
+          "weight": 0.4984385820663713
+        }
+      ]
+    },
+    {
+      "block": 8693540,
+      "evaluated_at": 1797666716.9726634,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6846330068116965,
+          "latency_ms": 292.8093899972737,
+          "valid": true,
+          "weight": 0.5017008394131423
+        },
+        {
+          "uid": 2,
+          "reward": 0.6805658828019124,
+          "latency_ms": 400.69614816457033,
+          "valid": true,
+          "weight": 0.49829916058685786
+        }
+      ]
+    },
+    {
+      "block": 8693555,
+      "evaluated_at": 1797666901.1252477,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6577398002841448,
+          "latency_ms": 266.31545391865075,
+          "valid": true,
+          "weight": 0.5016169397973013
+        },
+        {
+          "uid": 2,
+          "reward": 0.655238036958232,
+          "latency_ms": 332.82705303281546,
+          "valid": true,
+          "weight": 0.49838306020269874
+        }
+      ]
+    },
+    {
+      "block": 8693571,
+      "evaluated_at": 1797667085.0977569,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7120487294143089,
+          "latency_ms": 284.46440189145505,
+          "valid": true,
+          "weight": 0.5011547099591095
+        },
+        {
+          "uid": 2,
+          "reward": 0.7123692455592802,
+          "latency_ms": 337.38510706461966,
+          "valid": true,
+          "weight": 0.49884529004089057
+        }
+      ]
+    },
+    {
+      "block": 8693586,
+      "evaluated_at": 1797667269.620347,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7078845719246899,
+          "latency_ms": 415.3645420446992,
+          "valid": true,
+          "weight": 0.5011994140582651
+        },
+        {
+          "uid": 2,
+          "reward": 0.703601233272994,
+          "latency_ms": 483.39349986054003,
+          "valid": true,
+          "weight": 0.49880058594173493
+        }
+      ]
+    },
+    {
+      "block": 8693601,
+      "evaluated_at": 1797667453.6186435,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.5926224308974367,
+          "latency_ms": 331.5001151058823,
+          "valid": true,
+          "weight": 0.5009667454615017
+        },
+        {
+          "uid": 2,
+          "reward": 0.5901605188996053,
+          "latency_ms": 363.7484258506447,
+          "valid": true,
+          "weight": 0.49903325453849834
+        }
+      ]
+    },
+    {
+      "block": 8693617,
+      "evaluated_at": 1797667638.0488448,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7024924792208957,
+          "latency_ms": 308.5432960651815,
+          "valid": true,
+          "weight": 0.5009417556307529
+        },
+        {
+          "uid": 2,
+          "reward": 0.6994292369386519,
+          "latency_ms": 430.59988296590745,
+          "valid": true,
+          "weight": 0.49905824436924706
+        }
+      ]
+    },
+    {
+      "block": 8693631,
+      "evaluated_at": 1797667808.9696083,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7071194418563076,
+          "latency_ms": 505.8239330537617,
+          "valid": true,
+          "weight": 0.5015679616892337
+        },
+        {
+          "uid": 2,
+          "reward": 0.7026983612481729,
+          "latency_ms": 562.8990640398115,
+          "valid": true,
+          "weight": 0.4984320383107663
+        }
+      ]
+    },
+    {
+      "block": 8693646,
+      "evaluated_at": 1797667993.0202947,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6955320719548794,
+          "latency_ms": 275.7575218565762,
+          "valid": true,
+          "weight": 0.5015792636853503
+        },
+        {
+          "uid": 2,
+          "reward": 0.6911255073279611,
+          "latency_ms": 368.56993683613837,
+          "valid": true,
+          "weight": 0.4984207363146497
+        }
+      ]
+    },
+    {
+      "block": 8693662,
+      "evaluated_at": 1797668177.0120056,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.6659213351689064,
+          "latency_ms": 265.2439191006124,
+          "valid": true,
+          "weight": 0.5014859425711351
+        },
+        {
+          "uid": 2,
+          "reward": 0.6623768505812513,
+          "latency_ms": 357.6696540694684,
+          "valid": true,
+          "weight": 0.49851405742886473
+        }
+      ]
+    },
+    {
+      "block": 8693677,
+      "evaluated_at": 1797668361.1922443,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.679754757799623,
+          "latency_ms": 275.404566898942,
+          "valid": true,
+          "weight": 0.5015570425741968
+        },
+        {
+          "uid": 2,
+          "reward": 0.6751189480347026,
+          "latency_ms": 439.9212959688157,
+          "valid": true,
+          "weight": 0.4984429574258032
+        }
+      ]
+    },
+    {
+      "block": 8693692,
+      "evaluated_at": 1797668545.3983092,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.668747759665798,
+          "latency_ms": 485.6935308780521,
+          "valid": true,
+          "weight": 0.5011624761446503
+        },
+        {
+          "uid": 2,
+          "reward": 0.6684789603377432,
+          "latency_ms": 491.08582898043096,
+          "valid": true,
+          "weight": 0.4988375238553497
+        }
+      ]
+    },
+    {
+      "block": 8693708,
+      "evaluated_at": 1797668729.4366136,
+      "verified_replies": 2,
+      "miners": [
+        {
+          "uid": 1,
+          "reward": 0.7113555289854,
+          "latency_ms": 246.72819185070693,
+          "valid": true,
+          "weight": 0.5012099355363476
+        },
+        {
+          "uid": 2,
+          "reward": 0.7071072613597434,
+          "latency_ms": 346.0915209725499,
+          "valid": true,
+          "weight": 0.49879006446365237
+        }
+      ]
+    }
+  ]
+}

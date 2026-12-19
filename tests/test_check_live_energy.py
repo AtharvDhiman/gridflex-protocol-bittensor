@@ -170,3 +170,54 @@ def test_renewal_notice_before_expiry(monkeypatch, capsys, days, code, warn):
     out = capsys.readouterr()
     assert ("::warning::" in out.out) is warn
     assert ("Renew from the owner PC" in out.err) is bool(code)
+
+
+@pytest.mark.parametrize("error", [TimeoutError, ConnectionResetError])
+def test_reconnects_once_and_reports_interruption(data, monkeypatch, capsys, error):
+    calls = []
+    pauses = []
+
+    def request(path):
+        calls.append(path)
+        if len(calls) == 1:
+            raise error("private detail")
+        return data[path]
+
+    monkeypatch.setattr(monitor, "_request", request)
+    monkeypatch.setattr(monitor.time, "sleep", pauses.append)
+    assert monitor.check() == (123, 25, 1)
+    assert calls == [
+        "/health/ready",
+        "/health/ready",
+        "/miners/1/health/ready",
+        "/miners/2/health/ready",
+        "/v1/live",
+    ]
+    assert pauses == [2]
+    warning = capsys.readouterr().err
+    assert "retrying once" in warning and "private detail" not in warning
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected_requests"),
+    [
+        (TimeoutError, 2),
+        (monitor.CheckFailed, 1),
+        (ValueError, 1),
+        (monitor.http.client.BadStatusLine, 1),
+    ],
+)
+def test_persistent_errors_fail_and_invalid_data_is_never_retried(
+    monkeypatch, failure, expected_requests
+):
+    calls = []
+
+    def request(path):
+        calls.append(path)
+        raise failure("unavailable")
+
+    monkeypatch.setattr(monitor, "_request", request)
+    monkeypatch.setattr(monitor.time, "sleep", lambda _: None)
+    with pytest.raises(monitor.CheckFailed):
+        monitor.fetch("/v1/live")
+    assert calls == ["/v1/live"] * expected_requests

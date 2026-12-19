@@ -1,5 +1,21 @@
 # Subnet scalability
 
+## Five minutes with 100 simulated miners
+
+On 19 December 2026, one Linux environment under WSL ran 100 persistent GridAlpha services in one event loop. The [generated result](../benchmarks/continuity/sustained-100-20261219.json) records **23,900 verified responses from 23,900 attempts** in 239 rounds over 300.05 seconds. The slowest round's 95th percentile was 545.63 ms. Peak memory sampled at round boundaries was 88.52 MiB. We used eight concurrent requests with a one-second pause between rounds.
+
+This test stresses local signature verification and dispatch. The machine also ran other development work. The run does not measure independent operators, wide-area transport, settlement, or 100 heavy optimizers. The [hosted pair and two cloud reproductions](CONTINUITY.md) cover separate workloads. Older samples below include timeouts.
+
+To repeat on Linux, write to a new output path and compare the `soak` section. The separate `recovery` control deliberately makes one peer unavailable before the sustained sample.
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --locked --no-default-groups --group optimizer --group subnet \
+  python -m scripts.measure_subnet --soak-seconds 300 --soak-peers 100 --pause-seconds 1 \
+  --output .runtime/my-sustained-100.json
+```
+
+## Earlier measurements
+
 On 14 December 2026 `uv run --group subnet python -m scripts.measure_subnet` ran 10, 25, 50 and 100 distinct local signing identities through in-process ASGI at concurrency eight. Every response verified. This measures application signing, dispatch and checks on one host and excludes WAN latency, process scheduling across hosts and chain capacity.
 
 | Simulated miners | Verified | p95 round-trip | Wall time |
