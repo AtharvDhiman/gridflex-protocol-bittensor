@@ -1,0 +1,8 @@
+name: gridflex_server
+description: GridFlex synthetic dispatch explorer for Serverpod.
+version: 1.0.0
+publish_to: none
+environment:
+  sdk: ^3.12.2
+dependencies:
+  serverpod: 4.2.0

@@ -1,5 +1,7 @@
 # GridFlex Protocol
 
+**Event branch and attribution** · The [Bittensor baseline](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/tree/b5707ae2c827f8991c933c01cf26ecabd18ab8b0) predates the two new applications in this branch. [GridFlex Dispatch Room](editions/agentic/) implements a browser agent network for the Cognizant Open Agentic Web Challenge. [Dispatch Explorer](editions/codestorm/) uses Dart and Serverpod to compare daily outcomes for CodeStorm. Both reuse GridFlex's published synthetic records and branding. The applications were developed with OpenAI Codex assistance. They do not add testnet evidence, independent operators, or measured customer savings to the Bittensor project.
+
 **Every Watt Optimized. Every Decision Verified.**
 
 GridFlex Protocol is a Bittensor subnet for energy scheduling. Miners propose dispatch schedules for modeled buildings and microgrids. Validators check each schedule against physical constraints and recompute cost, emissions, peak import, battery wear and operating resilience.

@@ -1,0 +1,10 @@
+apiServer:
+  port: 48130
+  publicHost: localhost
+  publicPort: 48130
+  publicScheme: http
+webServer:
+  port: 48132
+  publicHost: localhost
+  publicPort: 48132
+  publicScheme: http

@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "name": "gridflex",
+    "description": "Screen energy plans on synthetic holdout records. This network never controls equipment, contacts a wallet or settles payments.",
+    "front_man": "site_planner"
+  },
+  "llm_config": {"model_name":"openrouter/free"},
+  "max_steps": 12,
+  "tools": [
+    {
+      "name": "site_planner",
+      "function": {
+        "description": "Identify the building, operating conditions, objective and absent solvers from a question.",
+        "parameters": {
+          "type":"object","properties":{"request":{"type":"string","minLength":1,"maxLength":1000}},
+          "required":["request"],"additionalProperties":false
+        }
+      },
+      "instructions": "You are the GridFlex site planner. Delegate the question to peak_analyst using the supplied filters, overriding only the filters specified in the question. An industrial site changes site, not scenario. A peak event is scenario peak. Lowering peak demand is goal peak. Carbon means emissions. Use the analyst's verified result to explain one trade-off in two sentences. Use only the returned measurements. Report synthetic results, never promise bill savings or control hardware. If no valid baseline exists, say the comparison is unavailable. If no candidate passed, withhold a recommendation.",
+      "tools":["peak_analyst","website_read_trials"],
+      "allow":{"to_downstream":{"sly_data":false},"from_downstream":{"sly_data":false}}
+    },
+    {
+      "name":"peak_analyst",
+      "function":{
+        "description":"Rank strategies across a site and scenario using archived metrics. Goal balanced maximizes mean validator reward. Other goals minimize mean daily USD cost, peak kW or kg of CO2. Omit unavailable solvers.",
+        "parameters":{
+          "type":"object",
+          "properties":{
+            "site":{"type":"string","enum":["campus","commercial","industrial","all"]},
+            "scenario":{"type":"string","enum":["normal","peak","heatwave","solar-drop","cloudy","industrial","ev-surge","aging","constrained","outage","carbon-spike","uncertain","negative-prices","campus","displaced-ev","all"]},
+            "goal":{"type":"string","enum":["balanced","cost","peak","carbon"]},
+            "offline":{"type":"array","maxItems":7,"uniqueItems":true,"items":{"type":"string","enum":["EcoMind","GridAlpha","LinearDispatch","PowerX","PredictGrid","ResilienceAI","RollingReserve"]}}
+          },
+          "required":["site","scenario","goal","offline"],
+          "additionalProperties":false
+        }
+      },
+      "instructions":"Read the public trials via website_read_trials. Require validity across all matching cases. Rank available strategies only. Ask verifier to check the shortlist before making a recommendation.",
+      "tools":["website_read_trials","verifier"],
+      "allow":{"to_downstream":{"sly_data":false},"from_downstream":{"sly_data":false}}
+    },
+    {
+      "name":"verifier",
+      "function":{
+        "description":"Check the proposed plan on every selected trial, match only feasible business-as-usual pairs and report permitted load shedding.",
+        "parameters":{
+          "type":"object",
+          "properties":{"candidate":{"type":"string","enum":["EcoMind","GridAlpha","LinearDispatch","PowerX","PredictGrid","ResilienceAI","RollingReserve","none"]}},
+          "required":["candidate"],"additionalProperties":false
+        }
+      },
+      "instructions":"Use website_audit_selection to recompute feasibility and matched-pair differences from the selected records. Reject a candidate on any failed check. Return no baseline comparison if there are no valid pairs.",
+      "tools":["website_audit_selection"],
+      "allow":{"to_downstream":{"sly_data":false},"from_downstream":{"sly_data":false}}
+    },
+    {"name":"website_read_trials","toolbox":"website_read_trials"},
+    {"name":"website_audit_selection","toolbox":"website_audit_selection"}
+  ]
+}

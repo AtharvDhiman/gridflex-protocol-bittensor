@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c0e0f">
+<meta name="description" content="Run an energy planning agent network in your browser. Compare seven strategies on 180 synthetic days and see when a recommendation must be withheld.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://openrouter.ai; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Dispatch room · GridFlex</title>
+<link rel="icon" href="mark.svg">
+<link rel="agent-manifest" href="./agent-manifest.json" type="application/json">
+<link rel="stylesheet" href="./room.css">
+<script src="./runtime.js" defer></script>
+<script src="./site.js" defer></script>
+<script src="./room.js" defer></script>
+</head>
+<body>
+<header><nav>
+  <a class="brand" href="./"><img src="./mark.svg" width="34" height="34" alt="">GridFlex<em>Protocol</em></a>
+  <div class="links">
+    <a href="#compare">Compare</a><a href="#process">Agent activity</a>
+    <a href="agent-manifest.json" target="_blank" rel="noopener">Manifest <span>↗</span></a>
+  </div>
+  <div class="mode"><i class="dot"></i>Browser simulation</div>
+</nav></header>
+<main>
+  <div class="intro">
+    <div><div class="kicker"><span>///</span> Open Agentic Web</div>
+    <h1>Dispatch room</h1></div>
+    <p>Explore how a building could use electricity. Compare seven strategies across 180 synthetic days, with a decision you can trace.</p>
+  </div>
+  <div class="deck">
+    <section class="box controls" aria-label="Scenario controls">
+      <form id="questionForm" autocomplete="off">
+        <label for="query">Ask the planning agents</label>
+        <div class="entry"><textarea id="query" rows="2" data-agent-check="input" maxlength="380" placeholder="Try a question or use the controls below">Which plan keeps campus demand lowest on peak days?</textarea>
+        <button id="send" type="submit" data-agent-check="send" aria-label="Send question" title="Send question"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></div>
+        <details id="modelPanel"><summary>Optional model · OpenRouter Free</summary>
+          <p>Without a key, questions use local rules. Enter a temporary key and press Send to share your question, public filters and trial summary with <a href="https://openrouter.ai/openrouter/free" target="_blank" rel="noopener">OpenRouter Free</a> in up to two requests. Providers may log prompts. Use only synthetic scenarios. The field clears after sending.</p>
+          <label for="apiKey">OpenRouter API key</label><input type="password" data-agent-check="key" id="apiKey" name="apiKey" placeholder="Optional · one question only" autocomplete="off" spellcheck="false">
+        </details>
+      </form>
+      <div class="sep"><span>Or set a scenario</span></div>
+      <div class="inputs">
+        <label>Site<select id="site"><option value="campus">Campus</option><option value="commercial">Commercial</option><option value="industrial">Industrial</option><option value="all">All sites</option></select></label>
+        <label>Conditions<select id="scenario"></select></label>
+      </div>
+      <fieldset><legend>Priority</legend><div id="goals" class="choices">
+        <button data-goal="balanced" aria-pressed="true">Balanced</button>
+        <button data-goal="cost" aria-pressed="false">Cost</button>
+        <button data-goal="peak" aria-pressed="false">Peak</button>
+        <button data-goal="carbon" aria-pressed="false">Carbon</button>
+      </div></fieldset>
+      <div class="bottom"><button id="outage">Remove top strategy</button><button class="plain" id="reset">Reset</button></div>
+    </section>
+    <section class="box result" aria-label="Decision">
+      <div class="scene">
+        <canvas id="city" aria-hidden="true"></canvas>
+        <div class="scene-top"><span class="pill" id="scope">Campus · Peak demand</span><span class="sample" id="count"></span></div>
+        <div class="scene-text" aria-live="polite">
+          <div class="kicker" id="pickLabel">Selected strategy</div>
+          <h2 id="winner">Evaluating…</h2>
+          <p id="why"></p>
+        </div>
+      </div>
+      <div class="figures" id="metrics"></div>
+      <div class="subtitle" id="comparison"></div>
+    </section>
+  </div>
+  <p role="status" id="status" aria-live="polite"></p>
+  <section class="box ranking" id="compare">
+    <div class="sectionHead"><div><h2>Strategy comparison</h2><p>Switch off any strategy to test a fallback. A recommendation must cover every selected day.</p></div>
+      <button id="restore" class="plain">Enable all</button>
+    </div>
+    <div class="tableWrap"><table><thead><tr><th>Strategy</th><th>Daily cost</th><th>Peak import</th><th>CO₂</th><th>Valid days</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="rule">Balanced ranks eligible strategies by mean recorded reward. Other priorities minimize the specified daily average. The original validator scores individual days separately.</div>
+  </section>
+  <section class="box log" id="process">
+    <div class="sectionHead"><div><h2>Agent activity</h2><p id="agentMode">This browser runs the network.</p></div><button class="plain" id="download">Download decision ↓</button></div>
+    <ol id="trace"></ol>
+    <p id="modelNote"></p>
+  </section>
+  <footer>
+    <p>Based on archived GridFlex simulations. No live meter data, equipment control or blockchain transactions. The illustration represents a site, not measured power flow.</p>
+    <div><a href="./agent-network.json">Network ↗</a><a href="https://github.com/AtharvDhiman/gridflex-protocol-bittensor/blob/main/docs/HELDOUT_DISPATCH.md">Method ↗</a><a href="https://gridflex-protocol.onrender.com/console/evidence/">Evidence lab ↗</a></div>
+  </footer>
+</main>
+</body>
+</html>

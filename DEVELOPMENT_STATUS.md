@@ -1,5 +1,9 @@
 # Development status
 
+## Separate event applications · 19 December 2026 IST
+
+The event branch preserves the Bittensor baseline at `b5707ae`. Two new applications reuse its unchanged synthetic archive. [Dispatch Room](https://atharvdhiman-gridflex-dispatch.static.hf.space/) passed the [official Stage 1 checker](https://github.com/cognizant-ai-labs/agentic-web/tree/b33d11b22326668f030ab7496083980b0b6fc5db/conformance) locally and over public HTTPS with scripted model responses. Live model inference remains unverified. [Dispatch Explorer](editions/codestorm/README.md) passed Dart analysis and local browser comparisons. Registration and deployment are separate from contest submission. Neither application controls physical equipment or signs transactions.
+
 Updated 2026-12-19 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
 
 ## Production verification and monitoring · 19 December 2026 IST

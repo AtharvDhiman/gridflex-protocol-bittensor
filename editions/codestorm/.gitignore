@@ -1,0 +1,6 @@
+.dart_tool/
+.scloud/
+scloud.yaml
+config/passwords.yaml
+server/config/passwords.yaml
+build/

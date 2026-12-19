@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1112">
+  <title>Dispatch explorer · GridFlex Protocol</title>
+  <link rel="icon" href="/lab/mark.svg">
+  <link rel="stylesheet" href="/lab/study.css">
+  <script defer src="/lab/study.js"></script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Project">
+      <a class="brand" href="/"><img src="/lab/mark.svg" width="38" height="38" alt=""><b>GridFlex</b><span>Protocol</span></a>
+      <a class="doc" href="https://github.com/AtharvDhiman/gridflex-protocol-bittensor/blob/main/docs/HELDOUT_DISPATCH.md">Methodology ↗</a>
+      <a class="sim" href="/console/scenarios/index.html">Open simulator <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <div class="lead">
+      <div>
+        <p class="eyebrow">Energy scheduling &nbsp; / &nbsp; Simulated study</p>
+        <h1>Dispatch explorer</h1>
+        <p>Compare electricity plans for the same simulated day. What changes when a solver drops out?</p>
+      </div>
+      <div class="total"><strong id="count">—</strong> scenarios selected</div>
+    </div>
+    <form id="controls">
+      <label>Building<select name="site"><option value="all">All buildings</option></select></label>
+      <label>Scenario<select name="condition"><option value="all">All scenarios</option></select></label>
+      <label>Solver availability<select name="mode">
+        <option value="competition">All seven solvers</option>
+        <option value="without_linear">Without LinearDispatch</option>
+        <option value="without_both">Without LinearDispatch &amp; PowerX</option>
+      </select></label>
+      <label>Compare against<select name="reference">
+        <option value="LinearDispatch">LinearDispatch</option>
+        <option value="PowerX">PowerX</option>
+        <option value="central_portfolio">Lowest cost of seven</option>
+        <option value="BusinessAsUsual">Business as usual</option>
+        <option value="competition">Full competition</option>
+      </select></label>
+      <button type="reset">Reset</button>
+    </form>
+    <p class="note" role="status" id="message">Loading the recorded results…</p>
+    <div id="results" hidden>
+      <div id="metrics"></div>
+      <div class="charts">
+        <section>
+          <h2>Daily cost difference</h2>
+          <p id="summary"></p>
+          <svg id="plot" viewBox="0 0 580 208" role="img" aria-label="Daily cost difference for all paired cases, sorted from low to high"></svg>
+          <div class="legend"><span>Lower cost</span><span>Same cost</span><span>Higher cost</span></div>
+        </section>
+        <section>
+          <h2>Winning solvers</h2>
+          <p id="note"></p>
+          <ol id="wins"></ol>
+        </section>
+      </div>
+      <details>
+        <summary>Inspect paired cases</summary>
+        <div class="scroll" tabindex="0" role="region" aria-label="Paired cases">
+          <table>
+            <thead><tr><th>Case ID</th><th>Building</th><th>Scenario</th><th>Winner</th><th>Reference</th><th>Cost</th><th>Difference</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </details>
+      <a href="/study" id="data">View selected data · JSON ↗</a>
+    </div>
+    <footer>
+      <p>Built for CodeStorm with AI assistance. The new Serverpod application compares outcomes day by day. The <a href="https://github.com/AtharvDhiman/gridflex-protocol-bittensor/tree/b5707ae2c827f8991c933c01cf26ecabd18ab8b0">GridFlex project, simulation and archive ↗</a> predate this edition and were built for the Bittensor Global Hackathon.</p>
+      <h2>What the numbers mean</h2>
+      <p>These are 180 synthetic cases from one operator. Each comparison uses only days where both plans were feasible. A grid outage can require limited noncritical load shedding. Cost includes modeled battery wear and demand charges.</p>
+      <p>Serverpod calculates the comparison from recorded plans. Filtering changes this view only. The <a href="https://gridflex-protocol.onrender.com/console/live/">public worker ↗</a> runs two solvers off chain. There are no equipment commands or blockchain transactions here.</p>
+      <a href="https://github.com/AtharvDhiman/gridflex-protocol-bittensor/blob/main/docs/HELDOUT_DISPATCH.md">Study methods and limitations ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

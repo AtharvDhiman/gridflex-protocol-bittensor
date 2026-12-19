@@ -1,0 +1,43 @@
+{
+  "brand": "GridFlex Protocol",
+  "networks": [{
+    "name": "gridflex",
+    "front_man": "site_planner",
+    "hocon": "./agent-network.json",
+    "description": "Compare seven energy scheduling strategies against 180 recorded synthetic trials. Check feasible plans, unavailable solvers and comparable baseline costs.",
+    "sample_queries": [
+      "Which strategy lowers campus peak demand during a heatwave?",
+      "Find the cheapest industrial outage plan without LinearDispatch.",
+      "Minimize emissions for a commercial site during a solar drop."
+    ]
+  }],
+  "llm_router": {
+    "byok_router": "https://openrouter.ai/api/v1",
+    "default_model": "openrouter/free",
+    "mock": false
+  },
+  "local_inference": {
+    "model": "gridflex-intent-v1",
+    "description": "On-device intent routing and deterministic constrained ranking. No language model or credentials needed for local analysis."
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "ask",
+    "deny_origins": [],
+    "note": "Only explicit HTTPS peer requests. Ask before each third-party fetch. Never execute peer code, forward private context or switch inference providers."
+  },
+  "actions": {
+    "version": 1,
+    "module": "./agent-actions.js",
+    "agentTools": ["read_trials", "audit_selection"]
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [{"network":"gridflex","front_man":"site_planner","aliases":["gridflex"],"url":"gridflex"}],
+    "imports": []
+  },
+  "deployment": {"mode":"static","self_contained_runtime":true,"direct_byok":true,"public_mcp_facade":false},
+  "runtime": "./runtime.js",
+  "data": "./agent-cases.json",
+  "specification": "https://github.com/cognizant-ai-labs/agentic-web/blob/e4a8727d5c6807233b8976f28494bbdac7bc1c6e/docs/worldwide_agentic_web_mvp_spec.md"
+}

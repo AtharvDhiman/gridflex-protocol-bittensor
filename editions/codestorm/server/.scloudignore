@@ -1,0 +1,16 @@
+config/passwords.yaml
+config/development.yaml
+config/production.yaml
+config/staging.yaml
+config/test.yaml
+.dart_tool/
+.scloud/
+.env*
+scloud.yaml
+test/
+tool/
+build/
+*.log
+*.key
+*.pem
+!web/compute/**/*.zip
