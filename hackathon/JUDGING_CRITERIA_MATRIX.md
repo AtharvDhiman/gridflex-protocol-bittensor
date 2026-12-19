@@ -2,11 +2,11 @@
 
 | Track 1 criterion | Weight | Implementation evidence |
 | --- | ---: | --- |
-| Incentive mechanism design | 30% | `gridflex/incentives.py`, independent feasibility gate, replay and weight book |
-| Technical execution | 25% | `gridflex/energy.py`, `gridflex/transport.py`, [57 passing Python tests](../FINAL_TEST_REPORT.md), benchmark artifacts and [public subnet registration](../benchmarks/testnet/registration-721.json) |
-| Market relevance and commercial potential | 15% | Scenario Studio, enterprise workspace, ROI and [go-to-market plan](GO_TO_MARKET.md) |
-| Suitability for Bittensor | 10% | Versioned dispatch commodity, signed HTTP and SDK adapter in `neurons/` |
-| Scalability and economic sustainability | 10% | `workers/jobs.py`, Postgres leasing migration and economics simulator |
+| Incentive mechanism design | 30% | [Equivalent-plan grouping](../docs/REWARD_POLICY.md), eligibility gate and archived signed replay |
+| Technical execution | 25% | [Testnet commitment and reveal](TESTNET_EVIDENCE.md), signed recovery and [interactive evidence](https://gridflex-protocol.onrender.com/console/evidence/) |
+| Market relevance and commercial potential | 15% | [Monthly billing comparison](../docs/SITE_ECONOMICS.md) with a demand charge, cycling wear and service fees |
+| Suitability for Bittensor | 10% | [Solver loss and centralized comparisons](../docs/HELDOUT_DISPATCH.md) show the value and limits of redundancy |
+| Scalability and economic sustainability | 10% | [Two cloud runs and separate verification](../docs/CONTINUITY.md), [zero-emission pricing model](../docs/ECONOMIC_MODEL.md) |
 | Go-to-market strategy | 10% | [Pilot plan and pricing experiments](GO_TO_MARKET.md) |
 
 | Deliverable | Status | Evidence |

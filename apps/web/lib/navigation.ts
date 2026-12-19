@@ -11,7 +11,7 @@ export const groups=[
     ["carbon","Carbon intelligence",Sun],["models","Model registry",Database],
   ]},
   {name:"Subnet",items:[
-    ["live","Live leaderboard",Radio],
+    ["live","Live leaderboard",Radio],["evidence","Evidence lab",Activity],
     ["arena","AI miner arena",Cpu],["validators","Validator center",ShieldCheck],["incentives","Incentive explorer",CircleDollarSign],
     ["network","Blockchain explorer",Grid2X2],["attack","Attack lab",FlaskConical],["benchmarks","Benchmark lab",ChartNoAxesCombined],
   ]},

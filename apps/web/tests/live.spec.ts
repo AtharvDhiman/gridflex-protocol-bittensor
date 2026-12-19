@@ -69,6 +69,25 @@ async function feed(page: Page, read: () => ReturnType<typeof snapshot> | null,
 
 const status = (page: Page, value: string) =>
   page.getByRole("main").getByRole("status").filter({ hasText: value });
+
+test("a verified advisory during a pause never replaces the last complete leaderboard",async({page})=>{
+  const data=snapshot();
+  data.status="paused";
+  await feed(page,()=>data);
+  await page.route("**/v1/continuity",route=>route.fulfill({
+    headers:{"Access-Control-Allow-Origin":"*"},
+    json:{mode:data.mode, operator_count:1, chain_writes:false, status:"advisory-only", scored:false,
+      uid:2,strategy:"PowerX",block:data.last_round.block+15,
+      evaluated_at:data.server_time-1, expires_at:data.server_time+150},
+  }));
+  await page.goto("/console/live/");
+  const notice=page.getByText(/Backup plan from PowerX/);
+  await expect(notice).toBeVisible();
+  await expect(page.locator(".live-rankings li[data-uid]")).toHaveCount(2);
+  data.status="online";
+  await page.getByRole("button",{name:"Refresh live data"}).click();
+  await expect(notice).toHaveCount(0);
+});
 const rankings = (page: Page) =>
   page.getByRole("list", { name: "Miner rankings" }).getByRole("listitem");
 const refresh = (page: Page) => page.getByRole("button", { name: "Refresh live data" });

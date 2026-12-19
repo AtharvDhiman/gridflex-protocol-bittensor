@@ -1,0 +1,703 @@
+{
+  "provenance": "offline-synthetic-holdout-v1",
+  "method": {
+    "profiles": [
+      {
+        "building": "campus",
+        "battery_kwh": 120,
+        "ev_kwh": 82,
+        "solar_scale": 1,
+        "peak_price": 0.39,
+        "uncertainty": 0.12
+      },
+      {
+        "building": "commercial",
+        "battery_kwh": 85,
+        "ev_kwh": 38,
+        "solar_scale": 1.15,
+        "peak_price": 0.32,
+        "uncertainty": 0.05
+      },
+      {
+        "building": "industrial",
+        "battery_kwh": 165,
+        "ev_kwh": 115,
+        "solar_scale": 0.8,
+        "peak_price": 0.5,
+        "uncertainty": 0.24
+      }
+    ],
+    "kind_order": [
+      "normal",
+      "peak",
+      "heatwave",
+      "solar-drop",
+      "cloudy",
+      "industrial",
+      "ev-surge",
+      "aging",
+      "constrained",
+      "outage",
+      "carbon-spike",
+      "uncertain",
+      "negative-prices",
+      "campus",
+      "displaced-ev"
+    ],
+    "replicates_per_cell": 4,
+    "first_seed": 7210000,
+    "ranking_seed_start": 7300000,
+    "ranking_replays": 4,
+    "blind_seed_start": 7400000,
+    "blind_replays": 8,
+    "reward_weights": {
+      "cost": 0.35,
+      "peak": 0.2,
+      "robustness": 0.15,
+      "carbon": 0.15,
+      "battery": 0.1,
+      "latency": 0.05
+    },
+    "bootstrap_seed": 46154,
+    "resamples": 2000,
+    "strata": [
+      "building",
+      "kind"
+    ],
+    "delta": "policy minus reference on feasible pairs",
+    "outage_method": "Remove solver replies after local simulation, retaining the feasibility reference."
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "python": "3.12.11",
+    "logical_cpus": 12,
+    "physical_cpus": 6,
+    "memory_bytes": 7887233024,
+    "versions": {
+      "numpy": "2.2.6",
+      "scipy": "1.15.3",
+      "onnxruntime": "1.22.1",
+      "pydantic": "2.12.5"
+    }
+  },
+  "measured_at": "2026-12-19T08:00:04.875330+00:00",
+  "simulation_time_s": 184.8446260999999,
+  "cases_sha256_lf": "03b994c237e3ffa6a024d5d375646c617198289b94168f896ce5c56e1ff6014e",
+  "scenario_count": 180,
+  "statuses": {
+    "complete": 180
+  },
+  "selections": {
+    "competition": {
+      "feasible": 180,
+      "missing": 0,
+      "counts": {
+        "LinearDispatch": 140,
+        "ResilienceAI": 31,
+        "PowerX": 5,
+        "PredictGrid": 2,
+        "RollingReserve": 2
+      }
+    },
+    "central_portfolio": {
+      "feasible": 180,
+      "missing": 0,
+      "counts": {
+        "LinearDispatch": 120,
+        "PowerX": 39,
+        "ResilienceAI": 13,
+        "PredictGrid": 8
+      }
+    },
+    "without_linear": {
+      "feasible": 180,
+      "missing": 0,
+      "counts": {
+        "ResilienceAI": 78,
+        "PredictGrid": 53,
+        "PowerX": 47,
+        "RollingReserve": 2
+      }
+    },
+    "without_both": {
+      "feasible": 180,
+      "missing": 0,
+      "counts": {
+        "ResilienceAI": 108,
+        "PredictGrid": 70,
+        "RollingReserve": 2
+      }
+    },
+    "BusinessAsUsual": {
+      "feasible": 164,
+      "missing": 16,
+      "counts": {
+        "BusinessAsUsual": 164
+      }
+    },
+    "LinearDispatch": {
+      "feasible": 180,
+      "missing": 0,
+      "counts": {
+        "LinearDispatch": 180
+      }
+    },
+    "PowerX": {
+      "feasible": 180,
+      "missing": 0,
+      "counts": {
+        "PowerX": 180
+      }
+    }
+  },
+  "comparisons": {
+    "competition_vs_BusinessAsUsual": {
+      "paired": 164,
+      "excluded": 16,
+      "metrics": {
+        "cost": {
+          "policy_mean": 213.60123843000704,
+          "reference_mean": 265.73946804838414,
+          "paired": 164,
+          "mean_delta": -52.13822961837711,
+          "median_delta": -45.343012115502944,
+          "paired_standardized_effect": -3.1927595869727905,
+          "stratified_bootstrap_ci95": [
+            -52.5324999906582,
+            -51.730110634778946
+          ]
+        },
+        "peak": {
+          "policy_mean": 41.55644618358233,
+          "reference_mean": 61.35262701219512,
+          "paired": 164,
+          "mean_delta": -19.796180828612794,
+          "median_delta": -19.38617526506063,
+          "paired_standardized_effect": -3.615037767106937,
+          "stratified_bootstrap_ci95": [
+            -20.03263305238772,
+            -19.559794634681083
+          ]
+        },
+        "emissions": {
+          "policy_mean": 304.09435804545586,
+          "reference_mean": 341.97422505403415,
+          "paired": 164,
+          "mean_delta": -37.87986700857831,
+          "median_delta": -34.084015474156956,
+          "paired_standardized_effect": -3.1326767449488755,
+          "stratified_bootstrap_ci95": [
+            -38.11685067076361,
+            -37.6253748221875
+          ]
+        },
+        "wear": {
+          "policy_mean": 3.7500673110453233,
+          "reference_mean": 0.0,
+          "paired": 164,
+          "mean_delta": 3.7500673110453233,
+          "median_delta": 3.4850537903496908,
+          "paired_standardized_effect": 3.849937064028509,
+          "stratified_bootstrap_ci95": [
+            3.7117062960522755,
+            3.786708125526407
+          ]
+        },
+        "shed_kwh": {
+          "policy_mean": 0.0,
+          "reference_mean": 0.0,
+          "paired": 164,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "blind_robustness": {
+          "policy_mean": 1.0,
+          "reference_mean": 0.9999873936107007,
+          "paired": 164,
+          "mean_delta": 1.260638929932147e-05,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.07808688094430302,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            3.781916789796441e-05
+          ]
+        }
+      }
+    },
+    "competition_vs_LinearDispatch": {
+      "paired": 180,
+      "excluded": 0,
+      "metrics": {
+        "cost": {
+          "policy_mean": 215.31892759890042,
+          "reference_mean": 214.88016584212002,
+          "paired": 180,
+          "mean_delta": 0.4387617567803943,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.18858215646762597,
+          "stratified_bootstrap_ci95": [
+            0.21250542590950341,
+            0.6589099427130911
+          ]
+        },
+        "peak": {
+          "policy_mean": 42.52086315332286,
+          "reference_mean": 42.977331936299926,
+          "paired": 180,
+          "mean_delta": -0.4564687829770677,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.15687897122974614,
+          "stratified_bootstrap_ci95": [
+            -0.5180898216276197,
+            -0.4037515207884359
+          ]
+        },
+        "emissions": {
+          "policy_mean": 305.170046291938,
+          "reference_mean": 303.9985659578455,
+          "paired": 180,
+          "mean_delta": 1.1714803340924416,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.4096778374828775,
+          "stratified_bootstrap_ci95": [
+            0.9679162268646807,
+            1.3959745187327135
+          ]
+        },
+        "wear": {
+          "policy_mean": 3.855356714599283,
+          "reference_mean": 4.163422260263255,
+          "paired": 180,
+          "mean_delta": -0.3080655456639722,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.2568446028886988,
+          "stratified_bootstrap_ci95": [
+            -0.34491577380144245,
+            -0.27462873763148754
+          ]
+        },
+        "shed_kwh": {
+          "policy_mean": 0.44961777777777795,
+          "reference_mean": 0.44961777777777795,
+          "paired": 180,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "blind_robustness": {
+          "policy_mean": 0.9969711024456878,
+          "reference_mean": 0.9969711024456878,
+          "paired": 180,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "competition_vs_PowerX": {
+      "paired": 180,
+      "excluded": 0,
+      "metrics": {
+        "cost": {
+          "policy_mean": 215.31892759890042,
+          "reference_mean": 215.57932371914026,
+          "paired": 180,
+          "mean_delta": -0.2603961202398584,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.057688366861477484,
+          "stratified_bootstrap_ci95": [
+            -0.6007218423768858,
+            0.10724548781499732
+          ]
+        },
+        "peak": {
+          "policy_mean": 42.52086315332286,
+          "reference_mean": 43.46404769371016,
+          "paired": 180,
+          "mean_delta": -0.9431845403872726,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.23746492187301224,
+          "stratified_bootstrap_ci95": [
+            -1.1946288969898287,
+            -0.7022380907905182
+          ]
+        },
+        "emissions": {
+          "policy_mean": 305.170046291938,
+          "reference_mean": 309.0158044483026,
+          "paired": 180,
+          "mean_delta": -3.845758156364636,
+          "median_delta": -3.4608567920606674,
+          "paired_standardized_effect": -0.6265139633263106,
+          "stratified_bootstrap_ci95": [
+            -4.257351223717115,
+            -3.4337874698049013
+          ]
+        },
+        "wear": {
+          "policy_mean": 3.855356714599283,
+          "reference_mean": 4.192830546653232,
+          "paired": 180,
+          "mean_delta": -0.3374738320539493,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.2799133845680468,
+          "stratified_bootstrap_ci95": [
+            -0.38555609400107466,
+            -0.292122946912066
+          ]
+        },
+        "shed_kwh": {
+          "policy_mean": 0.44961777777777795,
+          "reference_mean": 0.449617777777778,
+          "paired": 180,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "blind_robustness": {
+          "policy_mean": 0.9969711024456878,
+          "reference_mean": 0.9968857977008343,
+          "paired": 180,
+          "mean_delta": 8.530474485345385e-05,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.08677465175638328,
+          "stratified_bootstrap_ci95": [
+            -1.410132546680629e-05,
+            0.00019031800976141618
+          ]
+        }
+      }
+    },
+    "competition_vs_central_portfolio": {
+      "paired": 180,
+      "excluded": 0,
+      "metrics": {
+        "cost": {
+          "policy_mean": 215.31892759890042,
+          "reference_mean": 214.8716469642841,
+          "paired": 180,
+          "mean_delta": 0.44728063461629414,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.19234852904858243,
+          "stratified_bootstrap_ci95": [
+            0.2211181763670351,
+            0.6665224912319893
+          ]
+        },
+        "peak": {
+          "policy_mean": 42.52086315332286,
+          "reference_mean": 42.95415181514636,
+          "paired": 180,
+          "mean_delta": -0.43328866182348347,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.14798438028404703,
+          "stratified_bootstrap_ci95": [
+            -0.5061914902612901,
+            -0.36956664121342464
+          ]
+        },
+        "emissions": {
+          "policy_mean": 305.170046291938,
+          "reference_mean": 305.3803011377119,
+          "paired": 180,
+          "mean_delta": -0.2102548457739123,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.047056563614626803,
+          "stratified_bootstrap_ci95": [
+            -0.5672648790574516,
+            0.14332122475419373
+          ]
+        },
+        "wear": {
+          "policy_mean": 3.855356714599283,
+          "reference_mean": 4.150941824322519,
+          "paired": 180,
+          "mean_delta": -0.29558510972323726,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.2463136262940615,
+          "stratified_bootstrap_ci95": [
+            -0.33229803693361315,
+            -0.2620802596479014
+          ]
+        },
+        "shed_kwh": {
+          "policy_mean": 0.44961777777777795,
+          "reference_mean": 0.449617777777778,
+          "paired": 180,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "blind_robustness": {
+          "policy_mean": 0.9969711024456878,
+          "reference_mean": 0.9969711024456878,
+          "paired": 180,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "without_linear_vs_competition": {
+      "paired": 180,
+      "excluded": 0,
+      "metrics": {
+        "cost": {
+          "policy_mean": 215.41153049960178,
+          "reference_mean": 215.31892759890042,
+          "paired": 180,
+          "mean_delta": 0.09260290070137774,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.15329053945987828,
+          "stratified_bootstrap_ci95": [
+            0.03411395830452935,
+            0.17963665671129248
+          ]
+        },
+        "peak": {
+          "policy_mean": 42.58400162124944,
+          "reference_mean": 42.52086315332286,
+          "paired": 180,
+          "mean_delta": 0.06313846792657775,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.11900490820333143,
+          "stratified_bootstrap_ci95": [
+            0.0033135872618111585,
+            0.13301775816812283
+          ]
+        },
+        "emissions": {
+          "policy_mean": 308.5965466802675,
+          "reference_mean": 305.170046291938,
+          "paired": 180,
+          "mean_delta": 3.4265003883295138,
+          "median_delta": 2.842643842735754,
+          "paired_standardized_effect": 0.8825052161097635,
+          "stratified_bootstrap_ci95": [
+            3.0870958286964805,
+            3.7587647448446173
+          ]
+        },
+        "wear": {
+          "policy_mean": 3.822996548940138,
+          "reference_mean": 3.855356714599283,
+          "paired": 180,
+          "mean_delta": -0.03236016565914467,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.23757677563382185,
+          "stratified_bootstrap_ci95": [
+            -0.047935048685846485,
+            -0.0167112966036922
+          ]
+        },
+        "shed_kwh": {
+          "policy_mean": 0.44961777777777795,
+          "reference_mean": 0.44961777777777795,
+          "paired": 180,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "blind_robustness": {
+          "policy_mean": 0.9970072456150528,
+          "reference_mean": 0.9969711024456878,
+          "paired": 180,
+          "mean_delta": 3.6143169365029e-05,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.09625515953649903,
+          "stratified_bootstrap_ci95": [
+            -6.46608954450086e-06,
+            8.282921372460068e-05
+          ]
+        }
+      }
+    },
+    "without_linear_vs_PowerX": {
+      "paired": 180,
+      "excluded": 0,
+      "metrics": {
+        "cost": {
+          "policy_mean": 215.41153049960178,
+          "reference_mean": 215.57932371914026,
+          "paired": 180,
+          "mean_delta": -0.16779321953848236,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.03821594562884713,
+          "stratified_bootstrap_ci95": [
+            -0.5248086284395984,
+            0.2104187360256077
+          ]
+        },
+        "peak": {
+          "policy_mean": 42.58400162124944,
+          "reference_mean": 43.46404769371016,
+          "paired": 180,
+          "mean_delta": -0.8800460724606953,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.22389422712278087,
+          "stratified_bootstrap_ci95": [
+            -1.1364303858817082,
+            -0.6350295302789966
+          ]
+        },
+        "emissions": {
+          "policy_mean": 308.5965466802675,
+          "reference_mean": 309.0158044483026,
+          "paired": 180,
+          "mean_delta": -0.4192577680351227,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.09321860144363245,
+          "stratified_bootstrap_ci95": [
+            -0.8446013440527286,
+            -0.00749435736878515
+          ]
+        },
+        "wear": {
+          "policy_mean": 3.822996548940138,
+          "reference_mean": 4.192830546653232,
+          "paired": 180,
+          "mean_delta": -0.369833997713094,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.3073302650086278,
+          "stratified_bootstrap_ci95": [
+            -0.41572642648783004,
+            -0.3246932918311377
+          ]
+        },
+        "shed_kwh": {
+          "policy_mean": 0.44961777777777795,
+          "reference_mean": 0.449617777777778,
+          "paired": 180,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "blind_robustness": {
+          "policy_mean": 0.9970072456150528,
+          "reference_mean": 0.9968857977008343,
+          "paired": 180,
+          "mean_delta": 0.00012144791421848162,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.13560672029547854,
+          "stratified_bootstrap_ci95": [
+            2.8139602697691003e-05,
+            0.0002177175103934861
+          ]
+        }
+      }
+    },
+    "without_both_vs_competition": {
+      "paired": 180,
+      "excluded": 0,
+      "metrics": {
+        "cost": {
+          "policy_mean": 215.43010691028294,
+          "reference_mean": 215.31892759890042,
+          "paired": 180,
+          "mean_delta": 0.11117931138254751,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.18184261403426152,
+          "stratified_bootstrap_ci95": [
+            0.05187506306432081,
+            0.19703772295073435
+          ]
+        },
+        "peak": {
+          "policy_mean": 42.60957823175806,
+          "reference_mean": 42.52086315332286,
+          "paired": 180,
+          "mean_delta": 0.08871507843519208,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.15917991304009324,
+          "stratified_bootstrap_ci95": [
+            0.026441959642422377,
+            0.15985904830961578
+          ]
+        },
+        "emissions": {
+          "policy_mean": 308.6296542234701,
+          "reference_mean": 305.170046291938,
+          "paired": 180,
+          "mean_delta": 3.4596079315321093,
+          "median_delta": 3.000172876653579,
+          "paired_standardized_effect": 0.8677570626467845,
+          "stratified_bootstrap_ci95": [
+            3.137987956188901,
+            3.800767679743419
+          ]
+        },
+        "wear": {
+          "policy_mean": 3.81598473508685,
+          "reference_mean": 3.855356714599283,
+          "paired": 180,
+          "mean_delta": -0.03937197951243235,
+          "median_delta": 0.0,
+          "paired_standardized_effect": -0.26231944037264737,
+          "stratified_bootstrap_ci95": [
+            -0.05611136805320724,
+            -0.022707344765129134
+          ]
+        },
+        "shed_kwh": {
+          "policy_mean": 0.44961777777777795,
+          "reference_mean": 0.44961777777777795,
+          "paired": 180,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "paired_standardized_effect": null,
+          "stratified_bootstrap_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "blind_robustness": {
+          "policy_mean": 0.9970068217138974,
+          "reference_mean": 0.9969711024456878,
+          "paired": 180,
+          "mean_delta": 3.5719268209588594e-05,
+          "median_delta": 0.0,
+          "paired_standardized_effect": 0.10105725357421758,
+          "stratified_bootstrap_ci95": [
+            -3.976281634156716e-06,
+            7.408808652724702e-05
+          ]
+        }
+      }
+    }
+  }
+}

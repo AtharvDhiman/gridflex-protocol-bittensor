@@ -10,6 +10,10 @@ See the [engineering report](FINAL_DEVELOPMENT_REPORT.md), [implementation track
 
 ## Public testnet and demo
 
+**Try the [Evidence lab](https://gridflex-protocol.onrender.com/console/evidence/).** Stop a solver in a recorded [signed recovery drill](docs/CONTINUITY.md), compare [180 synthetic cases](docs/HELDOUT_DISPATCH.md), inspect [reward sharing](docs/REWARD_POLICY.md) and adjust the modeled fee on [three historical household bills](docs/SITE_ECONOMICS.md). [Browser edition](https://atharvdhiman-gridflex-protocol.static.hf.space/console/evidence/index.html) · [Short pitch](hackathon/PITCH_DECK.md).
+
+With LinearDispatch removed, the seven-strategy study still found 180 feasible plans at 0.043% higher mean cost than the full pool. With all solvers, competition cost $0.44 more per day than LinearDispatch alone and reduced peak import by 0.46 kW on average. The project has one operator. Independent adoption and site savings remain open questions.
+
 [Watch the film](https://gridflex-protocol.onrender.com/gridflex-testnet-721.mp4) or open the [cloud workspace](https://gridflex-protocol.onrender.com/console/workspace/). Choose **Continue with GitHub** to save up to 50 scenarios and results across devices. Private simulations run in your browser. Only an explicit save sends the inputs and optional result to Supabase. [Account access and limits](docs/PRIVATE_WORKSPACE.md)
 
 The [household meter replay](docs/METER_REPLAY.md) tests how battery dispatch affects cost and peak demand across 27 days of measured consumption under two hypothetical tariffs.

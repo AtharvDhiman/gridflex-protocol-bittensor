@@ -4,6 +4,8 @@
 
 ## Partner and maintainer · reproduce locally
 
+For an initial wallet-free run using standard GitHub runners, see [process recovery](CONTINUITY.md). A public fork can run the manual **GridFlex reproducibility trial** under Actions. The jobs exchange synthetic test records only. A successful run documents reproduction. A separately operated solver or validator needs the distinct trial below.
+
 Each person can run this separately on Linux or WSL with Python 3.12 and `uv` from the same clean repository revision. The first install needs package access. After installation the checks use only local processes and archived files. No wallet, funds or hosted account are required.
 
 ```sh

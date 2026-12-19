@@ -1,6 +1,20 @@
 # Development status
 
-Updated 2026-12-17 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
+Updated 2026-12-19 IST. GridFlex has a public Render demo, Bittensor testnet NetUID 721, signed miner and validator processes, an Energy Fibres landing page, scenario studio, independent dispatch verification, a FastAPI gateway and worker, SQLite storage, tested PostgreSQL migrations, an ONNX registry and an interactive digital twin. The notes below follow the order of development.
+
+## Evidence lab and worker rollout · 19 December 2026 IST
+
+The [interactive evidence view](apps/web/components/evidence-lab.tsx) compares a signed process recovery, [180 held-out synthetic cases](docs/HELDOUT_DISPATCH.md), [equivalent-plan weights](docs/REWARD_POLICY.md) and [historical household load](docs/SITE_ECONOMICS.md). The household example fails the assumed €5 monthly fee. No field savings, paying customers or independent operators are claimed. The owner retained the two existing GitHub invitations.
+
+[Cloud reproduction](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/50463099031) verified the five outage stages and 100 simulated peers on each of two hosted runners. A third job replayed both signed pairs per host and the original testnet messages. [Archived measurements and limitations](docs/CONTINUITY.md). The [worker release](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/50463188831) passed [CI](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/50463098428). Altare installed revision `5ab59eb` without changing the original volume or certificate. After a brief HTTP 503 during installation, the service started automatically. The monitor reported the new revision and two verified replies at observed testnet blocks 8,693,631 and 8,693,646. These were off-chain evaluations. No Discord link, paid upgrade or blockchain transaction occurred.
+
+Local Python tests passed 288 with four platform or SDK skips. Linux ran 67 worker and monitoring tests successfully. The original signed round replay verified four signatures and two plans. The new evidence view passed 320 and 1366 px tests, including both-solver outage and fee sensitivity. The static export also passed the advisory and recovery UI test. Rebuild its compact data with `python -m scripts.build_evidence` after approved benchmark refreshes.
+
+## HackQuest working prototype · 18 December 2026 IST
+
+The [GridFlex Protocol project](https://www.hackquest.io/projects/GridFlex-Protocol) is saved on HackQuest. The portal shows **Meets Entry Standard**. The project includes the logo, three gallery images, public demo, repository, film, pitch and testnet evidence. It distinguishes the single-operator testnet round from the recurring synthetic off-chain rounds.
+
+The [event](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) still offers submission. No event receipt or organizer decision has been verified. The general form requires a wallet address and does not specify a network. Reuse the existing project and check for a receipt before submitting. The working prototype deadline is 22 December 2026 at 21:29 IST.
 
 ## Account access and pilot preparation · 17 December 2026 IST
 

@@ -1,0 +1,225 @@
+{
+  "recorded": "2026-12-19T08:02:10.620641+00:00",
+  "steps": [
+    {
+      "stage": "ready",
+      "offline": [],
+      "verified": [
+        1,
+        2
+      ],
+      "selected": "LinearDispatch",
+      "outcome": "pair",
+      "elapsed_ms": 1734.27
+    },
+    {
+      "stage": "primary-offline",
+      "offline": [
+        1
+      ],
+      "verified": [
+        2
+      ],
+      "selected": "PowerX",
+      "outcome": "advisory-only",
+      "elapsed_ms": 114.96
+    },
+    {
+      "stage": "both-offline",
+      "offline": [
+        1,
+        2
+      ],
+      "verified": [],
+      "selected": null,
+      "outcome": "no-plan",
+      "elapsed_ms": 62.34
+    },
+    {
+      "stage": "secondary-offline",
+      "offline": [
+        2
+      ],
+      "verified": [
+        1
+      ],
+      "selected": "LinearDispatch",
+      "outcome": "advisory-only",
+      "elapsed_ms": 118.39
+    },
+    {
+      "stage": "recovered",
+      "offline": [],
+      "verified": [
+        1,
+        2
+      ],
+      "selected": "LinearDispatch",
+      "outcome": "pair",
+      "elapsed_ms": 171.45
+    }
+  ],
+  "comparisons": {
+    "LinearDispatch": {
+      "paired": 180,
+      "delta": {
+        "cost": 0.4388,
+        "peak": -0.4565,
+        "emissions": 1.1715,
+        "wear": -0.3081
+      },
+      "interval": [
+        0.2125,
+        0.6589
+      ],
+      "mean": 215.3189,
+      "reference": 214.8802
+    },
+    "PowerX": {
+      "paired": 180,
+      "delta": {
+        "cost": -0.2604,
+        "peak": -0.9432,
+        "emissions": -3.8458,
+        "wear": -0.3375
+      },
+      "interval": [
+        -0.6007,
+        0.1072
+      ],
+      "mean": 215.3189,
+      "reference": 215.5793
+    },
+    "Central portfolio": {
+      "paired": 180,
+      "delta": {
+        "cost": 0.4473,
+        "peak": -0.4333,
+        "emissions": -0.2103,
+        "wear": -0.2956
+      },
+      "interval": [
+        0.2211,
+        0.6665
+      ],
+      "mean": 215.3189,
+      "reference": 214.8716
+    },
+    "Business as usual": {
+      "paired": 164,
+      "delta": {
+        "cost": -52.1382,
+        "peak": -19.7962,
+        "emissions": -37.8799,
+        "wear": 3.7501
+      },
+      "interval": [
+        -52.5325,
+        -51.7301
+      ],
+      "mean": 213.6012,
+      "reference": 265.7395
+    },
+    "Without LinearDispatch": {
+      "paired": 180,
+      "delta": {
+        "cost": 0.0926,
+        "peak": 0.0631,
+        "emissions": 3.4265,
+        "wear": -0.0324
+      },
+      "interval": [
+        0.0341,
+        0.1796
+      ],
+      "mean": 215.4115,
+      "reference": 215.3189
+    },
+    "Without both": {
+      "paired": 180,
+      "delta": {
+        "cost": 0.1112,
+        "peak": 0.0887,
+        "emissions": 3.4596,
+        "wear": -0.0394
+      },
+      "interval": [
+        0.0519,
+        0.197
+      ],
+      "mean": 215.4301,
+      "reference": 215.3189
+    }
+  },
+  "cases": 180,
+  "wins": {
+    "LinearDispatch": 140,
+    "ResilienceAI": 31,
+    "PowerX": 5,
+    "PredictGrid": 2,
+    "RollingReserve": 2
+  },
+  "withoutPrimary": {
+    "ResilienceAI": 78,
+    "PredictGrid": 53,
+    "PowerX": 47,
+    "RollingReserve": 2
+  },
+  "withoutBoth": {
+    "ResilienceAI": 108,
+    "PredictGrid": 70,
+    "RollingReserve": 2
+  },
+  "credits": {
+    "two_plans": {
+      "observe": 0.49943913668308665,
+      "share": 0.49943913668308665,
+      "equivalent-v1": 0.49943913668308665
+    },
+    "0": {
+      "observe": 0.6661679350158851,
+      "share": 0.49943913668308665,
+      "equivalent-v1": 0.49943913668308665
+    },
+    "0.01": {
+      "observe": 0.6661704323864551,
+      "share": 0.6661704323864551,
+      "equivalent-v1": 0.49944475154462553
+    },
+    "0.02": {
+      "observe": 0.6661729297196601,
+      "share": 0.6661729297196601,
+      "equivalent-v1": 0.6661729297196601
+    }
+  },
+  "site": {
+    "source": {
+      "dataset": "Hebrail & Berard (2006), Individual Household Electric Power Consumption, UCI",
+      "doi": "https://doi.org/10.24432/C58K54",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "archive_sha256": "9f84b46ade8a2d8e1286ec4b2b6c2987a45a755c59f263be3b3b3d10dfbda3ff",
+      "transformation": "Fixed-block mean of Global_active_power using source clock labels"
+    },
+    "demandRate": 10,
+    "months": [
+      {
+        "month": "2007-05",
+        "days": 31,
+        "saving": 3.571683,
+        "vsSpread": -0.610295
+      },
+      {
+        "month": "2008-04",
+        "days": 30,
+        "saving": 1.007441,
+        "vsSpread": 0.395886
+      },
+      {
+        "month": "2008-09",
+        "days": 30,
+        "saving": 2.728573,
+        "vsSpread": -0.418427
+      }
+    ]
+  }
+}

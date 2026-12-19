@@ -1,0 +1,401 @@
+{
+  "source": {
+    "dataset": "Hebrail & Berard (2006), Individual Household Electric Power Consumption, UCI",
+    "doi": "https://doi.org/10.24432/C58K54",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "archive_sha256": "9f84b46ade8a2d8e1286ec4b2b6c2987a45a755c59f263be3b3b3d10dfbda3ff",
+    "transformation": "Fixed-block mean of Global_active_power using source clock labels"
+  },
+  "scope": "Simulated battery, tariff and fees. No live control, commercial pilot or revenue.",
+  "forecast": "Day 1 idle, prior day thereafter, fixed hourly battery power, no export credit, one peak per month",
+  "assumptions": {
+    "interval_minutes": 15,
+    "tariff_eur_kwh": [
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.12,
+      0.34,
+      0.34,
+      0.34,
+      0.34,
+      0.12,
+      0.12,
+      0.12
+    ],
+    "demand_eur_kw": 10,
+    "import_kw": 12,
+    "export_kw": 2,
+    "battery": {
+      "capacity_kwh": 5.0,
+      "initial_kwh": 2.5,
+      "minimum_kwh": 0.5,
+      "terminal_kwh": 2.5,
+      "rate_kw": 2.0,
+      "charge_efficiency": 0.95,
+      "discharge_efficiency": 0.95,
+      "cycling_cost": 0.025
+    },
+    "subscription_eur": 5,
+    "per_plan_eur": 0.2,
+    "variable_cost_per_plan_eur": 0.03,
+    "miners_monthly_eur": 12,
+    "validator_monthly_eur": 8,
+    "hosting_monthly_eur": 15,
+    "support_monthly_eur": 25,
+    "modeled_sites": 20
+  },
+  "periods": {
+    "2007-05": {
+      "days": 31,
+      "plan_days": 30,
+      "intervals": 2976,
+      "selections": {
+        "day_ahead": {
+          "idle": 1,
+          "PowerX_energy": 29
+        },
+        "portfolio": {
+          "idle": 2,
+          "PowerX_energy": 13,
+          "PowerX_peak": 1,
+          "Spread": 14
+        }
+      },
+      "bills": {
+        "day_ahead": {
+          "energy_eur": 111.201845,
+          "wear_eur": 5.808069,
+          "peak_kw": 6.394,
+          "demand_eur": 63.94,
+          "total_before_fee_eur": 180.949914,
+          "portfolio_saving_before_fee_eur": 0.840378,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": -4.159622,
+            "per_plan": -5.159622
+          }
+        },
+        "portfolio": {
+          "energy_eur": 110.660672,
+          "wear_eur": 5.508863,
+          "peak_kw": 6.394,
+          "demand_eur": 63.94,
+          "total_before_fee_eur": 180.109536
+        },
+        "idle": {
+          "energy_eur": 124.826553,
+          "wear_eur": 0.0,
+          "peak_kw": 5.885467,
+          "demand_eur": 58.854667,
+          "total_before_fee_eur": 183.681219,
+          "portfolio_saving_before_fee_eur": 3.571683,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": -1.428317,
+            "per_plan": -2.428317
+          }
+        },
+        "PowerX_energy": {
+          "energy_eur": 111.223398,
+          "wear_eur": 6.033365,
+          "peak_kw": 6.394,
+          "demand_eur": 63.94,
+          "total_before_fee_eur": 181.196763,
+          "portfolio_saving_before_fee_eur": 1.087227,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": -3.912773,
+            "per_plan": -4.912773
+          }
+        },
+        "PowerX_peak": {
+          "energy_eur": 124.987233,
+          "wear_eur": 6.738749,
+          "peak_kw": 5.935447,
+          "demand_eur": 59.354466,
+          "total_before_fee_eur": 191.080448,
+          "portfolio_saving_before_fee_eur": 10.970912,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": 5.970912,
+            "per_plan": 4.970912
+          }
+        },
+        "LinearDispatch_peak": {
+          "energy_eur": 125.006591,
+          "wear_eur": 6.738749,
+          "peak_kw": 5.908056,
+          "demand_eur": 59.080556,
+          "total_before_fee_eur": 190.825895,
+          "portfolio_saving_before_fee_eur": 10.716359,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": 5.716359,
+            "per_plan": 4.716359
+          }
+        },
+        "Spread": {
+          "energy_eur": 110.860542,
+          "wear_eur": 5.891618,
+          "peak_kw": 6.274708,
+          "demand_eur": 62.74708,
+          "total_before_fee_eur": 179.499241,
+          "portfolio_saving_before_fee_eur": -0.610295,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": -5.610295,
+            "per_plan": -6.610295
+          }
+        }
+      },
+      "zero_token_revenue": {
+        "subscription": {
+          "fee_per_site_eur": 5.0,
+          "contribution_per_site_eur": 4.1,
+          "break_even_sites": 15,
+          "monthly_surplus_eur": 22.0
+        },
+        "per_plan": {
+          "fee_per_site_eur": 6.0,
+          "contribution_per_site_eur": 5.1,
+          "break_even_sites": 12,
+          "monthly_surplus_eur": 42.0
+        }
+      }
+    },
+    "2008-04": {
+      "days": 30,
+      "plan_days": 29,
+      "intervals": 2880,
+      "selections": {
+        "day_ahead": {
+          "PowerX_energy": 27,
+          "idle": 1,
+          "PowerX_peak": 1
+        },
+        "portfolio": {
+          "PowerX_energy": 14,
+          "idle": 2,
+          "Spread": 12,
+          "LinearDispatch_peak": 1
+        }
+      },
+      "bills": {
+        "day_ahead": {
+          "energy_eur": 119.431283,
+          "wear_eur": 5.430809,
+          "peak_kw": 7.333396,
+          "demand_eur": 73.333965,
+          "total_before_fee_eur": 198.196057,
+          "portfolio_saving_before_fee_eur": -5.679721,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": -10.679721,
+            "per_plan": -11.479721
+          }
+        },
+        "portfolio": {
+          "energy_eur": 119.222413,
+          "wear_eur": 5.354487,
+          "peak_kw": 7.929888,
+          "demand_eur": 79.298877,
+          "total_before_fee_eur": 203.875778
+        },
+        "idle": {
+          "energy_eur": 131.939219,
+          "wear_eur": 0.0,
+          "peak_kw": 7.2944,
+          "demand_eur": 72.944,
+          "total_before_fee_eur": 204.883219,
+          "portfolio_saving_before_fee_eur": 1.007441,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": -3.992559,
+            "per_plan": -4.792559
+          }
+        },
+        "PowerX_energy": {
+          "energy_eur": 118.819194,
+          "wear_eur": 5.702924,
+          "peak_kw": 7.333396,
+          "demand_eur": 73.333965,
+          "total_before_fee_eur": 197.856083,
+          "portfolio_saving_before_fee_eur": -6.019695,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": -11.019695,
+            "per_plan": -11.819695
+          }
+        },
+        "PowerX_peak": {
+          "energy_eur": 130.250714,
+          "wear_eur": 6.963228,
+          "peak_kw": 7.2944,
+          "demand_eur": 72.944,
+          "total_before_fee_eur": 210.157942,
+          "portfolio_saving_before_fee_eur": 6.282164,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": 1.282164,
+            "per_plan": 0.482164
+          }
+        },
+        "LinearDispatch_peak": {
+          "energy_eur": 130.461777,
+          "wear_eur": 6.963671,
+          "peak_kw": 7.2944,
+          "demand_eur": 72.944,
+          "total_before_fee_eur": 210.369447,
+          "portfolio_saving_before_fee_eur": 6.493669,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": 1.493669,
+            "per_plan": 0.693669
+          }
+        },
+        "Spread": {
+          "energy_eur": 119.076652,
+          "wear_eur": 5.896135,
+          "peak_kw": 7.929888,
+          "demand_eur": 79.298877,
+          "total_before_fee_eur": 204.271664,
+          "portfolio_saving_before_fee_eur": 0.395886,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": -4.604114,
+            "per_plan": -5.404114
+          }
+        }
+      },
+      "zero_token_revenue": {
+        "subscription": {
+          "fee_per_site_eur": 5.0,
+          "contribution_per_site_eur": 4.13,
+          "break_even_sites": 15,
+          "monthly_surplus_eur": 22.6
+        },
+        "per_plan": {
+          "fee_per_site_eur": 5.8,
+          "contribution_per_site_eur": 4.93,
+          "break_even_sites": 13,
+          "monthly_surplus_eur": 38.6
+        }
+      }
+    },
+    "2008-09": {
+      "days": 30,
+      "plan_days": 29,
+      "intervals": 2880,
+      "selections": {
+        "day_ahead": {
+          "idle": 5,
+          "PowerX_peak": 2,
+          "PowerX_energy": 22
+        },
+        "portfolio": {
+          "idle": 4,
+          "Spread": 23,
+          "PowerX_energy": 1,
+          "LinearDispatch_peak": 1
+        }
+      },
+      "bills": {
+        "day_ahead": {
+          "energy_eur": 106.197065,
+          "wear_eur": 4.626658,
+          "peak_kw": 6.994667,
+          "demand_eur": 69.946667,
+          "total_before_fee_eur": 180.770389,
+          "portfolio_saving_before_fee_eur": 7.142074,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": 2.142074,
+            "per_plan": 1.342074
+          }
+        },
+        "portfolio": {
+          "energy_eur": 106.784162,
+          "wear_eur": 4.807452,
+          "peak_kw": 6.20367,
+          "demand_eur": 62.036701,
+          "total_before_fee_eur": 173.628315
+        },
+        "idle": {
+          "energy_eur": 116.839555,
+          "wear_eur": 0.0,
+          "peak_kw": 5.951733,
+          "demand_eur": 59.517333,
+          "total_before_fee_eur": 176.356888,
+          "portfolio_saving_before_fee_eur": 2.728573,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": -2.271427,
+            "per_plan": -3.071427
+          }
+        },
+        "PowerX_energy": {
+          "energy_eur": 104.110297,
+          "wear_eur": 5.499342,
+          "peak_kw": 6.994667,
+          "demand_eur": 69.946667,
+          "total_before_fee_eur": 179.556306,
+          "portfolio_saving_before_fee_eur": 5.927991,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": 0.927991,
+            "per_plan": 0.127991
+          }
+        },
+        "PowerX_peak": {
+          "energy_eur": 118.693175,
+          "wear_eur": 7.55742,
+          "peak_kw": 6.027537,
+          "demand_eur": 60.275373,
+          "total_before_fee_eur": 186.525968,
+          "portfolio_saving_before_fee_eur": 12.897653,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": 7.897653,
+            "per_plan": 7.097653
+          }
+        },
+        "LinearDispatch_peak": {
+          "energy_eur": 118.699095,
+          "wear_eur": 7.55742,
+          "peak_kw": 6.027537,
+          "demand_eur": 60.275373,
+          "total_before_fee_eur": 186.531888,
+          "portfolio_saving_before_fee_eur": 12.903573,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": 7.903573,
+            "per_plan": 7.103573
+          }
+        },
+        "Spread": {
+          "energy_eur": 105.359283,
+          "wear_eur": 5.813903,
+          "peak_kw": 6.20367,
+          "demand_eur": 62.036701,
+          "total_before_fee_eur": 173.209888,
+          "portfolio_saving_before_fee_eur": -0.418427,
+          "portfolio_saving_after_fee_eur": {
+            "subscription": -5.418427,
+            "per_plan": -6.218427
+          }
+        }
+      },
+      "zero_token_revenue": {
+        "subscription": {
+          "fee_per_site_eur": 5.0,
+          "contribution_per_site_eur": 4.13,
+          "break_even_sites": 15,
+          "monthly_surplus_eur": 22.6
+        },
+        "per_plan": {
+          "fee_per_site_eur": 5.8,
+          "contribution_per_site_eur": 4.93,
+          "break_even_sites": 13,
+          "monthly_surplus_eur": 38.6
+        }
+      }
+    }
+  }
+}

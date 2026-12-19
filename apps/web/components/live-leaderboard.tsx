@@ -5,7 +5,7 @@ import { ArrowUpRight, ChartNoAxesColumn, ChevronDown, CircleAlert, KeyRound, La
 import { memo, useEffect, useId, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { labels } from "../lib/api";
-import { contributionKeys, feedState, loadLiveSnapshot, loadWorkerCheck, rejectionReasons, type LiveSnapshot, type RankedMiner, type ScoredRound, type WorkerCheck } from "../lib/live";
+import { contributionKeys, feedState, loadContinuity, loadLiveSnapshot, loadWorkerCheck, rejectionReasons, type LiveSnapshot, type RankedMiner, type ScoredRound, type WorkerCheck } from "../lib/live";
 import { LIVE_ORIGIN } from "../lib/live-origin";
 import { Card, colors } from "./visuals";
 import Link from "./site-link";
@@ -281,6 +281,12 @@ export function LiveLeaderboard() {
   const status = query.isError ? "offline" : data ? feedState(data, now) : "loading";
   const [title,message] = states[status];
   const round = data?.last_round;
+  const paused=status==="paused"||status==="stale";
+  const backup=useQuery({
+    ...polling,enabled:paused, queryKey:["continuity",721,dataUpdatedAt],
+    queryFn:({signal})=>loadContinuity(signal),gcTime:0,refetchInterval:false,
+  });
+  const plan=backup.isSuccess&&paused?backup.data:null;
   return <div className="live-feed" data-state={status}>
     <div className="live-toolbar">
       <span role="status" data-status={status}><i/>{title}</span>
@@ -295,6 +301,11 @@ export function LiveLeaderboard() {
       {status === "loading" || status === "starting" ? <Layers size={17}/> : <CircleAlert size={17}/>}
       <span>{message}{(status === "offline" || status === "starting") && round && " Showing the last successful snapshot."}</span>
     </div>}
+    {plan&&data&&plan.block>(round?.block??0)&&plan.start<=now&&plan.expires>now&&
+      plan.expires<=data.validator.expires_at&&<div className="live-notice" data-status="paused">
+        <ShieldCheck size={17}/><span>Backup plan from {plan.strategy} · Advisory only. The validator verified
+          one reply. Scores below are from the last complete round.</span>
+      </div>}
     {data && <div className={round ? "live-grid" : undefined}>
       {round && <MinerRankings miners={round.miners} history={data.history}/>}
       <ValidatorMonitor data={data} now={now} check={check.isError ? null : check.data}/>

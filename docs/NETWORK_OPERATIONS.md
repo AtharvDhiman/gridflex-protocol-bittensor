@@ -24,10 +24,10 @@ The [Railway Free plan](https://docs.railway.com/pricing/free-plan) is usage-cap
 
 ### Altare Always Free
 
-The Singapore worker uses the [tested container build](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/49593448466). In the [Docker app](https://docs.altare.gg/apps/docker) settings, preserve the private `/data` directory and use port 8080 for the public profile. Pin the worker image and set its start command as follows.
+The Singapore worker uses the [tested container build](https://github.com/AtharvDhiman/gridflex-protocol-bittensor/actions/runs/50463188831). In the [Docker app](https://docs.altare.gg/apps/docker) settings, preserve the private `/data` directory and use port 8080 for the public profile. Pin the worker image and set its start command as follows.
 
 ```text
-ghcr.io/atharvdhiman/gridflex-energy-worker@sha256:c077120976bab54004a038b39c94472980a94b8f8f6a8badc3ccb57ada82f408
+ghcr.io/atharvdhiman/gridflex-energy-worker@sha256:ef03710633295eadd01584f67f480ba70e88cac67d281c4a21a9661ff62ae176
 python -m scripts.energy_worker --public --origin https://gridflex-energy.go.altare.global
 ```
 
@@ -36,6 +36,8 @@ Keep the provider-managed HTTPS domain attached to this service. Only set the or
 The [live leaderboard and validator monitor](https://atharvdhiman-gridflex-protocol.static.hf.space/console/live/index.html) reads the [public feed](https://gridflex-energy.go.altare.global/v1/live). Open [LinearDispatch · UID 1](https://gridflex-energy.go.altare.global/miners/1) and [PowerX · UID 2](https://gridflex-energy.go.altare.global/miners/2) or append `/health/ready` to either URL. The public dispatch paths accept POST at `/miners/1/v1/dispatch` and `/miners/2/v1/dispatch`. The SDK signs the inner route `/v1/dispatch`. Only the allowlisted validator session may submit signed, fresh challenges after a roster check. Public access does not advertise on-chain axons or grant permission to perform arbitrary computation.
 
 The current allocation is 1 GiB memory, 75% CPU and 4 GiB disk. Keep the certificate in production variables only. Each additional host needs a separate volume, pairing request and authorization.
+
+The 19 December build uses [equivalent schedule credit](REWARD_POLICY.md). Its initial score history starts fresh. The rolling display can include earlier records. On a verified one-solver fallback, [continuity](CONTINUITY.md) reports a time-limited advisory separately from the paused rankings. During replacement the public endpoint briefly returned 503 and the host started automatically. Wait for installation and check the public endpoints before attempting another start. The host can require a linked Discord account for manual start. The previous working digest was `sha256:c077120976bab54004a038b39c94472980a94b8f8f6a8badc3ccb57ada82f408`.
 
 - **Check progress.** In Console, look for two consecutive `signed` entries with increasing `observed_testnet_block`, `mode=offchain-delegated`, `verified_replies=2`, both schedules feasible and `chain_writes=false`. A running instance alone can be waiting for pairing or paused.
 - **Check the independent timer.** The [Supabase monitor](SUPABASE.md#external-worker-monitoring) checks the public readiness and worker monitor URLs every five minutes. Its execution history is independent of the worker, the owner's PC and GitHub Actions.

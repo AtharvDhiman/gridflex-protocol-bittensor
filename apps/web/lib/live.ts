@@ -132,11 +132,25 @@ function snapshot(value: unknown): value is LiveSnapshot {
     consistentHistory(value.history, value.last_round, value.server_time);
 }
 
-function workerGet(path: "/v1/live" | "/health/monitor", signal: AbortSignal) {
+function workerGet(path: "/v1/live" | "/health/monitor" | "/v1/continuity", signal: AbortSignal) {
   return fetch(LIVE_ORIGIN + path, {
     cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
     signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
   });
+}
+
+export async function loadContinuity(signal: AbortSignal) {
+  const response=await workerGet("/v1/continuity",signal);
+  if(!response.ok)return null;
+  const info:unknown=await response.json();
+  if(!record(info)||info.mode!=="offchain-delegated"||info.status!=="advisory-only"||
+    info.scored!==false||info.chain_writes!==false||info.operator_count!==1||
+    typeof info.block!=="number"||!Number.isSafeInteger(info.block)||info.block<=0||
+    !timestamp(info.evaluated_at)||!timestamp(info.expires_at)||
+    info.expires_at<=info.evaluated_at||info.expires_at-info.evaluated_at>300||
+    !((info.uid===1&&info.strategy==="LinearDispatch")||(info.uid===2&&info.strategy==="PowerX")))return null;
+  return {block:info.block, strategy:info.uid===1?"LinearDispatch":"PowerX",
+    start:info.evaluated_at, expires:info.expires_at};
 }
 
 export async function loadLiveSnapshot(signal: AbortSignal) {

@@ -20,6 +20,9 @@ import { Card } from "./visuals";
 const CloudWorkspace=dynamic(()=>import("./cloud-workspace").then(module=>module.CloudWorkspace),{
   loading:()=> <p className="muted" role="status">Opening your workspace…</p>,
 });
+const EvidenceLab=dynamic(()=>import("./evidence-lab"), {
+  loading:()=> <p role="status" className="muted">Opening the recorded trials…</p>,
+});
 
 const blurbs:Partial<Record<Section,string>>={
   overview:"Compare energy dispatch and validator results for the active scenario.",
@@ -27,6 +30,7 @@ const blurbs:Partial<Record<Section,string>>={
   twin:"Play back the grid, storage and EV flows from a verified simulation.",
   arena:"Compare competing strategies under the same physical constraints.",
   live:"Follow both miners and the validator on NetUID 721. Scores come from signed off-chain rounds.",
+  evidence:"Replay a solver outage, compare scheduling costs and check how duplicate plans share credit.",
   validators:"Review independent checks, commitments and submission evidence.",
   battery:"Track storage dispatch, state of charge and estimated wear.",
   ev:"Inspect charging allocation and departure requirements.",
@@ -65,6 +69,7 @@ function JudgeWalkthrough(){
       </ol>
       <div className="form-actions">
         <Link className="pill gold" href="/console/scenarios"><Play size={15}/> Start with a scenario</Link>
+        <Link className="pill subdued" href="/console/evidence">Replay an outage <ArrowRight size={15}/></Link>
         <a className="pill subdued" href="/gridflex-testnet-721.mp4">Watch narrated demo · 2:43 <ArrowRight size={15}/></a>
       </div>
     </Card>
@@ -90,6 +95,7 @@ export function ConsolePage({section}:{section:Section}){
   const liveRun=Boolean(current.data);
   const content=(()=>{
     switch(section){
+      case "evidence": return <EvidenceLab/>;
       case "live": return <LiveLeaderboard/>;
       case "scenarios": return <ScenarioStudio initialSettings={run?.scenario??initial} onRun={chooseRun}/>;
       case "blackout": return <><ScenarioStudio initialSettings={{...(run?.scenario??initial),kind:"outage"}} onRun={chooseRun} blackout/>{run?.scenario.kind==="outage"&&<DispatchDetail section="blackout" run={run} entry={best}/>}</>;
@@ -125,6 +131,8 @@ export function ConsolePage({section}:{section:Section}){
       <div className="eyebrow"><span/> GridFlex Protocol</div>{section==="overview"&&<RegistrationLink/>}</div>
       <h1>{title}</h1><p>{blurbs[section]}</p></div>
       <div className="actions">
+        {["benchmarks","live","validators","incentives","network"].includes(section)&&
+          <Link href="/console/evidence" className="pill subdued">View trial results <ArrowRight size={14}/></Link>}
         {section==="overview"&&<><Link className="pill gold" href="/console/scenarios"><Plus size={16}/> New simulation</Link>
           <Link className="pill subdued" href="/console/twin">Digital twin <ArrowRight size={14}/></Link>
           <a className="pill subdued" href="#judge-walkthrough">Judge walkthrough <ArrowRight size={14}/></a></>}
