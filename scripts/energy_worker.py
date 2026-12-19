@@ -6,6 +6,7 @@ Private by default. Public HTTP is opt-in and grants no chain signing rights.
 import argparse
 import asyncio
 import json
+import math
 import os
 import secrets
 import time
@@ -15,6 +16,7 @@ from types import SimpleNamespace
 import psutil
 
 from gridflex.chain import save_json
+from gridflex.incentives import EQUIVALENT_POLICY
 from gridflex.scenarios import ScenarioSettings
 from gridflex.transport import miner_service
 from neurons.validator import restore_scores, round_scores
@@ -66,12 +68,41 @@ def transient_peers(report, sessions):
     return failed
 
 
+def select_advisory(report, sessions):
+    """Pick a fresh, verified plan, independently of eligibility for reward history.
+
+    Accept a missing sibling only for a transport outage. Never treat failed
+    authentication, unexpected peers or malformed reports as a failover.
+    """
+    if "submission" in report or report.get("status") != "evaluated":
+        return None
+    pair = signed_pair(report, sessions)
+    if not pair and not transient_peers(report, sessions):
+        return None
+    accepted = []
+    for row in report["ranking"]:
+        if "error" in row:
+            if pair:
+                return None
+            continue
+        if row.get("report", {}).get("valid") is not True:
+            continue
+        reward = row.get("reward")
+        if type(reward) not in (int, float) or not math.isfinite(reward) or not 0 < reward <= 1:
+            return None
+        accepted.append(row)
+    if not accepted:
+        return None
+    return max(accepted, key=lambda r: (r["reward"], -r["uid"]))
+
+
 class IncompleteRound(RuntimeError):
     """Bounded diagnostics only. Never log raw peer payloads or exceptions."""
 
     def __init__(self, report, sessions):
         self.reason = "unverified-pair"
         self.settings = None
+        self.advisory = None
         if "submission" in report:
             self.reason = "unexpected-submission"
         elif report.get("status") in ("infeasible-reference", "no-reachable-miner-endpoints"):
@@ -79,6 +110,13 @@ class IncompleteRound(RuntimeError):
         elif failed := transient_peers(report, sessions):
             self.reason = "transport-" + "-".join(failed)
             self.settings = ScenarioSettings.model_validate(report["settings"])
+            candidate = select_advisory(report, sessions)
+            if candidate and report.get("mode") == PROFILE and report.get("network") == "offchain":
+                self.advisory = {
+                    "uid": candidate["uid"],
+                    "block": report["block"],
+                    "evaluated_at": report["observed_at"],
+                }
         super().__init__(self.reason)
 
 
@@ -153,7 +191,7 @@ async def evaluate(
             {"uid": uid, "permit": uid == 0, "hotkey": sessions[uid]} for uid in IDENTITIES
         ],
     }
-    book = restore_scores(previous, roster)
+    book = restore_scores(previous, roster, history_policy={"duplicate_policy": EQUIVALENT_POLICY})
     result = await round_scores(
         None,
         PROFILE,
@@ -263,12 +301,15 @@ async def run_cycles(target, request, cert, wallets, apps, monitor, origin):
             else:
                 print(json.dumps({"status": "waiting-for-next-block"}), flush=True)
         except Exception as exc:
-            if monitor:
-                monitor.pause()
             expired = time.time() >= cert["expires_at"]
             transient = stage == "observation" and isinstance(exc, OSError)
             if stage == "evaluation" and isinstance(exc, IncompleteRound):
                 transient = exc.settings is not None
+            if monitor:
+                if transient and not expired and isinstance(exc, IncompleteRound) and exc.advisory:
+                    monitor.fallback(exc.advisory)
+                else:
+                    monitor.pause()
             # Discard the failed attempt. Re-read the permit and the last
             # committed scores, then issue a new synthetic challenge exactly once.
             if transient and not retrying and not expired:

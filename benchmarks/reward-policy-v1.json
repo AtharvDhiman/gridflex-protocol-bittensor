@@ -1,0 +1,610 @@
+{
+  "provenance": "local-synthetic-dispatch-replay",
+  "chain_writes": false,
+  "policy": "equivalent-v1",
+  "latency_ms_assumed": 100.0,
+  "stress_seeds": [
+    11,
+    12,
+    13,
+    14
+  ],
+  "repetitions_per_case": 4,
+  "controls": {
+    "two_plans": {
+      "rewards": [
+        0.6828096429176197,
+        0.6843432146905111
+      ],
+      "combined_weight_slots_0_and_2": {
+        "observe": 0.49943913668308665,
+        "share": 0.49943913668308665,
+        "equivalent-v1": 0.49943913668308665
+      },
+      "groups": [
+        [
+          0
+        ],
+        [
+          1
+        ]
+      ]
+    },
+    "0": {
+      "rewards": [
+        0.6828096429176197,
+        0.6843432146905111,
+        0.6828096429176197
+      ],
+      "combined_weight_slots_0_and_2": {
+        "observe": 0.6661679350158851,
+        "share": 0.49943913668308665,
+        "equivalent-v1": 0.49943913668308665
+      },
+      "groups": [
+        [
+          0,
+          2
+        ],
+        [
+          1
+        ]
+      ]
+    },
+    "0.005": {
+      "rewards": [
+        0.6828096429176197,
+        0.6843432146905111,
+        0.6828173107764842
+      ],
+      "combined_weight_slots_0_and_2": {
+        "observe": 0.6661691837058408,
+        "share": 0.6661691837058408,
+        "equivalent-v1": 0.49944194412960197
+      },
+      "groups": [
+        [
+          0,
+          2
+        ],
+        [
+          1
+        ]
+      ]
+    },
+    "0.01": {
+      "rewards": [
+        0.6828096429176197,
+        0.6843432146905111,
+        0.6828249786353486
+      ],
+      "combined_weight_slots_0_and_2": {
+        "observe": 0.6661704323864551,
+        "share": 0.6661704323864551,
+        "equivalent-v1": 0.49944475154462553
+      },
+      "groups": [
+        [
+          0,
+          2
+        ],
+        [
+          1
+        ]
+      ]
+    },
+    "0.02": {
+      "rewards": [
+        0.6828096429176197,
+        0.6843432146905111,
+        0.6828403143530776
+      ],
+      "combined_weight_slots_0_and_2": {
+        "observe": 0.6661729297196601,
+        "share": 0.6661729297196601,
+        "equivalent-v1": 0.6661729297196601
+      },
+      "groups": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ]
+    },
+    "0.05": {
+      "rewards": [
+        0.6828096429176197,
+        0.6843432146905111,
+        0.6828863215062643
+      ],
+      "combined_weight_slots_0_and_2": {
+        "observe": 0.6661804214950939,
+        "share": 0.6661804214950939,
+        "equivalent-v1": 0.6661804214950939
+      },
+      "groups": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ]
+    },
+    "0.1": {
+      "rewards": [
+        0.6828096429176197,
+        0.6843432146905111,
+        0.6829630000949088
+      ],
+      "combined_weight_slots_0_and_2": {
+        "observe": 0.6661929070402621,
+        "share": 0.6661929070402621,
+        "equivalent-v1": 0.6661929070402621
+      },
+      "groups": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ]
+    },
+    "0.25": {
+      "rewards": [
+        0.6828096429176197,
+        0.6843432146905111,
+        0.6831930358608426
+      ],
+      "combined_weight_slots_0_and_2": {
+        "observe": 0.6662303580725721,
+        "share": 0.6662303580725721,
+        "equivalent-v1": 0.6662303580725721
+      },
+      "groups": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ]
+    }
+  },
+  "ordinary_strategies": [
+    {
+      "challenge_id": "public-normal-32000",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-peak-32001",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-heatwave-32002",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-solar-drop-32003",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-cloudy-32004",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch",
+          "PredictGrid"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-industrial-32005",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-ev-surge-32006",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-aging-32007",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-constrained-32008",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-outage-32009",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-carbon-spike-32010",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-uncertain-32011",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-negative-prices-32012",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-campus-32013",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    },
+    {
+      "challenge_id": "public-displaced-ev-32014",
+      "eligible": 7,
+      "groups": [
+        [
+          "EcoMind"
+        ],
+        [
+          "GridAlpha"
+        ],
+        [
+          "LinearDispatch"
+        ],
+        [
+          "PowerX"
+        ],
+        [
+          "PredictGrid"
+        ],
+        [
+          "ResilienceAI"
+        ],
+        [
+          "RollingReserve"
+        ]
+      ]
+    }
+  ],
+  "ordinary_rounds_with_shared_credit": 1,
+  "measured_at": "2026-12-19T07:59:10.663814+00:00",
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "python": "3.12.11",
+    "logical_cpus": 12,
+    "physical_cpus": 6,
+    "memory_bytes": 7887233024,
+    "versions": {
+      "scipy": "1.15.3",
+      "onnxruntime": "1.22.1",
+      "pydantic": "2.12.5"
+    }
+  }
+}

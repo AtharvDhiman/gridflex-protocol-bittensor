@@ -2,17 +2,21 @@
 
 The independent verifier checks balance, battery and EV feasibility before a dispatch earns a score. That result remains separate from similarity or validator-agreement signals. The signed test path and protocol audit cover response binding, identity, expiry and verifier-provided latency. [Threat model](THREAT_MODEL.md) · [Validation implementation](../gridflex/energy.py) · [Signed transport](../gridflex/transport.py)
 
-## Local controls
+## Current validator policy
+
+[Equivalent v1](REWARD_POLICY.md) limits the combined credit of a group of closely matching plans to its best member's credit before normalization. In a [local synthetic replay](../benchmarks/reward-policy-v1.json), the exact and 1% interpolation controls both received 49.94% combined weight, close to the original two-plan distribution. A 2% interpolation fell outside the matching limits and the combined share reached 66.62%. Two unmodified optimizers shared credit in one of 15 ordinary scenarios, illustrating the cost of grouping honest solutions. This rule does not establish identity or independence.
+
+## Historical local controls
 
 The final optimization run passed all 24 existing controlled feasibility probes. In the incentive replay, an out-of-time candidate and an explicitly infeasible candidate each received reward zero and no normalized weight. A temporary missing response removed the test slot's weight for that round. The slot resumed at 40.07% on its first verified return in this two-slot example. Both histories expired after the freshness interval.
 
-| Observed condition | Default observation policy | Optional exact-sharing policy |
+| Observed condition | Historical observation policy | Optional exact-sharing policy |
 | --- | ---: | ---: |
 | Two independent slots, primary share | 49.94% | 49.94% |
 | Exact duplicate, combined matching-slot share | 66.62% | 49.94% |
 | Nearby feasible alternative, combined tested-slot share | 66.62% | 66.62% |
 
-Sharing suppressed the combined influence of repeated exact schedules in this control. Similarity alone cannot establish coordinated behavior, since honest optimizers can independently find the same solution. The default preserves their separately verified rewards and records observations. Exact fingerprint equality does not cover all economically equivalent schedules. The nearby-dispatch control illustrates that coverage boundary. Neither policy estimates identity ownership or provides a Sybil-resistance claim. [Generated incentive controls](../benchmarks/final/incentives.json)
+The observation policy preserved each slot's credit. The earlier sharing policy only grouped matching four-decimal fingerprints, so it left the nearby alternative separate. Both options remain available for historical comparisons. [Generated incentive controls](../benchmarks/final/incentives.json)
 
 ## Validator agreement
 

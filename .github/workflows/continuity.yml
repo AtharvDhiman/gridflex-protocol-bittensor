@@ -1,0 +1,55 @@
+name: GridFlex reproducibility trial
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  UV_FROZEN: "1"
+jobs:
+  benchmark:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - name: Run signed local process outage and restoration
+        run: |
+          uv run --no-default-groups --group optimizer --group subnet python -m scripts.continuity_trial --folder results
+      - name: Measure simulated signed peers on this machine
+        run: |
+          uv run --no-default-groups --group optimizer --group subnet python -m scripts.measure_subnet --soak-seconds 15 --soak-peers 10 --output results/scale.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: trial-${{ matrix.runner }}
+          path: results/
+          if-no-files-found: error
+          retention-days: 7
+  replay:
+    needs: benchmark
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: trial-*
+          path: inputs
+      - name: Verify both hosts' signed trials and the original public receipt
+        run: |
+          set -euo pipefail
+          for host in ubuntu-22.04 ubuntu-24.04; do
+            uv run --no-default-groups --group optimizer --group subnet python -m scripts.continuity_trial --folder "inputs/trial-$host" --verify
+          done
+          uv run --no-default-groups --group optimizer --group subnet python -m scripts.verify_signed_round benchmarks/testnet/round-721.json benchmarks/testnet/signatures-721.json
+          python -m scripts.compare_trials inputs | tee -a "$GITHUB_STEP_SUMMARY"

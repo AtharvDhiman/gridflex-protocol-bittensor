@@ -1,11 +1,14 @@
 from collections import defaultdict
 from hashlib import sha256
-from math import ceil, isfinite
+from math import ceil, fsum, isfinite
 from statistics import mean
 
 from gridflex.energy import TOL, balance, check
 from gridflex.protocol import WEIGHTS, Challenge, Dispatch
 from gridflex.scenarios import realized_step
+
+EQUIVALENT_POLICY = "equivalent-v1"
+DUPLICATE_POLICIES = ("observe", "share", EQUIVALENT_POLICY)
 
 
 def audit_commitment(challenge_id: str, secret: int):
@@ -115,12 +118,74 @@ def fingerprint(d: Dispatch):
     ).hexdigest()
 
 
+def _outcomes(c: Challenge, row: dict):
+    """Compare validator-computed outcomes and the actions, never solver labels or claimed costs."""
+    dispatch = row["dispatch"]
+    if dispatch["challenge_id"] != c.challenge_id or len(dispatch["schedule"]) != c.n:
+        raise ValueError("Reward groups require a common challenge")
+    report = row["report"]
+    # Use per-interval limits to avoid a high site peak masking a large change to a small device.
+    actions = []
+    for h, x in enumerate(dispatch["schedule"]):
+        renewable = c.renewable_at(h)
+        imported = min(c.grid_kw[h], c.load_kw[h] + c.flex_kw[h] + c.ev.rate_kw + c.battery.rate_kw)
+        exported = min(c.export_limit_kw, renewable + c.battery.rate_kw)
+        actions.extend(
+            (
+                x["grid_import"] / max(1, imported),
+                x["grid_export"] / max(1, exported),
+                x["charge"] / max(1, c.battery.rate_kw),
+                x["discharge"] / max(1, c.battery.rate_kw),
+                x["ev"] / max(1, c.ev.rate_kw),
+                x["flex"] / max(1, 2 * c.flex_kw[h]),
+                x["curtail"] / max(1, renewable),
+                x["shed"] * c.interval_h,
+            )
+        )
+    return (
+        report["cost"],
+        report["peak"],
+        report["emissions"],
+        report["wear"],
+        report["shed_kwh"],
+        row["scores"]["robustness"],
+        *actions,
+    )
+
+
+def _equivalent(left, right):
+    # Relative economic tolerances with absolute floors near zero. All other limits are absolute
+    # in the units above (one percentage point or 0.01 kWh for unserved demand).
+    for a, b, floor in zip(left[:4], right[:4], (5, 3, 3, 1), strict=True):
+        if abs(a - b) > 0.01 * max(floor, abs(a), abs(b)):
+            return False
+    return all(abs(a - b) <= 0.01 + 1e-12 for a, b in zip(left[4:], right[4:], strict=True))
+
+
+def equivalent_groups(challenge: Challenge, ranking: list[dict]) -> list[list[int]]:
+    """Group only current, positively scored dispatches. Require *all* pairs in a group to agree."""
+    candidates = sorted(
+        (_outcomes(challenge, row), row["uid"])
+        for row in ranking
+        if row.get("report", {}).get("valid") and row["reward"] > 0
+    )
+    groups = []
+    for outcome, uid in candidates:
+        for group in groups:
+            if all(_equivalent(outcome, member) for member in group):
+                group.setdefault(outcome, []).append(uid)
+                break
+        else:
+            groups.append({outcome: [uid]})
+    return sorted(sorted(uid for peers in group.values() for uid in peers) for group in groups)
+
+
 class WeightBook:
     def __init__(self, decay=0.84, minimum=2, freshness=64, window=64, duplicate_policy="observe"):
         if not 0 <= decay < 1 or not 1 <= minimum <= window <= 256 or not 1 <= freshness <= 65536:
             raise ValueError("Invalid score history bounds")
-        if duplicate_policy not in ("observe", "share"):
-            raise ValueError("Duplicate policy must be observe or share")
+        if duplicate_policy not in DUPLICATE_POLICIES:
+            raise ValueError(f"Duplicate policy must be one of {DUPLICATE_POLICIES}")
         self.decay, self.minimum, self.freshness = decay, minimum, freshness
         self.window, self.duplicate_policy = window, duplicate_policy
         self.history = defaultdict(list)
@@ -135,11 +200,31 @@ class WeightBook:
         }
 
     def add(self, uid, block, score, digest=None):
+        if self.duplicate_policy == EQUIVALENT_POLICY and score > 0 and not digest:
+            raise ValueError("A positive equivalent-v1 score needs a round group")
         history = self.history[uid]
         if history and block <= history[-1][0]:
             raise ValueError("duplicate or stale score block")
         history.append((block, bounded(score) if isfinite(score) else 0, digest))
         del history[: -self.window]
+
+    def record_round(self, challenge, block, ranking):
+        """Record one fully evaluated set. Group membership is local to this challenge."""
+        groups = []
+        if self.duplicate_policy == EQUIVALENT_POLICY:
+            groups = equivalent_groups(challenge, ranking)
+        labels = {uid: f"{challenge.challenge_id}:{members[0]}" for members in groups for uid in members}
+        for row in ranking:
+            if row.get("error") == "round-capacity":
+                continue  # A peer the validator did not query should incur no missed-response penalty.
+            uid = row["uid"]
+            label = (
+                labels.get(uid)
+                if self.duplicate_policy == EQUIVALENT_POLICY
+                else row.get("behavior_digest")
+            )
+            self.add(uid, block, row["reward"], label)
+        return groups
 
     def weights(self, block, *, eligible=None):
         scores = {}
@@ -149,6 +234,8 @@ class WeightBook:
                 continue
             samples = [item for item in history if 0 <= block - item[0] <= self.freshness]
             if not samples or samples[-1][1] == 0:
+                continue
+            if self.duplicate_policy == EQUIVALENT_POLICY and samples[-1][0] != block:
                 continue
             quality = 0.0
             for _, score, _ in samples:
@@ -161,7 +248,18 @@ class WeightBook:
             for group in duplicates.values():
                 for uid in group:
                     scores[uid] /= len(group)
-        total = sum(scores.values())
+        if self.duplicate_policy == EQUIVALENT_POLICY:
+            # A family of equivalent plans gets the strongest member's quality budget. A low-quality
+            # extra response cannot drive down that budget. Members share according to track record.
+            for group in duplicates.values():
+                if len(group) > 1:
+                    values = [scores[uid] for uid in group]
+                    factor = max(values) / fsum(values)
+                    for uid in group:
+                        scores[uid] *= factor
+            total = fsum(scores.values())
+        else:
+            total = sum(scores.values())
         return {uid: value / total for uid, value in sorted(scores.items())} if total else {}
 
 

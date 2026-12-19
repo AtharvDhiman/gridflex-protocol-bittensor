@@ -12,7 +12,15 @@ from pathlib import Path
 import httpx
 
 from gridflex.chain import client_for, peer_url, save_json, settle, snapshot, validate_netuid, wallet_for
-from gridflex.incentives import WeightBook, audit_commitment, evaluate, fingerprint, reward_weights
+from gridflex.incentives import (
+    DUPLICATE_POLICIES,
+    EQUIVALENT_POLICY,
+    WeightBook,
+    audit_commitment,
+    evaluate,
+    fingerprint,
+    reward_weights,
+)
 from gridflex.ledger import RoundLedger
 from gridflex.protocol import WEIGHTS
 from gridflex.optimization import reference
@@ -135,7 +143,6 @@ async def round_scores(
                     http, wallet, address, hotkey, challenge, transcript=record
                 )
             if dispatch is None:
-                book.add(uid, state["block"], 0)
                 return {"uid": uid, "hotkey": hotkey, "reward": 0, "error": error, "latency_ms": delay}
             digest = fingerprint(dispatch)
             if transcripts is not None:
@@ -163,8 +170,8 @@ async def round_scores(
                 weights=scoring,
                 network_verify=network_verify,
             )
-            book.add(row["uid"], state["block"], result["reward"], row["behavior_digest"])
             row.update(result, dispatch=dispatch.model_dump())
+    groups = book.record_round(challenge, state["block"], ranking)
     eligible = {row["uid"] for row in ranking if row.get("report", {}).get("valid")}
     return {
         "mode": mode,
@@ -181,6 +188,7 @@ async def round_scores(
         "ranking": ranking,
         "score_hotkeys": {uid: hotkeys[uid] for uid in book.history if uid in hotkeys},
         "history_policy": book.policy(),
+        **({"reward_groups": groups} if book.duplicate_policy == EQUIVALENT_POLICY else {}),
         "reward_weights": scoring if scoring is not None else WEIGHTS,
         "proposed_weights": book.weights(state["block"], eligible=eligible),
     }
@@ -282,7 +290,7 @@ async def main_async(args):
         "freshness": args.freshness,
         "window": args.history_window,
         "minimum": args.cold_start,
-        "duplicate_policy": "observe",
+        "duplicate_policy": args.duplicate_policy,
     }
     if args.only_peers:
         return await run_trial(args, wallet, scoring, history_policy)
@@ -406,6 +414,12 @@ def main():
     cli.add_argument("--freshness", type=int, default=64)
     cli.add_argument("--history-window", type=int, default=64)
     cli.add_argument("--cold-start", type=int, default=2)
+    cli.add_argument(
+        "--duplicate-policy",
+        choices=DUPLICATE_POLICIES,
+        default=EQUIVALENT_POLICY,
+        help="Cap equivalent plans by group (default), or replay the legacy observe/share policies",
+    )
     cli.add_argument(
         "--campus-ac",
         action="store_true",

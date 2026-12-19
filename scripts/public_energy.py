@@ -57,6 +57,7 @@ class PublicMonitor:
         self.authorized_until = 0
         self.transport = transport
         self._phase = "starting"
+        self._backup = None
         self.changed = asyncio.Event()
 
     def _transition(self, phase):
@@ -69,6 +70,7 @@ class PublicMonitor:
 
     def recorded(self):
         # Called on the event loop after the signed pair has been persisted.
+        self._backup = None
         self._transition(self.snapshot()["status"])
 
     def observed(self, observation):
@@ -80,8 +82,32 @@ class PublicMonitor:
 
     def pause(self):
         self.authorized_until = 0
+        self._backup = None
         self.status.pause()
         self._transition("paused")
+
+    def fallback(self, advisory):
+        # Keep the last complete leaderboard untouched. Publish only selection
+        # metadata, for at most the original observation's permission window.
+        until = self.authorized_until
+        self.pause()
+        if advisory["uid"] in STRATEGIES and advisory["evaluated_at"] <= time.time() < until:
+            self._backup = (until, dict(advisory))
+
+    def continuity(self):
+        base = {"mode": "offchain-delegated", "chain_writes": False, "operator_count": 1}
+        if self._backup:
+            until, row = self._backup
+            if row["evaluated_at"] <= time.time() < min(until, self.expires):
+                return {
+                    **base,
+                    **row,
+                    "status": "advisory-only",
+                    "strategy": STRATEGIES[row["uid"]],
+                    "expires_at": until,
+                    "scored": False,
+                }
+        return {**base, "status": self.snapshot()["status"]}
 
     def snapshot(self):
         data = self.status.snapshot()
@@ -225,6 +251,10 @@ def public_app(solvers, monitor):
     @app.get("/v1/live")
     async def live():
         return monitor.snapshot()
+
+    @app.get("/v1/continuity")
+    async def continuity():
+        return monitor.continuity()
 
     @app.get("/miners/{uid}")
     async def public_miner(uid: int):

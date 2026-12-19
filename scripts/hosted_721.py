@@ -10,6 +10,7 @@ from pathlib import Path
 import httpx
 
 from gridflex.chain import client_for, save_json, snapshot, wallet_for
+from gridflex.incentives import EQUIVALENT_POLICY
 from gridflex.ledger import RoundLedger
 from gridflex.transport import miner_service
 from neurons.validator import restore_scores, round_scores
@@ -106,7 +107,7 @@ def healthy(report):
 
 
 async def evaluate_pair(state, wallet, sockets, previous, *, settings=None):
-    book = restore_scores(previous, state)
+    book = restore_scores(previous, state, history_policy={"duplicate_policy": EQUIVALENT_POLICY})
     report = await round_scores(
         None,
         state["mode"],
